@@ -1,0 +1,6 @@
+---,WindUp,Active,Recovery,Hits,HitGap,DamageMult,Reach,HalfAngle,StaminaCost,Lunge,Knockback,FreezeFrames,StaggerTime,bParryable
+Light,0.16,0.10,0.24,1,0,1.0,190,65,16,60,260,3,0,False
+Heavy,0.42,0.12,0.42,2,0.28,1.05,215,95,30,90,420,5,0.45,False
+Reave,0.35,0.10,0.35,1,0,1.2,380,180,0,0,200,5,0.45,False
+HollowSwing,0.75,0.14,0.80,1,0,1.0,215,60,0,110,320,3,0,True
+HollowOverhead,1.05,0.12,1.05,1,0,1.7,235,28,0,130,520,5,0,False

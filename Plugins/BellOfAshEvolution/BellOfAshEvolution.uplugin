@@ -1,0 +1,11 @@
+{
+	"FileVersion": 3,
+	"Version": 1,
+	"VersionName": "0.1",
+	"FriendlyName": "Bell of Ash Evolution",
+	"Description": "Resonance and the Eight Tolls. First test: Nameless with Stillness, Wind and Fire, up to rank 3.",
+	"Category": "Bell of Ash",
+	"CreatedBy": "VelocityDemon Games",
+	"CanContainContent": true,
+	"Modules": [ { "Name": "BellOfAshEvolution", "Type": "Runtime", "LoadingPhase": "Default" } ]
+}

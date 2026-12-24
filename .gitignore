@@ -1,0 +1,23 @@
+# Unreal build output and local files
+Binaries/
+Intermediate/
+Saved/
+DerivedDataCache/
+Build/
+.vs/
+.vscode/
+.idea/
+*.sln
+*.xcodeproj
+*.xcworkspace
+*.VC.db
+*.opensdf
+*.sdf
+.DS_Store
+/rules_test
+/rules_test.exe
+*.zip
+
+# Secrets
+.env
+.env.*

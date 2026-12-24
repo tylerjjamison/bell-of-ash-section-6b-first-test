@@ -1,0 +1,2 @@
+---,DisplayName,Health,Damage,Speed,Radius,AttackRange,HoldRange,IntentTime,CooldownMin,CooldownMax,OverheadChance,TurnRate,WindUpTurnRate
+Hollow,Hollow,115,18,270,45,190,380,0.45,0.7,1.6,0.3,540,150

@@ -1,0 +1,10 @@
+---,Principle,Rank,RankName,TotalXP,TellLead,ParryWindowBonus,CounterBonus,SpeedBonus,ReachBonus,StaminaSave,BurnPerSecond,BurnTime,BurstDamage,BurstRadius
+Stillness_1,Stillness,1,Hum,20,0.15,0.03,0.15,0,0,0,0,0,0,0
+Stillness_2,Stillness,2,Note,60,0.30,0.06,0.35,0,0,0,0,0,0,0
+Stillness_3,Stillness,3,Chord,120,0.40,0.08,0.50,0,0,0,0,0,0,0
+Wind_1,Wind,1,Hum,20,0,0,0,0.06,0.08,0.10,0,0,0,0
+Wind_2,Wind,2,Note,60,0,0,0,0.12,0.16,0.20,0,0,0,0
+Wind_3,Wind,3,Chord,120,0,0,0,0.16,0.22,0.25,0,0,0,0
+Fire_1,Fire,1,Hum,20,0,0,0,0,0,0,3,3,0,0
+Fire_2,Fire,2,Note,60,0,0,0,0,0,0,5,3,0.35,220
+Fire_3,Fire,3,Chord,120,0,0,0,0,0,0,6,3.5,0.50,260

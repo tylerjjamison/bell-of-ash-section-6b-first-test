@@ -1,0 +1,69 @@
+---,Value,Note
+PlayerRadius,40,Body size in cm
+WalkSpeed,430,cm per second
+SprintSpeed,690,cm per second
+GuardSpeed,210,Walk speed with guard up
+Accel,4200,How fast you reach full speed
+TurnRate,900,Degrees per second
+SprintStamina,14,Stamina drained per second
+StaminaRegen,42,Per second
+StaminaRegenGuard,16,Per second with guard up
+StaminaDelay,0.55,Seconds after spending before it refills
+ExhaustRecover,0.3,Share of the bar needed to sprint again after running dry
+RollTime,0.56,From the Oracle prototype
+RollSafeStart,0.03,From the Oracle prototype
+RollSafeEnd,0.42,From the Oracle prototype
+RollSpeed,920,From the Oracle prototype
+RollStamina,22,
+ParryTime,0.55,Whole parry move
+ParryStart,0.04,When the parry window opens
+ParryWindow,0.16,How long it stays open before Stillness
+ParryStamina,12,
+ParryStagger,1.5,How long a parried enemy is open
+RiposteMult,2,Bible: strike for double damage after a parry
+GuardHalfAngle,70,Degrees each side
+GuardBlock,0.85,Share of damage blocked
+GuardStaminaPerDamage,1.3,
+GuardBreakStagger,1.1,
+HitStagger,0.35,When you are hit
+HitSafeTime,0.5,Brief safety after a hit
+HealAmount,45,
+HealTime,0.9,
+ReaveMagicShare,0.5,Bible: costs half the blue bar
+ReaveLifesteal,0.4,Share of Reave damage returned as health
+MagicPerHit,9,
+SprintAttackMult,1.15,
+SprintAttackGrace,0.15,Still counts as a sprint attack this long after sprinting
+KnockbackDecay,9,
+PlayerBounce,90,Small push back when you land a hit
+InputBuffer,0.2,
+ComboCancel,0.6,Share of recovery before the next action can start
+LockRange,1500,
+ArenaRadius,1500,
+EmberX,-1150,
+EmberY,0,
+EmberRange,190,
+StartingFoes,1,
+MaxFoes,3,Each wave adds one up to this
+MaxAttackers,1,Enemies allowed to attack at once
+WaveDelay,2.2,
+SpawnDistance,850,
+DeathTime,2.6,
+FramesPerSecond,60,Freeze and flash frames are counted at this rate
+FlashFrames,3,Bible: 3 frames
+SparksLight,20,Bible: 20 to 35
+SparksHeavy,35,Bible: 20 to 35
+DeathPieces,26,
+ShakeLight,3,cm
+ShakeHeavy,9,cm
+ShakeScale,1,Set to 0 to turn camera shake off
+ShakeDecay,9,
+WhackVolume,0.6,
+WhackPitchVary,0.12,
+CameraDistance,560,
+CameraHeight,120,
+CameraFOV,80,
+CameraPitch,-18,
+CameraMouseSpeed,2.2,
+CameraKeySpeed,130,Degrees per second
+CameraLockSpeed,7,
