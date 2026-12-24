@@ -143,3 +143,76 @@ CameraDistance,4.4,Metres
 CameraPadSpeed,3.2,
 StartX,1600,
 WakeX,1770,Ossric wakes when you pass here
+CinderCost,40,Fire: Cinder Wake
+CinderCount,6,Burning patches in the trail
+CinderFirst,50,
+CinderGap,46,
+CinderRadius,38,
+CinderLife,3.4,
+CinderDamage,34,Per second
+CinderStagger,0.05,Seconds between patches
+SunCost,30,Heat: Sunshot
+SunDamage,58,
+SunPosture,20,
+SunSpeed,880,
+SunLife,0.8,
+RageCost,20,Anger: Red Toll. Paid in health
+RageFloor,22,It cannot be cast at or below this health
+RageReach,175,
+RageDamage,42,
+RageNearDeath,70,Added in full at the edge of death
+RagePosture,34,
+TideCost,50,Water: Tidewell
+TideRadius,95,
+TideLife,6,
+TideHeal,0.055,Share of health each second
+TideDrag,0.3,Seconds of chill the pool leaves
+RimeCost,42,Cold: Rime Ring
+RimeReach,160,
+RimeDamage,36,
+RimePosture,24,
+RimeChill,5,Seconds
+RimeChillMost,7,
+ChillSlow,0.78,Speed of a chilled boss
+CutCost,40,Essentialism: One Cut. It spends all focus and stamina
+CutAt,0.42,
+CutTime,0.95,
+CutReach,330,
+CutWidth,26,
+CutDamage,1.55,For each point of focus spent
+CutPosture,40,
+CutStep,30,
+BreathMost,6.5,Longest Held Breath before Intelligence
+FireBurn,4,Always on. Burn per second after a blow
+FireBurnTime,3,
+HeatHarder,0.14,Always on. Stronger blows
+AngerHarder,0.4,Always on. Stronger blows at the edge of death
+WaterFlask,0.3,Always on. Flasks heal more
+ColdPosture,0.35,Always on. Blows break posture faster
+EssenceFocus,0.5,Always on. More focus from blows
+PowerGap1,0.85,Strength of a power one step from your own on the ring
+PowerGap2,0.7,
+PowerGap3,0.55,
+PowerGap4,0.4,The opposite of your nature
+PowerGift,0.15,Added when the fallen boss held this power
+PowerDeepen,0.3,Added each time a power is taken again
+FusedPower,0.9,Two powers in one cast
+PurePower,1.8,Your own power doubled
+FusedCost,0.8,Share of both costs
+PureCost,1.5,
+FusedCostMost,85,
+RingOnce,1,New: a bell ring you roll through has passed. 0 is 17.3
+SlipTime,1.6,New: seconds to answer after rolling through a blow. 0 is 17.3
+SlipDamage,1.5,New: strength of that answer
+SlipPosture,14,New: extra posture it breaks
+SlipFocus,8,New: focus for rolling through a blow
+SlipStamina,1.5,New: share of the roll's stamina given back when it passes through a blow or a ring. 0 is 17.3
+Brain,1,Ossric reads your habits as in v18. 0 is 17.3
+Offbeat2,0.35,Chance that he holds a blow past the beat in phase 2
+Offbeat3,0.55,The same in phase 3
+OffbeatPerRoll,0.04,Added for each recent roll
+OffbeatMost,0.25,
+RushSpeed,140,Closing faster than this counts as rushing him
+RushCut,0.45,A rush cuts a pause shorter than this
+RushEvery,3,Seconds
+HabitFade,9,Seconds until habits are mostly forgotten

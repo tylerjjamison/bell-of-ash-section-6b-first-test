@@ -53,6 +53,7 @@ void ABoaPawn::BeginPlay()
 	if (!bReady) { return; }
 	Sim.C = Tables->Fight;
 	Sim.Reset(static_cast<unsigned>(FMath::Rand()) + 1u);
+	Sim.Points = FMath::Clamp(StartingEvolutions, 0, 3);
 	bAutoplay = FParse::Param(FCommandLine::Get(), TEXT("BoaAutoplay"));
 
 	UWorld* World = GetWorld();
@@ -97,7 +98,7 @@ void ABoaPawn::SpawnHero()
 	const TSubclassOf<AActor>* Own = ClassLooks.Find(Tables->HeroRow);
 	const TSubclassOf<AActor> Look = Own ? *Own : Tables->HeroRow == StartingClass ? HeroLook : TSubclassOf<AActor>();
 	if (Look) { HeroCustom = GetWorld()->SpawnActor<AActor>(Look); }
-	Magic = FLinearColor(FColor::FromHex(Tables->Hero.ArtColorHex));
+	RefreshMagic();
 	Hero = GetWorld()->SpawnActor<AEvoFighterVisual>();
 	Hero->Show(Tables->HeroRow == FName(TEXT("Zenks")) ? EvoScene::BuildZenks() : EvoScene::BuildUnbroken(), *Tables, 4.5f);
 	Hero->SetActorHiddenInGame(HeroCustom != nullptr);
@@ -127,13 +128,61 @@ void ABoaPawn::Restart(FName ClassRow, FName BuildRow)
 		bReady = Tables->LoadFight(Was, Difficulty, Build);
 		return;
 	}
+	// A new build keeps your evolutions. A new class starts its own path.
+	const bool bSame = ClassRow == Was;
+	const std::vector<Boa::FEvolution> Path = Sim.C.Path;
+	const Boa::EArt Chosen = Sim.Chosen;
+	const int32 Points = bSame ? Sim.Points : FMath::Clamp(StartingEvolutions, 0, 3);
+	const bool bGift = bSame && Sim.bBossGift;
 	Build = BuildRow;
 	Sim = Boa::FSim();
 	Sim.C = Tables->Fight;
+	if (bSame) { Sim.C.Path = Path; Sim.Chosen = Chosen; }
+	Sim.Points = Points; Sim.bBossGift = bGift;
 	Sim.Reset(static_cast<unsigned>(FMath::Rand()) + 1u);
 	HeroAt = HeroWas = BoaLook::At(Sim.P.X, Sim.P.Y); BossAt = BossWas = BoaLook::At(Sim.B.X, Sim.B.Y);
-	Spikes.Reset(); Cracks.Reset(); Rises.Reset(); Trail.Reset(); BossDeadFor = 0.f; Yaw = 0.f; bCameraPlaced = false;
-	if (ClassRow != Was) { SpawnHero(); }
+	Rises.Reset(); ClearEffects(); BossDeadFor = 0.f; Yaw = 0.f; bCameraPlaced = false;
+	if (!bSame) { SpawnHero(); }
+	RefreshMagic();
+}
+void ABoaPawn::ClearEffects() { Spikes.Reset(); Cracks.Reset(); Trail.Reset(); Pulses.Reset(); Slashes.Reset(); }
+// Your color is the power you chose last
+void ABoaPawn::RefreshMagic() { Magic = Tables->PowerColor(Sim.Chosen == Boa::EArt::Own ? Sim.C.Principle : Sim.Second()); }
+
+// ---------- Evolving at the lantern ----------
+void ABoaPawn::OpenEvolution()
+{
+	bEvolving = true;
+	EvoPick = static_cast<int32>(Sim.Second());
+	Sim.ReleaseAll(); Sim.MoveX = Sim.MoveY = 0.0;
+}
+void ABoaPawn::EvolutionInput()
+{
+	const APlayerController* PC = Cast<APlayerController>(GetController());
+	const auto Pressed = [PC](const FKey& Key) { return PC->WasInputKeyJustPressed(Key); };
+	const int32 Turn = (Pressed(EKeys::D) || Pressed(EKeys::Right) || Pressed(EKeys::Gamepad_DPad_Right) ? 1 : 0) - (Pressed(EKeys::A) || Pressed(EKeys::Left) || Pressed(EKeys::Gamepad_DPad_Left) ? 1 : 0);
+	if (Turn != 0)
+	{
+		// After the first choice, only your two powers can be deepened
+		for (int32 I = 0; I < Boa::Powers; ++I)
+		{
+			EvoPick = (EvoPick + Turn + Boa::Powers) % Boa::Powers;
+			if (Sim.Stage() == 0 || Sim.Has(Picked())) { break; }
+		}
+	}
+	if (Pressed(EKeys::E) || Pressed(EKeys::Gamepad_FaceButton_Bottom)) { TakeEvolution(false); }
+	else if (Pressed(EKeys::V) || Pressed(EKeys::Gamepad_FaceButton_Left)) { if (Sim.MayVow(Picked())) { TakeEvolution(true); } }
+	else if (Pressed(EKeys::R) || Pressed(EKeys::Gamepad_FaceButton_Top)) { Sim.Forget(); RefreshMagic(); EvoPick = static_cast<int32>(Sim.C.Principle); }
+	else if (Pressed(EKeys::T) || Pressed(EKeys::Gamepad_FaceButton_Right)) { bEvolving = false; }
+}
+void ABoaPawn::TakeEvolution(bool bVow)
+{
+	if (Sim.Points <= 0) { Say(TEXT("NoPoints")); return; }
+	if (!Sim.Evolve(Picked(), bVow)) { return; }
+	bEvolving = Sim.Points > 0 && !bAutoplay;
+	RefreshMagic();
+	Banner(Tables->FormName(Sim), Tables->ArtName(Sim, Boa::EArt::Fused), Magic);
+	HandleEvents();
 }
 
 void ABoaPawn::SetPlaytester(FName Row)
@@ -217,6 +266,8 @@ void ABoaPawn::ReadInput(float DeltaSeconds)
 	Pitch = FMath::Clamp(Pitch - MouseY * Mouse * 0.75f - LookY * Turn * 0.375f, 0.06f, 1.1f);
 
 	if (Pressed(EKeys::H)) { bShowHelp = !bShowHelp; }
+	if (bEvolving && !CanSwap()) { bEvolving = false; }
+	if (bEvolving) { EvolutionInput(); return; }
 	if (!TesterTitle.IsEmpty()) { return; }
 	const float Ahead = (Down(EKeys::W) ? 1.f : 0.f) - (Down(EKeys::S) ? 1.f : 0.f) + Stick(EKeys::Gamepad_LeftY);
 	const float Side = (Down(EKeys::D) ? 1.f : 0.f) - (Down(EKeys::A) ? 1.f : 0.f) + Stick(EKeys::Gamepad_LeftX);
@@ -233,8 +284,21 @@ void ABoaPawn::ReadInput(float DeltaSeconds)
 	if (Pressed(EKeys::Q) || Pressed(EKeys::MiddleMouseButton) || Pressed(EKeys::Gamepad_RightThumbstick)) { Sim.ToggleLock(); }
 	if ((Pressed(EKeys::E) || Pressed(EKeys::Gamepad_FaceButton_Bottom)) && Sim.Rest()) { bCameraPlaced = false; HandleEvents(); }
 	if (Pressed(EKeys::B)) { Yaw += UE_PI; Sim.bLock = false; }
-	if ((Pressed(EKeys::C) || Pressed(EKeys::Gamepad_DPad_Up)) && CanSwap()) { SwapClass(); }
-	if ((Pressed(EKeys::V) || Pressed(EKeys::Gamepad_DPad_Down)) && CanSwap()) { SwapBuild(); }
+	if (CanSwap())
+	{
+		// At the lantern these change who you are
+		if (Pressed(EKeys::C) || Pressed(EKeys::Gamepad_DPad_Up)) { SwapClass(); }
+		else if (Pressed(EKeys::V) || Pressed(EKeys::Gamepad_DPad_Down)) { SwapBuild(); }
+		else if (Pressed(EKeys::T) || Pressed(EKeys::Gamepad_DPad_Left)) { OpenEvolution(); }
+		return;
+	}
+	// Anywhere else, as in 17.3: C or V casts your next power, T switches them
+	if (Pressed(EKeys::C) || Pressed(EKeys::V) || Pressed(EKeys::Gamepad_LeftTrigger)) { Sim.Press(Boa::EAct::Magic2); }
+	if (Pressed(EKeys::T) || Pressed(EKeys::Gamepad_DPad_Left))
+	{
+		if (Sim.Stage() == 0) { Say(TEXT("OneArt")); }
+		else { Sim.Chosen = Sim.Next(); RefreshMagic(); MessageText = Tables->ArtName(Sim, Sim.Chosen); MessageAge = 0.f; }
+	}
 }
 
 // Checks a build: a playtester fights as the first class, then as the next. UnrealEditor <project> -game -BoaAutoplay
@@ -244,6 +308,8 @@ void ABoaPawn::Autoplay()
 	if (!PC) { return; }
 	if (Clock > 3.f + AutoShots * 5.f) { ++AutoShots; PC->ConsoleCommand(TEXT("Shot")); }
 	if (Clock > 35.f && !bSwapped) { bSwapped = true; SwapClass(); }
+	// Fire for the first class, Cold for the second, so the pictures show evolved magic
+	if (Sim.Points > 0 && Sim.NearLantern()) { EvoPick = static_cast<int32>(bSwapped ? Boa::EPrinciple::Cold : Boa::EPrinciple::Fire); TakeEvolution(false); }
 	if (Clock > 70.f)
 	{
 		UE_LOG(LogTemp, Display, TEXT("BELL OF ASH AUTOPLAY OK. %s as %s. Health %.0f, Ossric %.0f, phase %d"), *TesterTitle, *Tables->Hero.Title, Sim.P.HP, Sim.B.HP, Sim.B.Phase);
@@ -255,6 +321,27 @@ void ABoaPawn::Autoplay()
 // ---------- What happened ----------
 void ABoaPawn::Say(const TCHAR* TextRow) { MessageText = Tables->Say(TextRow); MessageAge = 0.f; }
 void ABoaPawn::Banner(const FString& Main, const FString& Sub, const FLinearColor& Color) { BannerText = Main; BannerSub = Sub; BannerColor = Color; BannerAge = 0.f; }
+
+void ABoaPawn::Pulse(const FVector& At, float Radius, const FLinearColor& Color, float Glow, float Life)
+{
+	FPulse P; P.At = At; P.Radius = Radius; P.Age = 0.f; P.Life = Life; P.Color = Color; P.Glow = Glow;
+	Pulses.Add(P);
+}
+// Ash in the shape of the body that just left it
+void ABoaPawn::ShedAsh(const FVector& At, const FVector& Way, int32 Count, float Speed)
+{
+	for (int32 I = 0; I < Count; ++I)
+	{
+		const float Tall = FMath::FRandRange(6.f, 178.f), Wide = Tall > 150.f ? 14.f : Tall > 75.f ? 27.f : 19.f;
+		FRise Edge;
+		Edge.At = At + FVector(FMath::FRandRange(-Wide, Wide), FMath::FRandRange(-Wide, Wide), Tall);
+		Edge.Life = FMath::FRandRange(0.35f, 0.75f); Edge.Age = 0.f; Edge.Size = FMath::FRandRange(1.4f, 3.6f);
+		Edge.Velocity = Way * (Speed * FMath::FRandRange(0.78f, 1.22f) / Edge.Life) + FVector(0, 0, FMath::FRandRange(-12.f, 26.f));
+		const bool bLit = I % 4 == 0;
+		Edge.Color = bLit ? Magic : Tables->Palette.Colors[EvoScene::S_Ash]; Edge.Glow = bLit ? 6.f : 0.f;
+		Rises.Add(Edge);
+	}
+}
 
 void ABoaPawn::HandleEvents()
 {
@@ -291,25 +378,76 @@ void ABoaPawn::HandleEvents()
 		case EEvent::Drink: Moment = TEXT("Drink"); break;
 		case EEvent::Heal: Linger(Where + FVector(0, 0, 60), 45.f, 22, FLinearColor(0.27f, 0.77f, 1.f), 6.f); break;
 		case EEvent::Breath:
-			Moment = TEXT("Breath"); Say(TEXT("Held")); Sound(EEvoSound::Bell, 0.5f, 1.6f); Flash = 0.55f; Shake = FMath::Max(Shake, 6.f);
+			Moment = TEXT("Breath"); Sound(EEvoSound::Bell, 0.5f, 1.6f); Flash = 0.55f; Shake = FMath::Max(Shake, 6.f);
 			Eruption(Where, 230.f, 22, 95.f, BoaLook::Stillness, 3.f, true);
 			Linger(Where + FVector(0, 0, 70), 260.f, 50, BoaLook::Stillness, 6.f);
 			break;
 		case EEvent::Gale:
 			// His edges blow away in his shape, then catch up with him
 			Moment = TEXT("Gale"); Sound(EEvoSound::Whack, 0.45f, 2.3f); Sound(EEvoSound::Bell, 0.18f, 2.6f); Kick = 16.f; Zoom = -4.f; Flash = 0.12f;
-			for (int32 I = 0; I < 70; ++I)
+			ShedAsh(Where, Way, 70, 425.f);
+			break;
+		// Each spell gathers at the blade (ShowMagic), erupts, cracks the floor, shatters and lingers as ash
+		case EEvent::Cinder:
+			Moment = TEXT("Cinder"); Sound(EEvoSound::Whack, 0.8f, 0.55f); Kick = 10.f; Flash = 0.18f; Shake = FMath::Max(Shake, 6.f);
+			for (int32 I = 0; I < static_cast<int32>(Sim.C.T.CinderCount); ++I)
 			{
-				const float Tall = FMath::FRandRange(6.f, 178.f), Wide = Tall > 150.f ? 14.f : Tall > 75.f ? 27.f : 19.f;
-				FRise Edge;
-				Edge.At = Where + FVector(FMath::FRandRange(-Wide, Wide), FMath::FRandRange(-Wide, Wide), Tall);
-				Edge.Life = FMath::FRandRange(0.35f, 0.75f); Edge.Age = 0.f; Edge.Size = FMath::FRandRange(1.4f, 3.6f);
-				Edge.Velocity = Way * (FMath::FRandRange(330.f, 520.f) / Edge.Life) + FVector(0, 0, FMath::FRandRange(-12.f, 26.f));
-				const bool bLit = I % 4 == 0;
-				Edge.Color = bLit ? Magic : Tables->Palette.Colors[EvoScene::S_Ash]; Edge.Glow = bLit ? 6.f : 0.f;
-				Rises.Add(Edge);
+				const FVector At = Where + Way * ((Sim.C.T.CinderFirst + I * Sim.C.T.CinderGap) * BoaLook::Scale);
+				Eruption(At, 42.f, 4, 62.f - I * 4.f, Tables->PowerColor(Boa::EPrinciple::Fire), 5.f, false);
+				Linger(At + FVector(0, 0, 30), 50.f, 8, BoaLook::Ember, 7.f);
 			}
 			break;
+		case EEvent::Sun:
+			Moment = TEXT("Sunshot"); Sound(EEvoSound::Whack, 0.9f, 1.3f); Kick = -12.f; Flash = 0.35f; Shake = FMath::Max(Shake, 6.f);
+			Fx->Burst(Where + Way * 55.0 + FVector(0, 0, 118), Way, 24, 900.f, 0.45f, 6.f, 0.45f, Tables->PowerColor(Boa::EPrinciple::Heat), 12.f);
+			Eruption(Where + Way * 60.0, 60.f, 6, 26.f, Tables->PowerColor(Boa::EPrinciple::Heat), 5.f, true);
+			break;
+		case EEvent::Rage:
+			Moment = TEXT("RedToll"); Sound(EEvoSound::Bell, 1.f, E.bBig ? 0.45f : 0.6f); Flash = E.bBig ? 0.55f : 0.35f; Shake = FMath::Max(Shake, E.bBig ? 16.f : 12.f); Kick = 14.f;
+			Pulse(Where, static_cast<float>(Sim.C.T.RageReach * BoaLook::Scale), Tables->PowerColor(Boa::EPrinciple::Anger), 6.f);
+			Eruption(Where, 300.f, 24, E.bBig ? 130.f : 85.f, Tables->PowerColor(Boa::EPrinciple::Anger), 4.f, true);
+			Fx->Burst(Where + FVector(0, 0, 110), FVector::ZeroVector, 30, 700.f, 1.2f, 6.f, 0.7f, Tables->PowerColor(Boa::EPrinciple::Anger), 9.f);
+			break;
+		case EEvent::Tide:
+			Moment = TEXT("Tidewell"); Sound(EEvoSound::Whack, 0.5f, 0.45f); Sound(EEvoSound::Bell, 0.25f, 2.1f);
+			Pulse(Where, static_cast<float>(Sim.C.T.TideRadius * BoaLook::Scale) * 1.3f, Tables->PowerColor(Boa::EPrinciple::Water), 4.f, 0.7f);
+			Fx->Burst(Where + FVector(0, 0, 20), FVector(0, 0, 1), 34, 520.f, 0.8f, 6.f, 0.9f, Tables->PowerColor(Boa::EPrinciple::Water), 5.f);
+			Linger(Where + FVector(0, 0, 40), 170.f, 30, Tables->PowerColor(Boa::EPrinciple::Water), 5.f);
+			break;
+		case EEvent::Rime:
+			Moment = TEXT("Rime"); Sound(EEvoSound::Clang, 0.7f, 1.7f); Sound(EEvoSound::Whack, 0.7f, 0.8f); Flash = 0.35f; Shake = FMath::Max(Shake, 9.f);
+			Pulse(Where, static_cast<float>(Sim.C.T.RimeReach * BoaLook::Scale), Tables->PowerColor(Boa::EPrinciple::Cold), 5.f);
+			Eruption(Where, 290.f, 34, 120.f, Tables->PowerColor(Boa::EPrinciple::Cold), 2.5f, true);
+			Linger(Where + FVector(0, 0, 80), 280.f, 46, Tables->PowerColor(Boa::EPrinciple::Cold), 5.f);
+			break;
+		case EEvent::Cut:
+		{
+			Moment = TEXT("OneCut"); Sound(EEvoSound::Clang, 1.f, 0.7f); Sound(EEvoSound::Whack, 1.f, 1.5f); Flash = 0.6f; Shake = FMath::Max(Shake, 12.f); Kick = 26.f; Zoom = 4.f;
+			FSlash Slash; Slash.At = Where; Slash.Way = Way; Slash.Length = static_cast<float>(Sim.C.T.CutReach * BoaLook::Scale); Slash.Age = 0.f;
+			Slashes.Add(Slash);
+			for (int32 I = 0; I < 9; ++I) { Fx->Burst(Where + Way * (Slash.Length * (I + 0.5f) / 9.f) + FVector(0, 0, 8), FVector(0, 0, 1), 5, 300.f, 0.7f, 6.f, 0.9f, Tables->Palette.Colors[EvoScene::S_Ash], 0.f); }
+			break;
+		}
+		case EEvent::Fused:
+			Moment = TEXT("Fused"); MessageText = Tables->ArtName(Sim, Boa::EArt::Fused); MessageAge = 0.f; Shake = FMath::Max(Shake, 8.f);
+			Pulse(Where, 240.f, Tables->PowerColor(Sim.C.Principle), 6.f, 0.4f); Pulse(Where, 330.f, Tables->PowerColor(Sim.Second()), 6.f, 0.6f);
+			Fx->Burst(Where + FVector(0, 0, 100), FVector::ZeroVector, 26, 620.f, 1.1f, 5.f, 0.6f, Tables->PowerColor(Sim.C.Principle), 9.f);
+			break;
+		case EEvent::Slip:
+			// The blow lands on the ash he left standing
+			Moment = TEXT("Slip"); Say(TEXT("Slipped")); Sound(EEvoSound::Bell, 0.3f, 2.4f); Flash = 0.12f; Zoom = 2.f;
+			ShedAsh(Where, -Way, 54, 120.f);
+			Pulse(Where, 90.f, BoaLook::Pale, 5.f, 0.3f);
+			break;
+		case EEvent::Evolved:
+			Moment = TEXT("Evolved"); Sound(EEvoSound::Bell, 1.f, 1.3f); Sound(EEvoSound::Bell, 0.6f, 0.65f); Flash = 0.8f; Shake = FMath::Max(Shake, 8.f);
+			Pulse(Where, 400.f, Tables->PowerColor(Sim.Second()), 7.f, 0.8f);
+			Eruption(Where, 210.f, 20, 90.f, Tables->PowerColor(Sim.Second()), 4.f, true);
+			Linger(Where + FVector(0, 0, 90), 150.f, 70, Tables->PowerColor(Sim.Second()), 7.f);
+			ShedAsh(Where, FVector(0, 0, 1), 60, 160.f);
+			break;
+		case EEvent::NoLife: Say(TEXT("NoLife")); break;
+		case EEvent::OneArt: Say(TEXT("OneArt")); break;
 		case EEvent::Backstab: Fx->Burst(Where + FVector(0, 0, 130), Way, 12, 640.f, 0.6f, 5.f, 0.45f, BoaLook::Ember, 9.f); break;
 		case EEvent::Shot: Moment = TEXT("Shot"); Sound(EEvoSound::Whack, 0.5f, 1.9f); Kick = -4.f; Fx->Burst(Where + Way * 55.0 + FVector(0, 0, 118), Way, 8, 500.f, 0.35f, 4.f, 0.25f, BoaLook::Pale, 9.f); break;
 		case EEvent::ShotGone: Fx->Burst(Where + FVector(0, 0, 118), FVector::ZeroVector, 9, 320.f, 1.f, 4.f, 0.4f, BoaLook::Pale, 8.f); break;
@@ -325,10 +463,11 @@ void ABoaPawn::HandleEvents()
 		case EEvent::Phase: Moment = TEXT("Phase"); Banner(Tables->Say(Sim.B.Phase == 2 ? TEXT("Phase2") : TEXT("Phase3")), FString(), FLinearColor(1.f, 0.144f, 0.122f)); Sound(EEvoSound::Bell, 1.f, 0.6f); Shake = 10.f; break;
 		case EEvent::Wake: Moment = TEXT("Wake"); Banner(Tables->Say(TEXT("Boss")), FString(), BoaLook::Ink); Sound(EEvoSound::Bell, 1.f, 0.7f); break;
 		case EEvent::Died: Moment = TEXT("Died"); Banner(Tables->Say(TEXT("Dead")), FString(), FLinearColor(0.6f, 0.03f, 0.03f)); Sound(EEvoSound::Bell, 0.8f, 0.5f); break;
-		case EEvent::Respawn: Moment = TEXT("Respawn"); Spikes.Reset(); Cracks.Reset(); Trail.Reset(); BossDeadFor = 0.f; bCameraPlaced = false; Yaw = 0.f; HeroWas = BoaLook::At(Sim.P.X, Sim.P.Y); BossWas = BoaLook::At(Sim.B.X, Sim.B.Y); break;
+		case EEvent::Respawn: Moment = TEXT("Respawn"); ClearEffects(); BossDeadFor = 0.f; bCameraPlaced = false; Yaw = 0.f; HeroWas = BoaLook::At(Sim.P.X, Sim.P.Y); BossWas = BoaLook::At(Sim.B.X, Sim.B.Y); break;
 		case EEvent::Won:
 		{
 			Moment = TEXT("Won");
+			if (Sim.Points > 0) { Say(TEXT("Stirs")); MessageAge = -4.f; }
 			const int32 Seconds = FMath::FloorToInt32(static_cast<float>(Sim.B.FightTime));
 			Banner(Tables->Say(TEXT("Won")), FString::Printf(TEXT("%d:%02d     Hits taken %d     Parries %d     Flasks %d"), Seconds / 60, Seconds % 60, Sim.B.HitsTaken, Sim.B.Parries, Sim.B.FlasksUsed), BoaLook::Gold);
 			Sound(EEvoSound::Bell, 1.f, 1.f); Sound(EEvoSound::Whack, 1.f, 0.5f); Flash = 0.8f; Shake = 16.f; Kick = 30.f;
@@ -370,7 +509,9 @@ void ABoaPawn::ShowHero(float Dt)
 	case Boa::EPlayer::Cast:
 	{
 		if (IsGale()) { WantYaw = 109.f; WantPitch = 0.f; Lean = T < static_cast<float>(Sim.C.T.GaleDash) ? -34.f : -8.f; Rate = 40.f; break; }
-		const bool bGone = T > static_cast<float>(P.bShot ? Sim.C.T.ShotAt : Sim.C.T.CastAt);
+		const bool bGone = T > static_cast<float>(Sim.CastAt());
+		// One Cut is drawn far back, then swept straight through
+		if (Sim.Casting(Boa::EPrinciple::Essentialism)) { WantYaw = bGone ? -86.f : 126.f; WantPitch = bGone ? 0.f : 11.f; Lean = bGone ? -16.f : 7.f; Rate = bGone ? 60.f : 16.f; break; }
 		WantYaw = P.bShot ? 5.f : 20.f; WantPitch = bGone ? (P.bShot ? 0.f : 12.f) : (P.bShot ? 30.f : 75.f); Lean = bGone ? -8.f : 5.f; Rate = 24.f;
 		break;
 	}
@@ -384,8 +525,8 @@ void ABoaPawn::ShowHero(float Dt)
 	HeroYaw = FMath::Lerp(HeroYaw, WantYaw, K); HeroPitch = FMath::Lerp(HeroPitch, WantPitch, K); HeroLean = P.State == Boa::EPlayer::Dead ? Lean : FMath::Lerp(HeroLean, Lean, K);
 	const float Face = BoaLook::Deg(P.Face);
 	const FVector Forward(FMath::Cos(P.Face), FMath::Sin(P.Face), 0.0);
-	const bool bWind = Sim.C.Principle == Boa::EPrinciple::Wind;
-	// The wind never lets go of the pirate's coat, even when he stands still
+	const bool bWind = Sim.Has(Boa::EPrinciple::Wind);
+	// The wind never lets go of whoever carries it, even when they stand still
 	Hero->Animate(HeroAt + Forward * Thrust, Face, HeroYaw, HeroPitch, HeroLean, Spin, Tables->Look.CloakTrail, Dt, 0.f, bWind ? 17.f + 9.f * FMath::Sin(Clock * 1.9f) + 5.f * FMath::Sin(Clock * 5.3f) : 0.f);
 	if (bWind && Dt > 0.f && P.State != Boa::EPlayer::Dead && FMath::FRandRange(0.f, 1.f) < Dt * (IsGale() ? 90.f : 7.f + static_cast<float>(FVector2D(P.VX, P.VY).Size()) * 0.05f))
 	{
@@ -398,7 +539,7 @@ void ABoaPawn::ShowHero(float Dt)
 	}
 	HeroFlash = FMath::Max(0.f, HeroFlash - Dt);
 	Hero->SetTint(BoaLook::Red, HeroFlash > 0.f ? 0.75f : 0.f);
-	Hero->SetBlade(P.Riposte > 0.0 ? BoaLook::Gold : P.Breath > 0.0 || IsGale() ? Magic : Tables->Palette.Colors[EvoScene::S_Shard], P.Riposte > 0.0 || P.Breath > 0.0 || IsGale() ? 5.f : Tables->Palette.Glow[EvoScene::S_Shard]);
+	Hero->SetBlade(P.Riposte > 0.0 ? BoaLook::Gold : P.Slip > 0.0 ? BoaLook::Pale : P.Breath > 0.0 || IsGale() ? Magic : Tables->Palette.Colors[EvoScene::S_Shard], P.Riposte > 0.0 || P.Slip > 0.0 || P.Breath > 0.0 || IsGale() ? 5.f : Tables->Palette.Glow[EvoScene::S_Shard]);
 	Crumble(*Hero, HeroAt, static_cast<float>(P.HP / Sim.MaxHP()), HeroFlash, 34.f, 150.f, Dt);
 	if (HeroCustom) { HeroCustom->SetActorLocationAndRotation(HeroAt, FRotator(0, Face, 0)); }
 
@@ -457,7 +598,16 @@ void ABoaPawn::ShowBoss(float Dt)
 	BossFlash = FMath::Max(0.f, BossFlash - (Dt > 0.f ? Dt : 0.008f));
 	if (BossFlash > 0.f) { Ossric->SetTint(bBossFlashHeavy ? BoaLook::Red : FLinearColor::White, 0.8f); }
 	Crumble(*Ossric, At, B.bAlive ? static_cast<float>(B.HP / FMath::Max(1.0, B.MaxHP)) : 0.f, BossFlash, 90.f, 260.f, Dt);
-	if (BossFlash <= 0.f) { Ossric->SetTint(BoaLook::Ember, bWarn ? 0.3f : B.bAlive && B.Phase == 3 ? 0.08f : 0.f); }
+	if (BossFlash <= 0.f)
+	{
+		const bool bCold = B.bAlive && B.Chill > 0.0 && !bWarn;
+		Ossric->SetTint(bCold ? Tables->PowerColor(Boa::EPrinciple::Cold) : BoaLook::Ember, bWarn ? 0.3f : bCold ? 0.35f : B.bAlive && B.Phase == 3 ? 0.08f : 0.f);
+	}
+	if (B.bAlive && Dt > 0.f)
+	{
+		if (B.Burn > 0.0 && FMath::FRandRange(0.f, 1.f) < Dt * 22.f) { Linger(At + FVector(0, 0, 140), 90.f, 1, BoaLook::Ember, 8.f); }
+		if (B.Chill > 0.0 && FMath::FRandRange(0.f, 1.f) < Dt * 14.f) { Linger(At + FVector(0, 0, 120), 100.f, 1, Tables->PowerColor(Boa::EPrinciple::Cold), 5.f); }
+	}
 }
 
 // Everything is made of ash. Wounds open the cracks, fire shows through, and flakes begin to fall.
@@ -532,12 +682,15 @@ void ABoaPawn::ShowTells()
 void ABoaPawn::ShowMagic(float Dt)
 {
 	const Boa::FPlayer& P = Sim.P;
-	const FLinearColor Color = P.bShot ? BoaLook::Pale : Magic;
-	const float At = static_cast<float>(P.bShot ? Sim.C.T.ShotAt : Sim.C.T.CastAt);
+	// A fused spell gathers in both colors
+	const Boa::EPrinciple Last = Sim.Parts(P.Art).back(), First = Sim.Parts(P.Art).front();
+	const FLinearColor Color = P.bShot ? BoaLook::Pale : P.State == Boa::EPlayer::Cast ? Tables->PowerColor(Last) : Magic;
+	const FLinearColor Other = P.bShot ? BoaLook::Pale : Tables->PowerColor(First);
+	const float At = static_cast<float>(Sim.CastAt());
 	float Light = 0.f;
 	if (IsGale())
 	{
-		EvoScene::AddAura(Fx->Batch(Magic, 6.f), 1, BoaLook::Scene(HeroAt), 16, Clock * 2.f);
+		EvoScene::AddAura(Fx->Batch(Tables->PowerColor(Boa::EPrinciple::Wind), 6.f), 1, BoaLook::Scene(HeroAt), 16, Clock * 2.f);
 		Light = 16.f;
 	}
 	else if (P.State == Boa::EPlayer::Cast && P.T < At)
@@ -545,14 +698,13 @@ void ABoaPawn::ShowMagic(float Dt)
 		// Slivers of light gather at the tip of the blade, faster and tighter as the cast nears
 		const float K = static_cast<float>(P.T) / At;
 		EvoScene::FV3 Base, Tip; Hero->GetBlade(Base, Tip);
-		EvoScene::FPart& Part = Fx->Batch(Color, 8.f);
 		for (int32 I = 0; I < 18; ++I)
 		{
 			const float A = I * 2.4f + Clock * 5.f, H = FMath::Sin(I * 1.7f), R = 75.f * (1.f - K) * (0.5f + 0.5f * FMath::Fmod(I * 0.37f, 1.f)) + 3.f;
 			EvoScene::FV3 V; V.X = FMath::Cos(A) * R; V.Y = FMath::Sin(A) * R; V.Z = H * R;
 			EvoScene::FV3 Size; Size.X = 1.5f; Size.Y = 1.5f; Size.Z = 3.f + 4.f * K;
 			EvoScene::FTurn Turn; Turn.Yaw = A * 57.f; Turn.Pitch = H * 60.f;
-			Part.Gem(Tip + V, Size, Turn);
+			Fx->Batch(I % 2 ? Color : Other, 8.f).Gem(Tip + V, Size, Turn);
 		}
 		Light = 14.f * K;
 	}
@@ -560,13 +712,50 @@ void ABoaPawn::ShowMagic(float Dt)
 	{
 		EvoScene::FTurn Turn; Turn.Yaw = BoaLook::Deg(FMath::Atan2(S.VY, S.VX)); Turn.Roll = Clock * 900.f;
 		const FVector Place = BoaLook::At(S.X, S.Y, 118.0), Way = FVector(S.VX, S.VY, 0.0) * (BoaLook::Scale / Sim.C.T.ShotSpeed);
+		const FLinearColor Bolt = S.bSun ? Tables->PowerColor(Boa::EPrinciple::Heat) : BoaLook::Pale;
+		const float Big = S.bSun ? 2.3f : 1.f;
 		for (int32 I = 0; I < 5; ++I)
 		{
-			EvoScene::FV3 Size; Size.X = 20.f - I * 3.f; Size.Y = Size.Z = 5.5f - I;
-			Fx->Batch(BoaLook::Pale, 9.f - I * 1.5f).Gem(BoaLook::Scene(Place - Way * (I * 13.0)), Size, Turn);
+			EvoScene::FV3 Size; Size.X = (20.f - I * 3.f) * Big; Size.Y = Size.Z = (5.5f - I) * Big;
+			Fx->Batch(Bolt, (S.bSun ? 13.f : 9.f) - I * 1.5f).Gem(BoaLook::Scene(Place - Way * (I * 13.0 * Big)), Size, Turn);
 		}
-		Linger(Place, 4.f, 1, BoaLook::Pale, 5.f);
-		Light = 8.f;
+		Linger(Place, 4.f * Big, 1, Bolt, 5.f);
+		Light = S.bSun ? 16.f : 8.f;
+	}
+	if (!Sim.Cinders.empty())
+	{
+		EvoScene::FPart Outer, Core;
+		for (size_t I = 0; I < Sim.Cinders.size(); ++I)
+		{
+			const Boa::FCinder& F = Sim.Cinders[I];
+			if (F.T < 0.0) { continue; }
+			const float Size = 58.f * FMath::Min(1.f, static_cast<float>(F.Life)) * FMath::Min(1.f, static_cast<float>(F.T) * 7.f);
+			for (int32 J = 0; J < 3; ++J)
+			{
+				const float A = J * 2.094f + static_cast<float>(I);
+				EvoScene::AddFlame(Outer, Core, BoaLook::Scene(BoaLook::At(F.X, F.Y, 4.0) + FVector(FMath::Cos(A), FMath::Sin(A), 0) * 34.0), Size * (0.75f + 0.25f * J), Clock, static_cast<float>(I) * 3.f + J);
+			}
+			if (Dt > 0.f && FMath::FRandRange(0.f, 1.f) < Dt * 5.f) { Linger(BoaLook::At(F.X, F.Y, 20.0), 60.f, 1, BoaLook::Ember, 7.f); }
+		}
+		Fx->Batch(Tables->PowerColor(Boa::EPrinciple::Fire), 8.5f) = Outer;
+		Fx->Batch(FLinearColor(1.f, 0.65f, 0.25f), 14.5f) = Core;
+		Light = FMath::Max(Light, 10.f);
+	}
+	for (const Boa::FWell& W : Sim.Wells)
+	{
+		// A still pool in the ash, with rings drawn in toward its heart
+		const FLinearColor Blue = Tables->PowerColor(Boa::EPrinciple::Water);
+		const float R = static_cast<float>(W.R * BoaLook::Scale), Fade = FMath::Clamp(static_cast<float>(W.Life), 0.f, 1.f);
+		EvoScene::FV3 Center = BoaLook::Scene(BoaLook::At(W.X, W.Y, 3.0));
+		Fx->Batch(FLinearColor(0.02f, 0.09f, 0.2f), 0.8f).Ring(Center, 0.f, R * Fade, 0.f, UE_TWO_PI, 48);
+		Center.Z += 1.f;
+		for (int32 I = 0; I < 3; ++I)
+		{
+			const float K = 1.f - FMath::Fmod(Clock * 0.45f + I / 3.f, 1.f);
+			Fx->Batch(Blue, 3.f).Ring(Center, FMath::Max(0.f, R * K * Fade - 4.f), R * K * Fade, 0.f, UE_TWO_PI, 48);
+		}
+		Fx->Batch(Blue, 5.f).Ring(Center, FMath::Max(0.f, R * Fade - 7.f), R * Fade, 0.f, UE_TWO_PI, 48);
+		if (Dt > 0.f && FMath::FRandRange(0.f, 1.f) < Dt * 16.f) { Linger(BoaLook::At(W.X, W.Y, 10.0), R * 0.8f, 1, Blue, 6.f); }
 	}
 	const bool bHeld = P.Breath > 0.0;
 	Calm = FMath::Lerp(Calm, bHeld ? 1.f : 0.f, BoaLook::Near(7.f, Dt));
@@ -610,6 +799,28 @@ void ABoaPawn::Linger(const FVector& At, float Radius, int32 Count, const FLinea
 }
 void ABoaPawn::ShowGround(float Dt)
 {
+	for (int32 I = Pulses.Num() - 1; I >= 0; --I)
+	{
+		FPulse& P = Pulses[I];
+		P.Age += Dt;
+		if (P.Age > P.Life) { Pulses.RemoveAt(I); continue; }
+		const float K = P.Age / P.Life, R = P.Radius * BoaLook::Out(K);
+		Ring(P.At + FVector(0, 0, 2), R, 26.f * (1.f - K) + 2.f, P.Color, P.Glow);
+	}
+	for (int32 I = Slashes.Num() - 1; I >= 0; --I)
+	{
+		// One line of light through the air, and the cut it leaves in the floor
+		FSlash& Cut = Slashes[I];
+		Cut.Age += Dt;
+		if (Cut.Age > 1.6f) { Slashes.RemoveAt(I); continue; }
+		const FLinearColor Bare = Tables->PowerColor(Boa::EPrinciple::Essentialism);
+		const FVector Side(-Cut.Way.Y, Cut.Way.X, 0.0), End = Cut.At + Cut.Way * Cut.Length;
+		const float Floor = 9.f * (1.f - Cut.Age / 1.6f), Air = 34.f * FMath::Max(0.f, 1.f - Cut.Age / 0.22f);
+		EvoScene::FV3 Up; Up.Z = 1.f;
+		const FVector Rise(0, 0, 3), High(0, 0, 112);
+		Fx->Batch(BoaLook::Ember, 5.5f).Face({ BoaLook::Scene(Cut.At + Rise), BoaLook::Scene(Cut.At + Cut.Way * (Cut.Length * 0.5f) + Side * Floor + Rise), BoaLook::Scene(End + Rise), BoaLook::Scene(Cut.At + Cut.Way * (Cut.Length * 0.5f) - Side * Floor + Rise) }, Up);
+		if (Air > 0.f) { Fx->Batch(Bare, 14.f).Face({ BoaLook::Scene(Cut.At + High), BoaLook::Scene(Cut.At + Cut.Way * (Cut.Length * 0.5f) + Side * Air + High), BoaLook::Scene(End + High), BoaLook::Scene(Cut.At + Cut.Way * (Cut.Length * 0.5f) - Side * Air + High) }, Up); }
+	}
 	for (int32 I = Cracks.Num() - 1; I >= 0; --I)
 	{
 		FCrack& C = Cracks[I];
@@ -756,7 +967,16 @@ void ABoaHUD::DrawHUD()
 	DrawRect(Blood, 60 * U, 50 * U, HealthWide * Share(P.HP, Sim.MaxHP()) * U, 18 * U);
 	Bar(60, 78, StaminaWide, 14, Share(P.Stamina, Sim.MaxStamina()), FLinearColor(0.05f, 0.33f, 0.1f));
 	Bar(60, 102, static_cast<float>(Sim.MaxFocus()) * 3.3f, 14, Share(P.Focus, Sim.MaxFocus()), FLinearColor(0.03f, 0.12f, 0.55f));
-	Text(FString::Printf(TEXT("%s     Flasks %d     Vig %.0f  End %.0f  Str %.0f  Int %.0f"), *Pawn->Tables->Hero.Title, P.Flasks, Sim.C.Vigor, Sim.C.Endurance, Sim.C.Strength, Sim.C.Intelligence), 60, 126, 24, BoaLook::Ink);
+	Text(FString::Printf(TEXT("%s     Flasks %d     Vig %.0f  End %.0f  Str %.0f  Int %.0f"), *Pawn->Tables->FormName(Sim), P.Flasks, Sim.C.Vigor, Sim.C.Endurance, Sim.C.Strength, Sim.C.Intelligence), 60, 126, 24, BoaLook::Ink);
+
+	{
+		// The spell in hand, bright when it can be cast
+		const bool bCan = P.Focus >= Sim.ArtCost() && (!Sim.Uses(Sim.Chosen, Boa::EPrinciple::Anger) || P.HP > Sim.C.T.RageFloor);
+		FLinearColor Ready = Pawn->Tables->PowerColor(Sim.Chosen == Boa::EArt::Own ? Sim.C.Principle : Sim.Second()); Ready.A = bCan ? 1.f : 0.4f;
+		DrawRect(Ready, 60 * U, 166 * U, 12 * U, 12 * U);
+		Text(Pawn->Tables->ArtName(Sim, Sim.Chosen), 82, 158, 24, bCan ? BoaLook::Ink : Dim);
+	}
+	if (Pawn->bEvolving) { DrawEvolution(*Pawn, Wide); return; }
 
 	const Boa::FBoss& B = Sim.B;
 	if (B.bActive && B.bAlive)
@@ -775,10 +995,10 @@ void ABoaHUD::DrawHUD()
 	if (Sim.NearLantern()) { Text(Pawn->Tables->Say(B.bAlive ? TEXT("Rest") : TEXT("Again")), Wide * 0.5f, 800, 28, Gold, true); if (Pawn->CanSwap()) { Text(Pawn->Tables->Say(TEXT("Swap")), Wide * 0.5f, 834, 28, Gold, true); } }
 	if (!Pawn->TesterTitle.IsEmpty())
 	{
-		Text(FString::Printf(TEXT("%s: %s     Deaths %d"), *Pawn->Tables->Say(TEXT("Watching")), *Pawn->TesterTitle, Pawn->Tester.Deaths), 60, 164, 24, Gold);
-		Text(Pawn->TesterHabit, 60, 194, 22, BoaLook::Ink);
+		Text(FString::Printf(TEXT("%s: %s     Deaths %d"), *Pawn->Tables->Say(TEXT("Watching")), *Pawn->TesterTitle, Pawn->Tester.Deaths), 60, 196, 24, Gold);
+		Text(Pawn->TesterHabit, 60, 226, 22, BoaLook::Ink);
 	}
-	if (Pawn->MessageAge < 2.8f) { FLinearColor Color = BoaLook::Ink; Color.A = FMath::Clamp((2.8f - Pawn->MessageAge) * 2.f, 0.f, 1.f); Text(Pawn->MessageText, Wide * 0.5f, 870, 30, Color, true); }
+	if (Pawn->MessageAge >= 0.f && Pawn->MessageAge < 2.8f) { FLinearColor Color = BoaLook::Ink; Color.A = FMath::Clamp((2.8f - Pawn->MessageAge) * 2.f, 0.f, 1.f); Text(Pawn->MessageText, Wide * 0.5f, 870, 30, Color, true); }
 	if (Pawn->BannerAge < 4.f)
 	{
 		const float Fade = FMath::Clamp(FMath::Min(Pawn->BannerAge * 4.f, (4.f - Pawn->BannerAge) * 1.5f), 0.f, 1.f);
@@ -787,15 +1007,67 @@ void ABoaHUD::DrawHUD()
 		Text(Pawn->BannerText, Wide * 0.5f, 316, 72, Main, true); Text(Pawn->BannerSub, Wide * 0.5f, 402, 28, Sub, true);
 	}
 	if (!Pawn->bShowHelp) { Text(TEXT("H  Keys"), Wide - 160.f, 50, 22, Dim); return; }
-	const FString Magic = FString::Printf(TEXT("X  %s        R  Shoot"), *Pawn->Tables->Hero.Art);
+	const FString Magic = Sim.Stage() > 0 ? FString::Printf(TEXT("X  %s     C  %s     R  Shoot"), *Pawn->Tables->ArtName(Sim, Sim.Chosen), *Pawn->Tables->ArtName(Sim, Sim.Next())) : FString::Printf(TEXT("X  %s        R  Shoot"), *Pawn->Tables->ArtName(Sim, Sim.Chosen));
 	const TCHAR* Lines[] = {
 		TEXT("WASD  Move        Mouse  Camera"), TEXT("Left click  Attack (three-hit chain)"), TEXT("Right click  Strong attack"), TEXT("Shift  Guard. Just in time: parry"),
-		TEXT("Space  Dodge. Hold: sprint"), TEXT("Q / middle click  Lock on"), *Magic, TEXT("F  Flask        E  Rest at the lantern"), TEXT("C, V  Change class, build at the lantern"), TEXT("P  Watch a playtester"), TEXT(""),
+		TEXT("Space  Dodge. Hold: sprint"), TEXT("Q / middle click  Lock on"), *Magic, TEXT("F  Flask        E  Rest at the lantern"), TEXT("At the lantern:  C  Class   V  Build   T  Evolve"), TEXT("T  Switch powers"), TEXT("P  Watch a playtester"), TEXT(""),
 		TEXT("Gold edge: parry it"), TEXT("Red edge: roll through it"), TEXT("H  Hide this") };
 	const float Left = Wide - 480.f;
 	DrawRect(Navy, Left * U, 40 * U, 430 * U, (UE_ARRAY_COUNT(Lines) * 29 + 24) * U);
 	float Y = 52.f;
 	for (const TCHAR* Line : Lines) { Text(Line, Left + 20.f, Y, 22, BoaLook::Ink); Y += 29.f; }
+}
+
+// The ring of eight powers. Its lines are as thick as each power would be strong in you.
+void ABoaHUD::DrawEvolution(const ABoaPawn& Pawn, float Wide)
+{
+	const Boa::FSim& Sim = Pawn.Sim;
+	const UBoaTables& Tables = *Pawn.Tables;
+	const Boa::EPrinciple Pick = Pawn.Picked(), Own = Sim.C.Principle;
+	const FLinearColor Color = Tables.PowerColor(Pick), Dim(0.42f, 0.4f, 0.4f), Gold(0.87f, 0.392f, 0.03f);
+	const float CX = Wide * 0.3f, CY = 560.f, R = 285.f;
+	const auto Percent = [](double Share) { return FString::Printf(TEXT("%d%%"), FMath::RoundToInt32(static_cast<float>(Share) * 100.f)); };
+	DrawRect(FLinearColor(0.004f, 0.003f, 0.006f, 0.86f), 0, 0, Canvas->ClipX, Canvas->ClipY);
+	Text(Tables.Say(Sim.Stage() > 0 ? TEXT("DeepenTitle") : TEXT("EvolveTitle")), Wide * 0.5f, 70, 54, BoaLook::Ink, true);
+	const auto Spot = [&](int32 I) { const float A = (I - static_cast<int32>(Own)) / 8.f * UE_TWO_PI - UE_HALF_PI; return FVector2D(CX + FMath::Cos(A) * R, CY + FMath::Sin(A) * R); };
+	for (int32 I = 0; I < Boa::Powers; ++I)
+	{
+		const Boa::EPrinciple Power = static_cast<Boa::EPrinciple>(I);
+		const FVector2D At = Spot(I);
+		FLinearColor Line = Tables.PowerColor(Power); Line.A = Power == Pick ? 1.f : 0.3f;
+		DrawLine(CX * U, CY * U, static_cast<float>(At.X) * U, static_cast<float>(At.Y) * U, Line, (1.f + 7.f * FMath::Min(1.4f, static_cast<float>(Sim.Peek(Power, false)))) * U);
+	}
+	for (int32 I = 0; I < Boa::Powers; ++I)
+	{
+		const Boa::EPrinciple Power = static_cast<Boa::EPrinciple>(I);
+		const FVector2D At = Spot(I);
+		const float X = static_cast<float>(At.X), Y = static_cast<float>(At.Y), Edge = Power == Pick ? 6.f : Sim.Has(Power) ? 4.f : 2.f;
+		const bool bShut = Sim.Stage() > 0 && !Sim.Has(Power);
+		FLinearColor Frame = Tables.PowerColor(Power); Frame.A = bShut ? 0.25f : 1.f;
+		DrawRect(Frame, (X - 78.f - Edge) * U, (Y - 36.f - Edge) * U, (156.f + 2.f * Edge) * U, (72.f + 2.f * Edge) * U);
+		DrawRect(FLinearColor(0.011f, 0.008f, 0.009f, 1.f), (X - 78.f) * U, (Y - 36.f) * U, 156.f * U, 72.f * U);
+		Text(Tables.PowerInfo(Power).Title, X, Y - 29.f, 25, bShut ? Dim : BoaLook::Ink, true);
+		Text(Percent(Sim.Peek(Power, false)), X, Y + 2.f, 25, Frame, true);
+	}
+	Text(FString::Printf(TEXT("%d / 3"), Sim.Stage()), CX, CY - 18.f, 34, BoaLook::Ink, true);
+
+	const FBoaPowersRow& Info = Tables.PowerInfo(Pick);
+	const float X = Wide * 0.55f;
+	const int32 Gap = Boa::RingGap(Own, Pick);
+	float Y = 230.f;
+	const auto Say = [&](const FString& Words, float Size, const FLinearColor& Ink) { Text(Words, X, Y, Size, Ink); Y += Size * 1.55f; };
+	Say(Pick == Own ? FString(TEXT("True ")) + *Tables.Hero.Short : Info.Adjective + TEXT(" ") + *Tables.Hero.Short, 46, Color);
+	Say(FString::Printf(TEXT("%s: %s"), *Tables.FusionName(Own, Pick), Pick == Own ? *FString::Printf(TEXT("%s at nearly double strength"), *Info.Art) : *FString::Printf(TEXT("%s and %s in one cast"), *Tables.PowerInfo(Own).Art, *Info.Art)), 27, Gold);
+	Y += 14.f;
+	Say(Info.Art, 30, BoaLook::Ink); Say(Info.Does, 24, BoaLook::Ink);
+	Y += 14.f;
+	Say(TEXT("Always on"), 30, BoaLook::Ink); Say(Info.AlwaysOn, 24, BoaLook::Ink);
+	Y += 14.f;
+	Say(Tables.Say(Pick == Own ? TEXT("Pure") : Gap == 4 ? TEXT("Opposite") : Gap == 1 ? TEXT("Close") : TEXT("Far")), 24, Dim);
+	if (Sim.bBossGift && Pick == Boa::EPrinciple::Anger) { Say(Tables.Say(TEXT("Gifted")), 24, Gold); }
+	if (Sim.MayVow(Pick)) { Say(Tables.Say(TEXT("Vow")), 24, Gold); }
+	Say(Sim.Points > 0 ? FString::Printf(TEXT("Evolutions left: %d"), Sim.Points) : Tables.Say(TEXT("NoPoints")), 26, Gold);
+	Text(Tables.Say(TEXT("EvolveKeys")), Wide * 0.5f, 990, 26, Dim, true);
 }
 
 ABoaGameMode::ABoaGameMode()

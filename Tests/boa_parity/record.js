@@ -1,18 +1,20 @@
 // Plays the original browser build with a scripted player and writes down every frame.
-// Usage: node record.js <path to the 17.3 index.html> <output file> [fights for each difficulty] [class: unbroken or zenks]
+// Usage: node record.js <path to the 17.3 index.html> <output file> [fights for each difficulty] [class: unbroken or zenks] [evolutions, such as heat or heat+v,heat+g: v is a vow, g the boss's gift]
 const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),os=require('os');
 (async()=>{
-  const [src,out,n]=[process.argv[2],process.argv[3],+(process.argv[4]||30)],cls=process.argv[5]||'unbroken';
+  const [src,out,n]=[process.argv[2],process.argv[3],+(process.argv[4]||30)],cls=process.argv[5]||'unbroken',evo=(process.argv[6]||'').split(',').filter(Boolean).map(s=>({p:s.split('+')[0],vow:s.includes('+v'),gift:s.includes('+g')}));
   let h=fs.readFileSync(src,'utf8');
   const cut=(a,b)=>{if(h.split(a).length!==2)throw Error('not found once: '+a);h=h.replace(a,()=>b)};
   // decoration uses the same random numbers as the rules, so switch the decoration off
   cut("  if(Math.random()<.5){const e=EMIT()","  if(false){const e=EMIT()");
   cut("if(P.t>.25&&Math.random()<.5)mote","if(false)mote");
   cut("if(Math.random()<.7)mote(P.x","if(false)mote(P.x");
+  for(const [n,at] of [['.35','f.x'],['.3','P.x+(Math.random()-.5)*30'],['.2','o.x'],['.3','o.x+(Math.random()-.5)*o.r,o.y+(Math.random()-.5)*o.r,40+Math.random()*50,\'#ff8a3a\'']])cut(`if(Math.random()<${n})mote(${at}`,`if(false)mote(${at}`);
   cut("function frame(t){",`window.__go=${play.toString()};window.__run=(...a)=>__go({
     get P(){return P},get B(){return B},get waves(){return waves},get shots(){return shots},seen:()=>lock===B,
-    start(diff){newJourney('${cls}');save.diff=diff;P.flasks=flMax();resetBoss();foes=[];arrows=[];waves=[];shots=[];running=true;paused=false;lock=null;buf=null;now=0;stop=0;guardOn=false;guardT=guardP=dodgeT=-9;dropDodge();HB.roll=HB.block=0;P.x=1600;P.y=500;P.kx=P.ky=P.vx=P.vy=0;P.rip=null;P.rec=0;P.breath=0;P.mvg=false;P.spr=false;P.face=0;camYaw=0;P.mv='l1';
+    start(diff){newJourney('${cls}');save.diff=diff;save.evo=${JSON.stringify(evo)};save.art=save.evo.length?'fuse':null;pf=[];wells=[];if(typeof PT!=='undefined')Object.assign(PT,{rolls:0,heals:0,parries:0,swings:0,greedy:0,block:0,close:0,mid:0,far:0,rush:0,recovery:0,lastState:'',prevD:{}});B.rushCd=0;B.chill=B.burn=B.scorch=B.bd=0;P.flasks=flMax();resetBoss();foes=[];arrows=[];waves=[];shots=[];running=true;paused=false;lock=null;buf=null;now=0;stop=0;guardOn=false;guardT=guardP=dodgeT=-9;dropDodge();HB.roll=HB.block=0;P.x=1600;P.y=500;P.kx=P.ky=P.vx=P.vy=0;P.rip=null;P.rec=0;P.breath=0;P.mvg=false;P.spr=false;P.face=0;camYaw=0;P.mv='l1';
       burst=spray=mote=impact=()=>{};for(const k in snd)snd[k]=()=>{}},
+    full(){P.fo=100},evo:${evo.length},
     stick,press,guard,dodge,toggleLock,step(){update(1/60)}},...a);
 function frame(t){return;`);
   function play(g,diff,seed){
@@ -29,7 +31,7 @@ function frame(t){return;`);
         else if(danger||r<.08){if(!dg){dg=1+me()*40|0;g.dodge(true);inp.push('D')}}
         else if(P.hp<60&&r<.3){g.press('flask');inp.push('5')}
         else if(d<130&&r<.75){const k=me();if(k<.65){g.press('light');inp.push('1')}else{g.press('heavy');inp.push('2')}}
-        else if(r<.8){g.press('spell');inp.push('3')}
+        else if(r<.8){if(g.evo&&me()<.5){g.full();inp.push('F')}const k=g.evo?me():0;if(k>.85){g.press('art');inp.push('A')}if(k>.45){g.press('arm');inp.push('6')}else{g.press('spell');inp.push('3')}}
         else if(r<.93){g.press('shot');inp.push('4')}}
       if(dg&&--dg===0){g.dodge(false);inp.push('d')}
       g.stick.x=wy;g.stick.y=-wx;g.step();

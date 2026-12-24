@@ -43,6 +43,9 @@ public:
 	/** Row of DT_BoaBuilds: Fresh, Blade, Mind or Both. V changes it at the lantern. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Bell of Ash")
 	FName Build = TEXT("Fresh");
+	/** Evolutions waiting at the lantern when a class starts, 0 to 3. The test gives all three. With 0 you earn them by beating Ossric, as in 17.3. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Bell of Ash", meta = (ClampMin = "0", ClampMax = "3"))
+	int32 StartingEvolutions = 3;
 	/** Row of DT_BoaTesters. Set it to watch that playtester play instead of you. P changes it while playing. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Bell of Ash")
 	FName Playtester;
@@ -59,7 +62,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Bell of Ash|Looks")
 	bool bBuildArena = true;
 
-	/** Hit, HeavyHit, Parry, Block, GuardBreak, Hurt, Roll, Drink, Breath, Gale, Shot, Slam, Toll, PostureBreak, Riposte, Phase, Wake, Died, Respawn, Won */
+	/** Hit, HeavyHit, Parry, Block, GuardBreak, Hurt, Roll, Drink, Breath, Gale, Cinder, Sunshot, RedToll, Tidewell, Rime, OneCut, Fused, Slip, Evolved, Shot, Slam, Toll, PostureBreak, Riposte, Phase, Wake, Died, Respawn, Won */
 	UFUNCTION(BlueprintImplementableEvent, Category = "Bell of Ash")
 	void OnCombatMoment(FName Moment, FVector Location);
 
@@ -87,12 +90,17 @@ public:
 	bool bReady = false, bShowHelp = true;
 	Boa::FTester Tester;
 	FString TesterTitle, TesterHabit;	// empty when a person is playing
+	bool bEvolving = false;	// the evolution ring is open
+	int32 EvoPick = 0;
+	Boa::EPrinciple Picked() const { return static_cast<Boa::EPrinciple>(EvoPick); }
 	bool CanSwap() const { return Sim.NearLantern() && TesterTitle.IsEmpty(); }
 
 private:
 	struct FSpike { FVector At; float Yaw, Lean, Height, Width, Age, Life; FLinearColor Color; float Glow; bool bShattered; };
 	struct FCrack { FVector At; float Yaw, Length, Age, Life; FLinearColor Color; float Glow; };
 	struct FRise { FVector At; FVector Velocity; float Age, Life, Size; FLinearColor Color; float Glow; };
+	struct FPulse { FVector At; float Radius, Age, Life; FLinearColor Color; float Glow; };
+	struct FSlash { FVector At, Way; float Length, Age; };
 	struct FTrail { EvoScene::FV3 Base, Tip; float Age; };
 
 	UPROPERTY()
@@ -118,6 +126,8 @@ private:
 	TArray<FCrack> Cracks;
 	TArray<FRise> Rises;
 	TArray<FTrail> Trail;
+	TArray<FPulse> Pulses;
+	TArray<FSlash> Slashes;
 	std::vector<EvoScene::FV3> Fires;
 	FVector HeroAt = FVector::ZeroVector, BossAt = FVector::ZeroVector, HeroWas = FVector::ZeroVector, BossWas = FVector::ZeroVector;
 	FVector CameraFocus = FVector::ZeroVector, CameraLook = FVector::ZeroVector;
@@ -132,9 +142,16 @@ private:
 	void SpawnHero();
 	void SwapClass();
 	void SwapBuild();
+	void OpenEvolution();
+	void EvolutionInput();
+	void TakeEvolution(bool bVow);
+	void RefreshMagic();
+	void ClearEffects();
+	void ShedAsh(const FVector& At, const FVector& Way, int32 Count, float Speed);
+	void Pulse(const FVector& At, float Radius, const FLinearColor& Color, float Glow, float Life = 0.45f);
 	void Restart(FName ClassRow, FName BuildRow);
 	void SetPlaytester(FName Row);
-	bool IsGale() const { return Sim.P.State == Boa::EPlayer::Cast && !Sim.P.bShot && Sim.C.Principle == Boa::EPrinciple::Wind; }
+	bool IsGale() const { return Sim.Casting(Boa::EPrinciple::Wind) && (Sim.P.T < Sim.C.T.GaleDash || Sim.Parts(Sim.P.Art).size() == 1); }
 	void HandleEvents();
 	void ShowHero(float DeltaSeconds);
 	void ShowBoss(float DeltaSeconds);
@@ -157,6 +174,8 @@ class BELLOFASHEVOLUTION_API ABoaHUD : public AEvoHUD
 
 public:
 	virtual void DrawHUD() override;
+private:
+	void DrawEvolution(const ABoaPawn& Pawn, float Wide);
 };
 
 /** Set this, or a Blueprint made from it, as a level's GameMode to play the slice. */

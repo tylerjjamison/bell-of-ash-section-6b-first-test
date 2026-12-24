@@ -50,6 +50,7 @@ namespace Boa
 		double Wobble();		// bell curve around 0, about -2 to 2
 		double Skill() const;	// 1 on the first try, falling with each death
 		void Meet(FSim& S);
+		bool WorthCasting(const FSim& S, double D) const;
 		double NextRing(const FSim& S, double& FromX, double& FromY) const;	// seconds until a bell ring reaches the player
 	};
 }

@@ -9,6 +9,8 @@ bool UBoaTables::LoadFight(FName ClassRow, FName Difficulty, FName BuildRow)
 	LoadTable(TEXT("BoaDifficulty"), FBoaDifficultyRow::StaticStruct());
 	LoadTable(TEXT("BoaClasses"), FBoaClassesRow::StaticStruct());
 	LoadTable(TEXT("BoaBuilds"), FBoaBuildsRow::StaticStruct());
+	LoadTable(TEXT("BoaPowers"), FBoaPowersRow::StaticStruct());
+	LoadTable(TEXT("BoaFusions"), FBoaFusionsRow::StaticStruct());
 	LoadTable(TEXT("BoaWeapons"), FBoaWeaponsRow::StaticStruct());
 	LoadTable(TEXT("BoaTesters"), FBoaTestersRow::StaticStruct());
 	LoadTable(TEXT("BoaTuning"), FBoaTuningRow::StaticStruct());
@@ -25,7 +27,12 @@ bool UBoaTables::LoadFight(FName ClassRow, FName Difficulty, FName BuildRow)
 	Build = Row<FBoaBuildsRow>(TEXT("BoaBuilds"), BuildRow);
 	Fight.Vigor = Hero.Vigor + Build.Vigor; Fight.Endurance = Hero.Endurance + Build.Endurance;
 	Fight.Strength = Hero.Strength + Build.Strength; Fight.Intelligence = Hero.Intelligence + Build.Intelligence;
-	Fight.Principle = Hero.Principle == TEXT("Wind") ? Boa::EPrinciple::Wind : Boa::EPrinciple::Stillness;
+	if (!Boa::FindPower(TCHAR_TO_UTF8(*Hero.Principle), Fight.Principle)) { Problems.Add(FString::Printf(TEXT("DT_BoaClasses row '%s' has an unknown principle '%s'"), *ClassRow.ToString(), *Hero.Principle)); }
+	for (int32 I = 0; I < Boa::Powers; ++I)
+	{
+		Powers[I] = Row<FBoaPowersRow>(TEXT("BoaPowers"), FName(UTF8_TO_TCHAR(Boa::PowerName(static_cast<Boa::EPrinciple>(I)))));
+		PowerColors[I] = FLinearColor(FColor::FromHex(Powers[I].ColorHex));
+	}
 	Weapon = Row<FBoaWeaponsRow>(TEXT("BoaWeapons"), FName(*Hero.Weapon));
 	Fight.Weapon.Damage = Weapon.Damage; Fight.Weapon.StrengthShare = Weapon.StrengthShare; Fight.Weapon.Posture = Weapon.Posture;
 	Fight.Weapon.Riposte = Weapon.Riposte; Fight.Weapon.Behind = Weapon.Behind;
@@ -61,6 +68,7 @@ bool UBoaTables::LoadFight(FName ClassRow, FName Difficulty, FName BuildRow)
 			else { S.Strikes.push_back(Found); }
 		}
 		S.Near = R.Near; S.Far = R.Far; S.Behind = R.Behind; S.MinPhase = R.MinPhase; S.MaxPhase = R.MaxPhase; S.bPunishHeal = R.bPunishHeal;
+		S.Rush = R.Rush; S.Drinks = R.Drinks; S.Close = R.Close; S.MidRange = R.Mid; S.Distant = R.Distant;
 		Fight.Strings.push_back(S);
 	});
 	const FBoaDifficultyRow Level = Row<FBoaDifficultyRow>(TEXT("BoaDifficulty"), Difficulty);
@@ -74,6 +82,24 @@ FString UBoaTables::Say(const TCHAR* TextRow) const
 	const TObjectPtr<UDataTable>* Found = Tables.Find(TEXT("BoaText"));
 	const FBoaTextRow* Data = Found && *Found ? (*Found)->FindRow<FBoaTextRow>(FName(TextRow), TEXT("Bell of Ash"), false) : nullptr;
 	return Data ? Data->Text : FString(TextRow);
+}
+
+FString UBoaTables::FusionName(Boa::EPrinciple A, Boa::EPrinciple B) const
+{
+	const Boa::EPrinciple First = A <= B ? A : B, Last = A <= B ? B : A;
+	const FName Key(*(FString(UTF8_TO_TCHAR(Boa::PowerName(First))) + UTF8_TO_TCHAR(Boa::PowerName(Last))));
+	const TObjectPtr<UDataTable>* Found = Tables.Find(TEXT("BoaFusions"));
+	const FBoaFusionsRow* Data = Found && *Found ? (*Found)->FindRow<FBoaFusionsRow>(Key, TEXT("Bell of Ash"), false) : nullptr;
+	return Data ? Data->Title : Key.ToString();
+}
+FString UBoaTables::FormName(const Boa::FSim& Sim) const
+{
+	if (Sim.Stage() == 0) { return Hero.Title; }
+	return Sim.Second() == Sim.C.Principle ? FString(TEXT("True ")) + *Hero.Short : PowerInfo(Sim.Second()).Adjective + TEXT(" ") + *Hero.Short;
+}
+FString UBoaTables::ArtName(const Boa::FSim& Sim, Boa::EArt Art) const
+{
+	return Art == Boa::EArt::Fused ? FusionName(Sim.C.Principle, Sim.Second()) : PowerInfo(Art == Boa::EArt::Own ? Sim.C.Principle : Sim.Second()).Art;
 }
 
 TArray<FName> UBoaTables::RowNames(const TCHAR* Table) const

@@ -1,8 +1,8 @@
-# Bell of Ash in Unreal
+# Bell of Ash in Unreal: version 42
 
-The first slice of the native port of version 17.3: **The Unbroken or the Zenks Pirate against Ossric, the Bellwarden**. It has stamina, dodge, parry, lock-on, magic, a quick shot, flasks and Ossric's three phases. The browser and Godot versions are separate and are not touched.
+The first slice of the native port of version 17.3: **The Unbroken or the Zenks Pirate against Ossric, the Bellwarden**. It has stamina, dodge, parry, lock-on, all eight spells with their evolutions and fused forms, a quick shot, flasks and Ossric's three phases, with his version 18 habits. The browser and Godot versions are separate and are not touched.
 
-**Status:** the fight rules match the browser game frame for frame. The Unreal side has not yet been compiled or played on a Mac.
+**Status:** with the new dodging switched off, the fight rules match the browser game frame for frame, every spell and evolution included. The Unreal side has not yet been compiled or played on a Mac.
 
 ## Run it on a Mac
 1. Install Unreal Engine 5.9 and Xcode, and open Xcode once.
@@ -23,11 +23,12 @@ On Windows, open the `.uproject`, say **Yes** to rebuilding, and press **Play**.
 | Guard, parry if timed | Shift | LB |
 | Dodge, hold to sprint | Space | B |
 | Lock on | Q or middle click | Click right stick |
-| Magic: Held Breath or Gale Step | X | X |
+| Magic | X | X |
+| Second power, switch powers | C or V, T | LT, D-pad left |
 | Shoot | R | Click left stick |
 | Flask | F | Y |
 | Rest at the lantern | E | A |
-| Change class, change build (at the lantern) | C, V | D-pad up, down |
+| At the lantern: class, build, evolve | C, V, T | D-pad up, down, left |
 | Watch a playtester | P | |
 
 A gold edge on the floor can be parried. Roll through a red one.
@@ -42,10 +43,18 @@ The setup step puts these in `/Game/BellOfAsh`, and never replaces one that alre
 - **The Unbroken** (Stillness): greatsword, a wider parry window, and Held Breath, which slows the world.
 - **Zenks Pirate** (Wind): a fast rapier that is deadly from behind or after a parry, quicker feet, cheaper rolls, and Gale Step, an untouchable dash that cuts.
 
-A build adds 10 points to a class. Strength raises weapon damage. Intelligence raises magic damage, and each point above 10 also adds focus, a longer Held Breath and stronger blows while it is held. **Fresh** adds nothing and is the same fight as 17.3. The numbers are in `DT_BoaClasses`, `DT_BoaWeapons` and `DT_BoaBuilds`.
+A build adds 10 points to a class. Strength raises weapon damage. Intelligence raises magic damage, and each point above 10 also adds focus, a longer Held Breath and stronger blows while it is held. **Fresh** adds nothing. The numbers are in `DT_BoaClasses`, `DT_BoaWeapons` and `DT_BoaBuilds`.
+
+### Spells and evolutions
+Every power is a spell and an always-on gift. Press **T** at the lantern to open the ring. The first evolution picks a second power, or your own again. The next two deepen one of the pair. Powers far from your own on the ring are weaker, and a vow gives full strength for one flask. The pair also fuses into one spell with its own name, such as Zenks's Blizzard.
+
+This test starts with all three evolutions, so every spell can be tried. Set *Starting Evolutions* to 0 in BP_BoaPawn to earn them by beating Ossric. Names and colors are in `DT_BoaPowers` and `DT_BoaFusions`, numbers in `DT_BoaTuning`.
+
+### Dodging
+Kinder than in 17.3. A roll that passes through a blow gives back its stamina and some focus, and makes your next blow stronger. A bell ring you roll through has passed. Rolling at nothing still tires you. To get 17.3's dodging back, copy the values in `Tests/boa_parity/original_17_3.csv` into `DT_BoaTuning`.
 
 ### Playtesters
-Six simulated players fight with their own reflexes, nerve and habits, and learn from each death: The Newcomer, The Reckless, The Patient, The Duelist, The Caster and The Veteran. Press **P** to watch one, or change them in `DT_BoaTesters`. `Tests/playtest` runs thousands of their fights without Unreal and prints who wins and what kills them. They are good for comparing one change with another. They cannot tell you whether the game is fun.
+Seven simulated players fight with their own reflexes, nerve and habits, and learn from each death: The Newcomer, The Reckless, The Patient, The Duelist, The Caster, The Veteran and The Dancer, who only ever rolls. Press **P** to watch one, or change them in `DT_BoaTesters`. `Tests/playtest` runs thousands of their fights without Unreal and prints who wins and what kills them. They are good for comparing one change with another. They cannot tell you whether the game is fun.
 
 ### The ash look
 Everything is hand-pressed ash. The game rounds and roughens each model as it loads, dusts it with ash and runs cracks through it. Wounds make fire show through the cracks. Change it with the Clay, Ash and Crack rows in `DT_Look`. The cracks need the `M_Ash` material, which the setup step makes.

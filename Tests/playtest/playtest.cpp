@@ -1,6 +1,7 @@
 // Sends every playtester at Ossric as every class and writes down what happened.
-// Usage: playtest <Data folder> [people per personality] [tries before giving up] [builds]
-// With builds, it compares every row of DT_BoaBuilds instead of every difficulty.
+// Usage: playtest <Data folder> [people per personality] [tries before giving up] [levels, builds, powers or forms] [Key=Value ...]
+// levels compares difficulties, builds every row of DT_BoaBuilds, powers every second power at the first evolution,
+// forms the same after all three. Key=Value tries a different number from DT_BoaTuning.
 #include "../boa_parity/load.h"
 #include "BoaTesters.h"
 #include <algorithm>
@@ -15,7 +16,7 @@ static void Run(FCase& R, int People, int Most)
 		FTester T; T.Begin(R.Who, unsigned(Person * 7919 + 13)); bool bWon = false;
 		for (int Try = 1; Try <= Most && !bWon; ++Try)
 		{
-			FSim S; S.C = R.C; S.Reset(unsigned(Person * 1009 + Try * 31 + 5)); ++R.Fights; bool bOver = false;
+			FSim S; S.C = R.C; if (!S.C.Path.empty()) S.Chosen = EArt::Fused; S.Reset(unsigned(Person * 1009 + Try * 31 + 5)); ++R.Fights; bool bOver = false;
 			for (int I = 0; I < 60 * 600 && !bOver; ++I)
 			{
 				T.Play(S); S.Tick(); T.Watch(S);
@@ -33,10 +34,12 @@ int main(int Args, char** Arg)
 {
 	const std::string Dir = Arg[1]; const int People = Args > 2 ? std::atoi(Arg[2]) : 100, Most = Args > 3 ? std::atoi(Arg[3]) : 25;
 	const char* const Levels[] = { "Easy", "Normal", "Hard" };
-	std::vector<FCase> All; const bool bBuilds = Args > 4; std::vector<FRow> Builds = Csv(Dir + "/DT_BoaBuilds.csv");
-	for (FRow& K : Csv(Dir + "/DT_BoaClasses.csv")) for (int L = 0; L < (bBuilds ? int(Builds.size()) : 3); ++L) for (FRow& R : Csv(Dir + "/DT_BoaTesters.csv"))
+	std::vector<FCase> All; const std::string Mode = Args > 4 ? Arg[4] : "levels"; const bool bBuilds = Mode == "builds", bPowers = Mode == "powers" || Mode == "forms"; std::vector<FRow> Builds = Csv(Dir + "/DT_BoaBuilds.csv");
+	for (FRow& K : Csv(Dir + "/DT_BoaClasses.csv")) for (int L = 0; L < (bPowers ? Powers : bBuilds ? int(Builds.size()) : 3); ++L) for (FRow& R : Csv(Dir + "/DT_BoaTesters.csv"))
 	{
-		FCase C; C.Class = K["---"]; C.Tester = R["---"]; C.Level = bBuilds ? 1 : L; C.C = LoadBoa(Dir, C.Level, C.Class); C.Setting = Levels[C.Level];
+		FCase C; C.Class = K["---"]; C.Tester = R["---"]; C.Level = bBuilds || bPowers ? 1 : L; C.C = LoadBoa(Dir, C.Level, C.Class); C.Setting = Levels[C.Level];
+		for (int I = 5; I < Args; ++I) { const std::string One = Arg[I]; const size_t Cut = One.find('='); if (Cut == std::string::npos || !C.C.T.Set(One.substr(0, Cut), std::atof(One.c_str() + Cut + 1))) { std::printf("unknown tuning %s\n", Arg[I]); return 2; } }
+		if (bPowers) { C.Setting = std::string(PowerName(EPrinciple(L))).substr(0, 7); C.C.Path.assign(Mode == "forms" ? 3 : 1, FEvolution{ EPrinciple(L) }); }
 		if (bBuilds)
 		{
 			FRow& B = Builds[size_t(L)]; C.Setting = B["---"]; const auto N = [&](const char* Key) { return std::strtod(B.at(Key).c_str(), nullptr); };
@@ -57,7 +60,7 @@ int main(int Args, char** Arg)
 		const double M = Middle(Tries);
 		std::printf("%-9s %-7s %-9s %8.0f%% %9s %6.0f%% %7.0fs %8.0f%% %5.0f%% %6.1f%% %6d\n", R.Class.c_str(), R.Setting.c_str(), R.Tester.c_str(), 100.0 * double(std::count(R.Tries.begin(), R.Tries.end(), 1)) / People, M > Most ? "never" : std::to_string(int(M)).c_str(), 100.0 * R.GaveUp / People, Middle(R.Times), 100 * Middle(R.Left), 100 * R.Notes.MagicDone / std::max(1.0, R.Notes.DamageDone), 100 * R.Notes.TiredTime / std::max(1.0, R.Notes.Time), R.Stuck);
 	}
-	if (!bBuilds) for (const char* Class : { "Unbroken", "Zenks" })
+	if (!bBuilds && !bPowers) for (const char* Class : { "Unbroken", "Zenks" })
 	{
 		FNotes N; for (FCase& R : All) if (R.Class == Class && R.Level == 1) N.Add(R.Notes);
 		int Kills = 0; for (auto& [K, V] : N.KilledBy) Kills += V;

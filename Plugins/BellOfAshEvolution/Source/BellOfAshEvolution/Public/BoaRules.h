@@ -1,8 +1,10 @@
 #pragma once
-// Bell of Ash 17.3, ported from the browser build: The Unbroken or the Zenks Pirate against Ossric, the Bellwarden.
+// Bell of Ash 17.3, ported from the browser build: The Unbroken or the Zenks Pirate against Ossric, the Bellwarden,
+// with all eight powers and their evolutions. Dodging is kinder than in 17.3: see RingOnce to SlipFocus in DT_BoaTuning.
 // Plain C++ with no Unreal types, so Tests/boa_parity can run it beside the original JavaScript.
 // Units are the browser build's: pixels (1 is 2 cm), seconds and radians. Every number comes from a DT_Boa table.
 // The step is fixed at 1/60 s because the original's knockback fades once per frame.
+#include <algorithm>
 #include <string>
 #include <utility>
 #include <vector>
@@ -26,7 +28,16 @@
 	X(PostureRestScale) X(BrokenTime) X(BrokenRiposte) X(BrokenDamage) X(ReelTime) X(Phase2At) X(Phase3At) \
 	X(Phase2Floor) X(Phase3Floor) X(WaveDamage) X(WaveSpeed) X(WaveWidth) X(WaveQuiet) X(EchoDamage) X(EchoWait) \
 	X(EchoSpeed) X(EchoReach) X(TollRest) X(Toll1A) X(Toll2A) X(Toll2B) X(Toll2C) X(Toll3A) X(Toll3B) X(Toll3C) \
-	X(Toll3D) X(CameraDistance) X(CameraPadSpeed) X(StartX) X(WakeX) 
+	X(Toll3D) X(CameraDistance) X(CameraPadSpeed) X(StartX) X(WakeX) \
+	X(CinderCost) X(CinderCount) X(CinderFirst) X(CinderGap) X(CinderRadius) X(CinderLife) X(CinderDamage) X(CinderStagger) \
+	X(SunCost) X(SunDamage) X(SunPosture) X(SunSpeed) X(SunLife) X(RageCost) X(RageFloor) X(RageReach) \
+	X(RageDamage) X(RageNearDeath) X(RagePosture) X(TideCost) X(TideRadius) X(TideLife) X(TideHeal) X(TideDrag) \
+	X(RimeCost) X(RimeReach) X(RimeDamage) X(RimePosture) X(RimeChill) X(RimeChillMost) X(ChillSlow) X(CutCost) \
+	X(CutAt) X(CutTime) X(CutReach) X(CutWidth) X(CutDamage) X(CutPosture) X(CutStep) X(BreathMost) \
+	X(FireBurn) X(FireBurnTime) X(HeatHarder) X(AngerHarder) X(WaterFlask) X(ColdPosture) X(EssenceFocus) X(PowerGap1) \
+	X(PowerGap2) X(PowerGap3) X(PowerGap4) X(PowerGift) X(PowerDeepen) X(FusedPower) X(PurePower) X(FusedCost) \
+	X(PureCost) X(FusedCostMost) X(RingOnce) X(SlipTime) X(SlipDamage) X(SlipPosture) X(SlipFocus) X(SlipStamina) \
+	X(Brain) X(Offbeat2) X(Offbeat3) X(OffbeatPerRoll) X(OffbeatMost) X(RushSpeed) X(RushCut) X(RushEvery) X(HabitFade)
 
 namespace Boa
 {
@@ -43,7 +54,15 @@ namespace Boa
 	struct FMove { double WindUp = 0, Active = 0, Recover = 0, Stamina = 0, Reach = 0, Arc = 0, Lunge = 0, Damage = 1; bool bBig = false, bHop = false; };
 	// A weapon's character. Behind multiplies blows to the back.
 	struct FWeapon { double Damage = 1, StrengthShare = 1, Posture = 1, Riposte = 2.6, Behind = 1; };
-	enum class EPrinciple { Stillness, Wind };	// decides the magic and the passive gift
+	// The eight powers, in their order around the ring. Each one is a spell and an always-on gift.
+	enum class EPrinciple { Fire, Heat, Anger, Wind, Water, Cold, Stillness, Essentialism };
+	constexpr int Powers = 8;
+	const char* PowerName(EPrinciple Power);
+	bool FindPower(const std::string& Name, EPrinciple& Out);
+	int RingGap(EPrinciple A, EPrinciple B);	// 0 to 4 steps
+	// One evolution. The first one picks a second power, the next two deepen one of the pair.
+	struct FEvolution { EPrinciple Power; bool bVow = false, bGift = false; };
+	enum class EArt { Own, Second, Fused };
 	enum class EShape { Arc, Circle, Leap, Dash };
 	struct FStrike
 	{
@@ -54,7 +73,8 @@ namespace Boa
 		int BellPhase = 0;	// rings the bell afterward from this phase on. 0 is never
 		bool bParryable = false;
 	};
-	struct FCombo { std::string Memory; std::vector<int> Strikes; double Near = 0, Far = 0, Behind = 0; int MinPhase = 1, MaxPhase = 3; bool bPunishHeal = false; };
+	struct FCombo { std::string Memory; std::vector<int> Strikes; double Near = 0, Far = 0, Behind = 0; int MinPhase = 1, MaxPhase = 3; bool bPunishHeal = false;
+		double Rush = 1, Drinks = 1, Close = 1, MidRange = 1, Distant = 1; };	// how much more he likes it against each habit
 	struct FDifficulty { double DamageTaken = 1, EnemyHealth = 1, ParryWindow = 0, BossRest = 1; int Flasks = 0; };
 	struct FConfig
 	{
@@ -66,27 +86,30 @@ namespace Boa
 		std::vector<FCombo> Strings;
 		FDifficulty Level;
 		double Vigor = 10, Endurance = 10, Strength = 10, Intelligence = 10;
+		std::vector<FEvolution> Path;
 		int FindStrike(const std::string& Name) const;
 	};
 
 	enum class EPlayer { Idle, Block, Roll, Light, Heavy, Cast, Heal, Hurt, GuardBreak, Dead };
 	enum class EBoss { Idle, String, Rest, Reel, Broken, Shift, Toll, Dead };
-	enum class EAct { None, Roll, Light, Heavy, Magic, Shot, Flask };
-	enum class EEvent { Swing, Land, Hit, Parry, Block, GuardBreak, Hurt, Roll, Drink, Heal, Cast, Breath, Shot, ShotGone, BossSwing, Slam, Toll, PostureBreak, Riposte, Hush, Phase, Wake, Died, Respawn, Won, NoFocus, NoFlask, Gale, Backstab };
+	enum class EAct { None, Roll, Light, Heavy, Magic, Magic2, Shot, Flask };
+	enum class EEvent { Swing, Land, Hit, Parry, Block, GuardBreak, Hurt, Roll, Drink, Heal, Cast, Breath, Shot, ShotGone, BossSwing, Slam, Toll, PostureBreak, Riposte, Hush, Phase, Wake, Died, Respawn, Won, NoFocus, NoFlask, Gale, Backstab,
+		Cinder, Sun, Rage, Tide, Rime, Cut, Fused, NoLife, OneArt, Slip, Evolved };
 	struct FEvent { EEvent Kind; double X = 0, Y = 0, Angle = 0; bool bBig = false; };
 
 	struct FPlayer
 	{
 		double X = 0, Y = 0, Face = 0, VX = 0, VY = 0, KX = 0, KY = 0, HP = 0, HPShown = 0, Stamina = 0, StaminaWait = 0, Focus = 0;
-		double T = 0, RollDir = 0, GuardPush = 0, Recoil = 0, Riposte = 0, Breath = 0;
+		double T = 0, RollDir = 0, GuardPush = 0, Recoil = 0, Riposte = 0, Breath = 0, Slip = 0, Spent = 0, Share = 1;
 		int Flasks = 0, Chain = 0;
 		EPlayer State = EPlayer::Idle;
-		bool bSafe = false, bHitBoss = false, bHealed = false, bCastDone = false, bShot = false, bMoving = false, bSprint = false, bLanded = false;
+		EArt Art = EArt::Own;
+		bool bSafe = false, bHitBoss = false, bHealed = false, bCastDone = false, bShot = false, bMoving = false, bSprint = false, bLanded = false, bRefunded = false;
 	};
 	struct FBoss
 	{
 		double X = 0, Y = 0, Face = 0, HP = 0, MaxHP = 0, HPShown = 0, T = 0, Wait = 0, Posture = 0, Held = 0, Rest = 0;
-		double TX = 0, TY = 0, SX = 0, SY = 0, PunishAfter = 0, FightTime = 0;
+		double TX = 0, TY = 0, SX = 0, SY = 0, PunishAfter = 0, RushAfter = 0, FightTime = 0, Chill = 0, Burn = 0, BurnDamage = 0;
 		int Phase = 1, Index = 0, Did = 0, HitsTaken = 0, Parries = 0, FlasksUsed = 0;
 		EBoss State = EBoss::Idle;
 		std::vector<int> String;
@@ -94,7 +117,12 @@ namespace Boa
 		bool bActive = false, bAlive = true, bHit = false, bSwung = false, bEnded = false, bPending = false, bSawHeal = false;
 	};
 	struct FWave { double X, Y, R, Damage, Speed, Wait, Most; bool bHit; };
-	struct FShot { double X, Y, VX, VY, Life; bool bHit; };
+	struct FShot { double X, Y, VX, VY, Life; bool bHit; bool bSun = false; double Damage = 0; };
+	struct FCinder { double X, Y, R, Life, T, Damage; };
+	struct FWell { double X, Y, R, Life, Heal; };
+
+	// What Ossric has noticed about you, from v18
+	struct FHabits { double Rolls = 0, Drinks = 0, Rush = 0, LastDistance = -1; EPlayer Was = EPlayer::Idle; bool bClose = false, bMid = false, bFar = false; };
 
 	class FSim
 	{
@@ -104,10 +132,16 @@ namespace Boa
 		FBoss B;
 		std::vector<FWave> Waves;
 		std::vector<FShot> Shots;
+		std::vector<FCinder> Cinders;
+		std::vector<FWell> Wells;
+		FHabits Habits;
 		std::vector<FEvent> Events;
 		double MoveX = 0, MoveY = 0;	// where the player pushes, already turned to the world
 		double Now = 0, Stop = 0, RollHabit = 0;
 		bool bLock = false;
+		EArt Chosen = EArt::Own;		// what Magic casts. Magic2 casts the next one
+		int Points = 0;					// evolutions waiting at the lantern
+		bool bBossGift = false;			// Ossric fell, so Anger is easier to grasp
 
 		void Reset(unsigned Seed);
 		void Press(EAct Act) { Want = Act; WantAt = Now; }
@@ -120,12 +154,32 @@ namespace Boa
 		void Tick();				// one fixed step
 
 		double MaxHP() const { return C.T.HealthBase + (C.Vigor - 10) * C.T.HealthPerVigor; }
-		double ArtCost() const { return C.Principle == EPrinciple::Wind ? C.T.GaleCost : C.T.BreathCost; }
+		// ---------- Powers and evolutions ----------
+		int Stage() const { return int(C.Path.size()); }
+		EPrinciple Second() const { return C.Path.empty() ? C.Principle : C.Path[0].Power; }
+		bool Has(EPrinciple Power) const { return Power == C.Principle || (Stage() > 0 && Power == Second()); }
+		double Power(EPrinciple Which) const;			// 1 is full strength
+		double Gift(EPrinciple Which) const { return Has(Which) ? Power(Which) : 0; }
+		double Peek(EPrinciple Which, bool bVow) const;	// its strength after one more evolution
+		bool MayEvolve(EPrinciple Which) const { return Points > 0 && Stage() < 3 && (Stage() == 0 || Has(Which)); }
+		bool MayVow(EPrinciple Which) const { return MayEvolve(Which) && Stage() == 0 && !Has(Which) && Peek(Which, false) < 1 && MaxFlasks() > 1; }
+		bool Evolve(EPrinciple Which, bool bVow);		// at the lantern
+		void Forget();									// back to the power you were born with
+		int MaxFlasks() const;							// each vow costs one
+		std::vector<EArt> Arts() const;
+		EArt Next() const;								// the art Magic2 casts
+		std::vector<EPrinciple> Parts(EArt Art) const;	// a fused art sets off both powers
+		bool Uses(EArt Art, EPrinciple Which) const;
+		bool Casting(EPrinciple Which) const { return P.State == EPlayer::Cast && !P.bShot && Uses(P.Art, Which); }
+		double PowerCost(EPrinciple Which) const;
+		double ArtCost(EArt Art) const;
+		double ArtCost() const { return ArtCost(Chosen); }
+		double CastAt() const { return P.bShot ? C.T.ShotAt : Uses(P.Art, EPrinciple::Essentialism) ? C.T.CutAt : C.T.CastAt; }
 		double ArtPower() const { return 1 + (C.Intelligence - 10) * C.T.ArtPerIntelligence; }
 		double MaxFocus() const { return C.T.FocusMax + (C.Intelligence > 10 ? C.Intelligence - 10 : 0) * C.T.FocusPerIntelligence; }
-		double BreathTime() const { return C.T.BreathTime + (C.Intelligence > 10 ? C.Intelligence - 10 : 0) * C.T.BreathPerIntelligence; }
-		double ParryWindow() const { return C.Level.ParryWindow + (C.Principle == EPrinciple::Stillness ? C.T.ParryStillness : 0); }
-		double RollCost() const { return C.T.RollCost * (C.Principle == EPrinciple::Wind ? 1 - C.T.WindRoll : 1); }
+		double BreathTime(double Strength) const { return std::min(C.T.BreathMost, C.T.BreathTime * Strength) + (C.Intelligence > 10 ? C.Intelligence - 10 : 0) * C.T.BreathPerIntelligence; }
+		double ParryWindow() const { return C.Level.ParryWindow + C.T.ParryStillness * Gift(EPrinciple::Stillness); }
+		double RollCost() const { return C.T.RollCost * (1 - C.T.WindRoll * Gift(EPrinciple::Wind)); }
 		double MaxStamina() const { return C.T.StaminaBase + (C.Endurance - 10) * C.T.StaminaPerEndurance; }
 		const FMove& Move() const { return P.State == EPlayer::Heavy ? C.Heavy : C.Light[P.Chain]; }
 		const FStrike* Strike() const { return B.State == EBoss::String ? &C.Strikes[B.String[B.Index]] : nullptr; }
@@ -144,9 +198,10 @@ namespace Boa
 		void MoveP(double DX, double DY);
 		bool WalkP(double X, double Y) const;
 		bool Try(EAct Act, double IX, double IY, bool bMoving);
-		bool Cast(bool bShot, double IX, double IY, bool bMoving);
+		bool Cast(bool bShot, EArt Art, double IX, double IY, bool bMoving);
 		bool InArc(double X, double Y, double R, double Face, double TX, double TY, double TR, double Reach, double Arc) const;
 		void HurtP(double Damage, double FX, double FY, bool bFromBoss, bool bParryable);
+		void Refund();		// a roll that passes through something costs nothing
 		void Parried();
 		void Die();
 		void Respawn();
@@ -156,7 +211,12 @@ namespace Boa
 		void Interrupt(double Posture);
 		void UpdatePlayer();
 		void UpdateCast();
+		void Release(EPrinciple Which, double Strength);	// what each power does when it goes off
+		bool Open(double X, double Y, double R) const;
+		bool BossNear(double Reach) const;
 		void UpdateArts();
+		void UpdateHabits();
+		double Taste(const FCombo& S) const;
 		void UpdateBoss(double Dt);
 		void UpdateString(double Dt, double D, double A);
 		void UpdateWaves(double Dt);

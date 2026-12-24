@@ -1,9 +1,23 @@
 // Replays the recorded fights through the C++ rules and stops at the first frame that differs.
 #include "load.h"
 #include <cmath>
-// Usage: compare <Data folder> <recording> [class]
+#include <cctype>
+static std::vector<Boa::FEvolution> Path(const std::string& Text)
+{
+	std::vector<Boa::FEvolution> Out; std::stringstream In(Text); std::string One;
+	while (std::getline(In, One, ','))
+	{
+		std::string Name = One.substr(0, One.find('+')); Name = Name == "still" ? "Stillness" : Name == "ess" ? "Essentialism" : Name; Name[0] = char(std::toupper(Name[0]));
+		Boa::FEvolution V{}; if (!Boa::FindPower(Name, V.Power)) { std::printf("no power %s\n", Name.c_str()); std::exit(2); }
+		V.bVow = One.find("+v") != std::string::npos; V.bGift = One.find("+g") != std::string::npos; Out.push_back(V);
+	}
+	return Out;
+}
+// Usage: compare <Data folder> <recording> [class] [evolutions as given to record.js, or -] [brain]
+// original_17_3.csv, beside this file, turns off the kinder dodging so the two can be compared.
 int main(int Args, char** Arg)
 {
+	const bool bBrain = Args > 5;	// the recording is of 17.3 with v18's Ossric
 	std::ifstream In(Arg[2]); std::string Word; int Fights = 0, Bad = 0, Won = 0, Lost = 0; long Frames = 0; double Worst = 0;
 	std::map<std::string, int> Seen;
 	static const char* const PS[] = { "idle", "block", "roll", "light", "heavy", "cast", "heal", "hurt", "gbreak", "dead" };
@@ -11,14 +25,20 @@ int main(int Args, char** Arg)
 	while (In >> Word)
 	{
 		int Level, Count; unsigned Seed; In >> Level >> Seed >> Count; ++Fights;
-		Boa::FSim S; S.C = LoadBoa(Arg[1], Level, Args > 3 ? Arg[3] : "Unbroken"); S.Reset(Seed); bool bOk = true;
+		Boa::FSim S; S.C = LoadBoa(Arg[1], Level, Args > 3 ? Arg[3] : "Unbroken");
+		std::string Here = __FILE__; Here = Here.substr(0, Here.find_last_of('/') + 1);
+		for (FRow& R : Csv(Here + "original_17_3.csv")) S.C.T.Set(R["---"], std::strtod(R["Value"].c_str(), nullptr));
+		if (bBrain) S.C.T.Brain = 1;
+		if (Args > 4 && Arg[4][0] != '-') { S.C.Path = Path(Arg[4]); S.Chosen = Boa::EArt::Fused; }
+		S.Reset(Seed); bool bOk = true;
 		for (int I = 0; I < Count; ++I)
 		{
 			std::string Keys, PState, BState; double WX, WY, V[7], BV[6]; int Flasks, Phase, Waves, Shots; double Random;
 			In >> Keys >> WX >> WY; for (double& X : V) In >> X; In >> PState >> Flasks; for (double& X : BV) In >> X; In >> BState >> Phase >> Waves >> Shots >> Random;
 			if (!bOk) continue;
 			for (char K : Keys) switch (K) { case 'L': S.ToggleLock(); break; case 'G': S.Guard(true); break; case 'g': S.Guard(false); break; case 'D': S.Dodge(true); break; case 'd': S.Dodge(false); break;
-				case '1': S.Press(Boa::EAct::Light); break; case '2': S.Press(Boa::EAct::Heavy); break; case '3': S.Press(Boa::EAct::Magic); break; case '4': S.Press(Boa::EAct::Shot); break; case '5': S.Press(Boa::EAct::Flask); break; }
+				case '1': S.Press(Boa::EAct::Light); break; case '2': S.Press(Boa::EAct::Heavy); break; case '3': S.Press(Boa::EAct::Magic); break; case '4': S.Press(Boa::EAct::Shot); break; case 'F': S.P.Focus = S.C.T.FocusMax; break; case 'A': S.Chosen = S.Next(); break; case '6': S.Press(Boa::EAct::Magic2); break;
+				case '5': S.Press(Boa::EAct::Flask); break; }
 			S.MoveX = WX; S.MoveY = WY; S.Tick(); ++Frames;
 			for (auto& E : S.Events) ++Seen[std::to_string(int(E.Kind))];
 			S.Events.clear();

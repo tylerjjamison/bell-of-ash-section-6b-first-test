@@ -50,6 +50,22 @@ bool FBoaSliceTest::RunTest(const FString& Parameters)
 	for (int32 I = 0; I < 30; ++I) { Wind.Tick(); }
 	TestTrue(TEXT("Gale Step carries him about five metres"), Wind.P.X - From > 230.0 && Wind.P.X - From < 280.0);
 
+	// Evolving at the lantern: a second power, then a fused spell
+	Boa::FSim Evolved;
+	Evolved.C = Tables->Fight;
+	Evolved.Reset(7);
+	Evolved.Points = 2;
+	TestTrue(TEXT("Wind and Water stand one step apart"), Boa::RingGap(Boa::EPrinciple::Wind, Boa::EPrinciple::Water) == 1);
+	TestTrue(TEXT("A second power can be taken"), Evolved.Evolve(Boa::EPrinciple::Cold, false));
+	TestTrue(TEXT("It starts weaker than your own"), Evolved.Power(Boa::EPrinciple::Cold) < 1.0 && Evolved.Power(Boa::EPrinciple::Wind) > 0.99);
+	TestTrue(TEXT("A third power cannot"), !Evolved.Evolve(Boa::EPrinciple::Fire, false));
+	TestTrue(TEXT("Wind and Cold fuse into Blizzard"), Tables->ArtName(Evolved, Boa::EArt::Fused) == TEXT("Blizzard"));
+	Evolved.P.Focus = 100.0;
+	Evolved.Press(Boa::EAct::Magic);
+	bool bRime = false;
+	for (int32 I = 0; I < 40; ++I) { Evolved.Tick(); for (const Boa::FEvent& E : Evolved.Events) { bRime |= E.Kind == Boa::EEvent::Rime; } Evolved.Events.clear(); }
+	TestTrue(TEXT("Blizzard dashes, then bursts with frost"), bRime && Evolved.P.X - From > 200.0);
+
 	// A playtester can finish a fight without getting stuck
 	Boa::FTester Tester;
 	Tester.Begin(Tables->Persona(TEXT("Veteran")), 5);

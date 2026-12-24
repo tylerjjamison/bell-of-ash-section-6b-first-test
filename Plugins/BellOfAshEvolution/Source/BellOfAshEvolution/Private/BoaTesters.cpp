@@ -43,6 +43,21 @@ namespace Boa
 		if (const FStrike* K = S.Strike()) if (K->BellPhase > 0 && B.Phase >= K->BellPhase && !B.bEnded && B.T >= S.StrikeWindUp()) Try(S.StrikeWindUp() + K->Active - B.T + Travel, B.X, B.Y);
 		return Best;
 	}
+	// Would a sensible person cast this now, from here?
+	bool FTester::WorthCasting(const FSim& S, double D) const
+	{
+		const FPlayer& P = S.P; const auto Uses = [&](EPrinciple Which) { return S.Uses(S.Chosen, Which); };
+		const double Radius = S.C.T.BossRadius; double Far = 380;
+		if (Uses(EPrinciple::Stillness)) { if (P.Breath > 0) return false; Far = 220; }
+		if (Uses(EPrinciple::Wind)) Far = std::min(Far, 260.0);
+		const double Dash = Uses(EPrinciple::Wind) ? 1e9 : 0;	// a gale carries you in first
+		if (Uses(EPrinciple::Fire)) Far = std::min(Far, 300.0);
+		if (Uses(EPrinciple::Essentialism)) { if (P.Stamina <= 0) return false; Far = std::min(Far, 300.0); }
+		if (Uses(EPrinciple::Anger)) { if (P.HP < S.C.T.RageCost * 2.2) return false; Far = std::min(Far, std::max(Dash, S.C.T.RageReach + Radius - 20)); }
+		if (Uses(EPrinciple::Cold)) Far = std::min(Far, std::max(Dash, S.C.T.RimeReach + Radius - 20));
+		if (Uses(EPrinciple::Water)) { if (P.HP > S.MaxHP() * .75 || !S.Wells.empty()) return false; }
+		return D < Far;
+	}
 	void FTester::Play(FSim& S)
 	{
 		const FPlayer& P = S.P; const FBoss& B = S.B; const double Sk = Skill();
@@ -88,13 +103,13 @@ namespace Boa
 		if (P.State != EPlayer::Idle && P.State != EPlayer::Light && P.State != EPlayer::Heavy) return;
 		if (P.HP < S.MaxHP() * Who.HealAt && P.Flasks > 0 && P.State == EPlayer::Idle && (bOpen || (!bStriking && D > 150) || Rand() < .04 + .12 * Who.Miss)) { S.Press(EAct::Flask); ++Notes.Heals; return; }
 		if (B.State == EBoss::Toll && !B.Did && D < S.C.Heavy.Reach + S.C.T.BossRadius && Rand() < Who.Hush * (2 - Sk) * .5) { S.Press(EAct::Heavy); return; }
-		if (P.State == EPlayer::Idle && P.Focus >= S.ArtCost() && Rand() < Who.Magic * .35 && (S.C.Principle == EPrinciple::Wind ? D < 260 : P.Breath <= 0 && D < 220) && (!bStriking || S.C.Principle == EPrinciple::Wind)) { S.Press(EAct::Magic); return; }
+		if (P.State == EPlayer::Idle && P.Focus >= S.ArtCost() && Rand() < Who.Magic * .35 && WorthCasting(S, D) && (!bStriking || S.Uses(S.Chosen, EPrinciple::Wind))) { S.Press(EAct::Magic); return; }
 		if (P.State == EPlayer::Idle && D > 170 && P.Focus >= S.C.T.ShotCost && !bStriking && Rand() < Who.Shoot * .3) { S.Press(EAct::Shot); return; }
 		if (D > Reach + 25 && bOpen && P.Stamina > Who.Reserve) { S.MoveX = std::cos(A); S.MoveY = std::sin(A); ThinkAt = 0; return; }	// close in on an opening
 		if (D > Reach) return;
 		if (P.State == EPlayer::Idle) Swings = 0;
 		if (P.Stamina <= Who.Reserve || Swings >= Who.Chain) return;
-		if (bOpen || P.Breath > 0 || P.Riposte > 0 || Rand() < Who.Nerve * (bStriking ? .5 : .8)) { ++Swings; S.Press(Rand() < Who.Heavy ? EAct::Heavy : EAct::Light); }
+		if (bOpen || P.Breath > 0 || P.Riposte > 0 || P.Slip > 0 || Rand() < Who.Nerve * (bStriking ? .5 : .8)) { ++Swings; S.Press(Rand() < Who.Heavy ? EAct::Heavy : EAct::Light); }
 	}
 	void FTester::Watch(FSim& S)
 	{

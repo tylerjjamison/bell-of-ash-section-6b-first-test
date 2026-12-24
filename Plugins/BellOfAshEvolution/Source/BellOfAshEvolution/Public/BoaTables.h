@@ -74,6 +74,16 @@ struct BELLOFASHEVOLUTION_API FBoaStringsRow : public FTableRowBase
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") int32 MinPhase = 1;
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") int32 MaxPhase = 3;
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") bool bPunishHeal = false;
+	/** How much more he likes this against the habit. 1 is no change */
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash|Habits") double Rush = 1.0;
+	/** How much more he likes this against the habit. 1 is no change */
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash|Habits") double Drinks = 1.0;
+	/** How much more he likes this against the habit. 1 is no change */
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash|Habits") double Close = 1.0;
+	/** How much more he likes this against the habit. 1 is no change */
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash|Habits") double Mid = 1.0;
+	/** How much more he likes this against the habit. 1 is no change */
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash|Habits") double Distant = 1.0;
 };
 
 // Table: DT_BoaDifficulty
@@ -96,6 +106,7 @@ struct BELLOFASHEVOLUTION_API FBoaClassesRow : public FTableRowBase
 	GENERATED_BODY()
 
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Title;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Short;	// for forms, such as Cinder Zenks
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Line;
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double Vigor = 10.0;
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double Endurance = 10.0;
@@ -105,12 +116,33 @@ struct BELLOFASHEVOLUTION_API FBoaClassesRow : public FTableRowBase
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Weapon;
 	/** Stillness or Wind */
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Principle;
-	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Art;
-	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString ArtColorHex;
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Lore1;
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Lore2;
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Lore3;
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Lore4;
+};
+
+// One of the eight powers: its spell and its always-on gift. Table: DT_BoaPowers
+USTRUCT(BlueprintType)
+struct BELLOFASHEVOLUTION_API FBoaPowersRow : public FTableRowBase
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Title;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Adjective;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Art;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString ColorHex;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Does;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString AlwaysOn;
+};
+
+// The name of two powers cast as one. Rows are both powers in ring order. Table: DT_BoaFusions
+USTRUCT(BlueprintType)
+struct BELLOFASHEVOLUTION_API FBoaFusionsRow : public FTableRowBase
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Title;
 };
 
 // Points spent on top of a class. Table: DT_BoaBuilds
@@ -197,6 +229,13 @@ public:
 	bool LoadFight(FName ClassRow, FName Difficulty, FName BuildRow = TEXT("Fresh"));
 	FString Say(const TCHAR* TextRow) const;
 	TArray<FName> RowNames(const TCHAR* Table) const;
+	FBoaPowersRow Powers[Boa::Powers];
+	FLinearColor PowerColors[Boa::Powers];
+	const FBoaPowersRow& PowerInfo(Boa::EPrinciple Power) const { return Powers[static_cast<int32>(Power)]; }
+	const FLinearColor& PowerColor(Boa::EPrinciple Power) const { return PowerColors[static_cast<int32>(Power)]; }
+	FString FusionName(Boa::EPrinciple A, Boa::EPrinciple B) const;
+	FString FormName(const Boa::FSim& Sim) const;	// such as Cinder Zenks
+	FString ArtName(const Boa::FSim& Sim, Boa::EArt Art) const;
 	Boa::FPersona Persona(FName TesterRow);
 	FBoaTestersRow TesterInfo(FName TesterRow) { return Row<FBoaTestersRow>(TEXT("BoaTesters"), TesterRow); }
 
