@@ -116,7 +116,7 @@ void AEvoPawn::ReadInput(float DeltaSeconds)
 	Input.Move.X = static_cast<float>(World.X);
 	Input.Move.Y = static_cast<float>(World.Y);
 	Input.bSprint = Down(EKeys::LeftShift) || Down(EKeys::RightShift) || Down(EKeys::Gamepad_LeftThumbstick);
-	Input.bGuard = Down(EKeys::LeftControl) || Down(EKeys::RightControl) || Down(EKeys::Gamepad_LeftShoulder);
+	Input.bGuard = Down(EKeys::LeftControl) || Down(EKeys::RightControl) || Down(EKeys::G) || Down(EKeys::Gamepad_LeftShoulder);
 
 	// Presses stay set until a rules step has seen them
 	Input.bLight |= Pressed(EKeys::J) || Pressed(EKeys::LeftMouseButton) || Pressed(EKeys::Gamepad_RightShoulder);

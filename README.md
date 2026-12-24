@@ -10,6 +10,11 @@ Nameless with Stillness, Wind and Fire, up to rank 3 (Game Bible, section 6B).
 
 If the rebuild fails, send Claude the errors from `Saved/Logs`, or the first red lines from Visual Studio or Xcode.
 
+### On a Mac
+Install Xcode and open it once. Then open Terminal, type `bash ` with a space after it, drag `Build-Mac.command` into the window and press Return. It builds the test and opens Unreal, or prints the errors to paste to Claude.
+
+Guard with **G** rather than Ctrl, because macOS treats Ctrl + click as a right click.
+
 ## Change the numbers
 All balance numbers are in `Plugins/BellOfAshEvolution/Data`, one CSV per Data Table. Save a CSV and press **L** while playing to reload.
 

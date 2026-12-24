@@ -119,7 +119,7 @@ void AEvoHUD::DrawHelp()
 {
 	const TCHAR* Lines[] = {
 		TEXT("WASD  Move        Shift  Sprint"), TEXT("Mouse or arrows  Camera        Q  Lock on"),
-		TEXT("J / left click  Light attack"), TEXT("K / right click  Heavy attack"), TEXT("Space  Roll        Ctrl  Guard"),
+		TEXT("J / left click  Light attack"), TEXT("K / right click  Heavy attack"), TEXT("Space  Roll        Ctrl or G  Guard"),
 		TEXT("C  Parry (yellow arcs only)"), TEXT("Orange arcs cannot be parried. Roll."), TEXT("R  Reave        F  Heal"),
 		TEXT("V  Gone        T  Kindle  (at Chord)"), TEXT("At the ember:  E  Rest        X  Swap"), TEXT(""),
 		TEXT("PLAYTEST"), TEXT("7 8 9  Raise Stillness, Wind, Fire"), TEXT("0  Reset ranks        L  Reload tables"), TEXT("H  Hide this") };
