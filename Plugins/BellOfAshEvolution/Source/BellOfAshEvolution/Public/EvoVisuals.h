@@ -37,6 +37,8 @@ protected:
 	TArray<TObjectPtr<UProceduralMeshComponent>> Pieces;
 	UPROPERTY()
 	TArray<TObjectPtr<UMaterialInstanceDynamic>> SlotMaterials;	// one per color, null when unused
+	UPROPERTY()
+	TObjectPtr<UMaterialInterface> Plain;	// only here so a packaged game includes it
 
 	EvoScene::FModel Model;
 	EvoScene::FPose LastPose;

@@ -33,7 +33,7 @@ struct AActor{void SetActorLocationAndRotation(FVector,FRotator){}void SetActorH
 struct FActorVis:AEvoFighterVisual{};
 #include "gen_look.h"
 class ABoaPawn{public:
-	FTables* Tables; Boa::FSim Sim; FString MessageText,BannerText,BannerSub; FLinearColor BannerColor; float MessageAge=99,BannerAge=99; Boa::FTester Tester; bool bBuildArena=true;
+	FTables* Tables; Boa::FSim Sim; FString MessageText,BannerText,BannerSub; FLinearColor BannerColor; float MessageAge=99,BannerAge=99; Boa::FTester Tester; bool bBuildArena=true,bTouch=false;
 	void OnCombatMoment(FName,FVector){}
 #include "gen_members.h"
 	FCam*Camera;FLight*MagicLight;AEvoFx*Fx;AEvoFighterVisual*Hero,*Ossric;AActor*HeroCustom=nullptr,*OssricCustom=nullptr;
@@ -62,9 +62,9 @@ int main(int c,char**v){
  std::stringstream ps(G("path",""));std::string one;while(std::getline(ps,one,'+')){Boa::EPrinciple p;if(!Boa::FindPower(one,p)){fprintf(stderr,"power?\n");return 2;}Pw.Sim.C.Path.push_back({p});}
  if(!Pw.Sim.C.Path.empty())Pw.Sim.Chosen=G("art","Fused")=="Second"?Boa::EArt::Second:G("art","Fused")=="Own"?Boa::EArt::Own:Boa::EArt::Fused;
  FV3 Lan=BoaLook::Scene(BoaLook::At(Pw.Sim.C.T.StartX-45,Boa::Room.Y));
- if(A.count("geo")){Geo=fopen((A["geo"]+".bin").c_str(),"wb");FILE*f=fopen((A["geo"]+".json").c_str(),"w");bool first=true;fprintf(f,"{\"meshes\":[");FArena Ar=BuildArena(R,Lan,Tab.Look);Sculpt(Ar.Model,Tab.Look,150);Put(f,Ar.Model,"arena",first);FModel B=BuildBellRoom(R,Lan,Br);Sculpt(B,Tab.Look,30);Put(f,B,"room",first);FModel a=BuildUnbroken();Sculpt(a,Tab.Look,4.5f);Put(f,a,"Unbroken",first);a=BuildZenks();Sculpt(a,Tab.Look,4.5f);Put(f,a,"Zenks",first);a=BuildOssric();Sculpt(a,Tab.Look,9);Put(f,a,"ossric",first);
+ if(A.count("geo")){Geo=fopen((A["geo"]+".bin").c_str(),"wb");FILE*f=fopen((A["geo"]+".json").c_str(),"w");bool first=true;fprintf(f,"{\"meshes\":[");FArena Ar=BuildArena(R,Lan,Tab.Look);Sculpt(Ar.Model,Tab.Look,150);Put(f,Ar.Model,"arena",first);FModel B=BuildBellRoom(R,Lan,Br);Sculpt(B,Tab.Look,30);Put(f,B,"room",first);FModel a;for(const char*w:{"Unbroken","Zenks","Shrimp"}){a=BuildHero(w);Sculpt(a,Tab.Look,4.5f);Put(f,a,w,first);}a=BuildOssric();Sculpt(a,Tab.Look,9);Put(f,a,"ossric",first);
   std::string m;Mats(m,Ar.Model,{},FPose(),false);fprintf(f,"],\"arena\":%s",m.c_str());m="";Mats(m,B,{},FPose(),false);fprintf(f,",\"room\":%s,\"torches\":[",m.c_str());for(size_t i=0;i<Ar.Torches.size();++i)fprintf(f,"%s[%f,%f,%f]",i?",":"",Ar.Torches[i].X,Ar.Torches[i].Y,Ar.Torches[i].Z);auto S=Rotate(SunTurn(Tab.Look),{1,0,0});fprintf(f,"],\"lantern\":[%f,%f],\"fires\":[",Lan.X,Lan.Y);for(size_t i=0;i<Br.size();++i)fprintf(f,"%s[%f,%f]",i?",":"",Br[i].X,Br[i].Y);fprintf(f,"],\"sun\":[%f,%f,%f],\"pal\":{",S.X,S.Y,S.Z);for(int i=0;i<NumSlots;++i)fprintf(f,"%s\"%s\":[%f,%f,%f,%f]",i?",":"",SlotName(i),Tab.Palette.Colors[i].R,Tab.Palette.Colors[i].G,Tab.Palette.Colors[i].B,Tab.Palette.Glow[i]);fprintf(f,"}}");fclose(f);fclose(Geo);return 0;}
- FCam Cam;FLight Lt;AEvoFx Fx;AEvoFighterVisual He,Os;He.Model=G("class","Unbroken")=="Zenks"?BuildZenks():BuildUnbroken();Os.Model=BuildOssric();Pw.Camera=&Cam;Pw.MagicLight=&Lt;Pw.Fx=&Fx;Pw.Hero=&He;Pw.Ossric=&Os;
+ FCam Cam;FLight Lt;AEvoFx Fx;AEvoFighterVisual He,Os;He.Model=BuildHero(G("class","Unbroken"));Os.Model=BuildOssric();Pw.Camera=&Cam;Pw.MagicLight=&Lt;Pw.Fx=&Fx;Pw.Hero=&He;Pw.Ossric=&Os;
  Pw.RefreshMagic();Pw.Sim.Reset(unsigned(F("seed",1)));Pw.HeroAt=Pw.HeroWas=BoaLook::At(Pw.Sim.P.X,Pw.Sim.P.Y);Pw.BossAt=Pw.BossWas=BoaLook::At(Pw.Sim.B.X,Pw.Sim.B.Y);FMath::S=unsigned(F("seed",1))*77+5;
  Boa::FPersona Per;bool bIdle=G("tester","Veteran")=="none";for(auto&r:Csv(D+"/DT_BoaTesters.csv"))if(r["---"]==G("tester","Veteran")){
 #define X(N) Per.N=std::atof(r.at(#N).c_str());

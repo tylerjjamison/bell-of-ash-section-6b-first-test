@@ -60,7 +60,7 @@ int main(int Args, char** Arg)
 		const double M = Middle(Tries);
 		std::printf("%-9s %-7s %-9s %8.0f%% %9s %6.0f%% %7.0fs %8.0f%% %5.0f%% %6.1f%% %6d\n", R.Class.c_str(), R.Setting.c_str(), R.Tester.c_str(), 100.0 * double(std::count(R.Tries.begin(), R.Tries.end(), 1)) / People, M > Most ? "never" : std::to_string(int(M)).c_str(), 100.0 * R.GaveUp / People, Middle(R.Times), 100 * Middle(R.Left), 100 * R.Notes.MagicDone / std::max(1.0, R.Notes.DamageDone), 100 * R.Notes.TiredTime / std::max(1.0, R.Notes.Time), R.Stuck);
 	}
-	if (!bBuilds && !bPowers) for (const char* Class : { "Unbroken", "Zenks" })
+	if (!bBuilds && !bPowers) for (const char* Class : { "Unbroken", "Zenks", "Shrimp" })
 	{
 		FNotes N; for (FCase& R : All) if (R.Class == Class && R.Level == 1) N.Add(R.Notes);
 		int Kills = 0; for (auto& [K, V] : N.KilledBy) Kills += V;

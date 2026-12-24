@@ -37,6 +37,14 @@ bool FBoaSliceTest::RunTest(const FString& Parameters)
 	}
 	TestTrue(TEXT("A well-timed guard parries"), bParried);
 
+	// Every class loads with its own weapon and moves
+	for (const TCHAR* Class : { TEXT("Unbroken"), TEXT("Zenks"), TEXT("Shrimp") })
+	{
+		UBoaTables* Each = NewObject<UBoaTables>();
+		TestTrue(FString::Printf(TEXT("%s loads"), Class), Each->LoadFight(Class, TEXT("Normal")));
+		for (const FString& Problem : Each->Problems) { AddError(Problem); }
+	}
+
 	// The pirate: lighter, quicker, and his magic moves him
 	const bool bPirate = Tables->LoadFight(TEXT("Zenks"), TEXT("Normal"));
 	for (const FString& Problem : Tables->Problems) { AddError(Problem); }

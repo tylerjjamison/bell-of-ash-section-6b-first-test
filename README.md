@@ -1,6 +1,6 @@
 # Bell of Ash in Unreal: version 42
 
-The first slice of the native port of version 17.3: **The Unbroken or the Zenks Pirate against Ossric, the Bellwarden**. It has stamina, dodge, parry, lock-on, all eight spells with their evolutions and fused forms, a quick shot, flasks and Ossric's three phases, with his version 18 habits. The browser and Godot versions are separate and are not touched.
+The first slice of the native port of version 17.3: **The Unbroken, the Zenks Pirate or the Religious Shrimp against Ossric, the Bellwarden**. It has stamina, dodge, parry, lock-on, all eight spells with their evolutions and fused forms, a quick shot, flasks and Ossric's three phases, with his version 18 habits. The browser and Godot versions are separate and are not touched.
 
 **Status:** with the new dodging switched off, the fight rules match the browser game frame for frame, every spell and evolution included. The Unreal side has not yet been compiled or played on a Mac.
 
@@ -31,7 +31,26 @@ On Windows, open the `.uproject`, say **Yes** to rebuilding, and press **Play**.
 | At the lantern: class, build, evolve | C, V, T | D-pad up, down, left |
 | Watch a playtester | P | |
 
+### Touch screens
+Touch the screen and the buttons appear. Using a keyboard or controller hides them again.
+- **Left thumb:** put it down anywhere on the lower left to move.
+- **Right side:** Attack, Strong, Guard (tap just in time to parry, hold to block), Roll (hold to sprint), Magic, Shoot, Flask and Lock. Second and Switch appear once you have two powers.
+- **Drag anywhere else** to turn the camera.
+- **At the lantern:** Rest, Class, Build, Evolve and Watch. On the evolution ring, tap a power, then Take.
+
+`Tests/touch_test.cpp` checks the buttons without Unreal.
+
 A gold edge on the floor can be parried. Roll through a red one.
+
+## Put it on a phone
+1. Get it working on your computer first, with the steps above.
+2. In Unreal, open **Platforms**. For an iPhone or iPad you need a Mac, Xcode and an Apple ID. For Android, install Android Studio with the versions Unreal 5.9 asks for.
+3. Plug the phone in, choose it under **Platforms > Quick Launch**, and wait. The first time is slow.
+4. To make a file to share, use **Platforms > Android** or **iOS > Package Project**.
+
+To play your own `L_BellOfAsh` level instead of the plain one, set it as **Game Default Map** in Project Settings > Maps & Modes. The app's ID is `com.velocitydemon.bellofash`; change it in Project Settings before a store release if you want another. In your own project, also add `/Game/BellOfAsh` and `/Engine/BasicShapes` to **Additional Asset Directories to Cook**, and lock the screen to landscape.
+
+This has not been tried on a phone yet, so speed and button size still need checking there.
 
 ## Make it yours
 The setup step puts these in `/Game/BellOfAsh`, and never replaces one that already exists:
@@ -42,6 +61,8 @@ The setup step puts these in `/Game/BellOfAsh`, and never replaces one that alre
 ### Classes and builds
 - **The Unbroken** (Stillness): greatsword, a wider parry window, and Held Breath, which slows the world.
 - **Zenks Pirate** (Wind): a fast rapier that is deadly from behind or after a parry, quicker feet, cheaper rolls, and Gale Step, an untouchable dash that cuts.
+
+- **Religious Shrimp** (Water): a long crozier that breaks posture, more focus than anyone, flasks that heal more, and Tidewell, a pool that heals you and drags on foes. Free from the start, like the other two.
 
 A build adds 10 points to a class. Strength raises weapon damage. Intelligence raises magic damage, and each point above 10 also adds focus, a longer Held Breath and stronger blows while it is held. **Fresh** adds nothing. The numbers are in `DT_BoaClasses`, `DT_BoaWeapons` and `DT_BoaBuilds`.
 

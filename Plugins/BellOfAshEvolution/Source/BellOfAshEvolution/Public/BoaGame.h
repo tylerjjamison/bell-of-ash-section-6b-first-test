@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "BoaRules.h"
 #include "BoaTesters.h"
+#include "BoaTouch.h"
 #include "EvoGameMode.h"
 #include "EvoHUD.h"
 #include "EvoScene.h"
@@ -20,7 +21,7 @@ class UCameraComponent;
 class UPointLightComponent;
 
 /**
- * The 17.3 vertical slice: The Unbroken or the Zenks Pirate against Ossric, the Bellwarden.
+ * The 17.3 vertical slice: The Unbroken, the Zenks Pirate or the Religious Shrimp against Ossric, the Bellwarden.
  * The fight itself is BoaRules. This class reads the controls and shows the result.
  * To customize it, make a Blueprint from it and set the looks, or react to On Combat Moment.
  */
@@ -34,7 +35,7 @@ public:
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaSeconds) override;
 
-	/** Row of DT_BoaClasses: Unbroken or Zenks */
+	/** Row of DT_BoaClasses: Unbroken, Zenks or Shrimp */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Bell of Ash")
 	FName StartingClass = TEXT("Unbroken");
 	/** Row of DT_BoaDifficulty: Easy, Normal or Hard */
@@ -92,6 +93,10 @@ public:
 	FString TesterTitle, TesterHabit;	// empty when a person is playing
 	bool bEvolving = false;	// the evolution ring is open
 	int32 EvoPick = 0;
+	Boa::FTouchPad Touch;
+	bool bTouch = false;	// a touch screen is in use, so its buttons are drawn
+	float TouchWide = 1920.f, TouchMargin = 0.f;
+	unsigned TouchButtons() const;	// the ones on the screen now, a Boa::Bit for each
 	Boa::EPrinciple Picked() const { return static_cast<Boa::EPrinciple>(EvoPick); }
 	bool CanSwap() const { return Sim.NearLantern() && TesterTitle.IsEmpty(); }
 
@@ -132,12 +137,13 @@ private:
 	FVector HeroAt = FVector::ZeroVector, BossAt = FVector::ZeroVector, HeroWas = FVector::ZeroVector, BossWas = FVector::ZeroVector;
 	FVector CameraFocus = FVector::ZeroVector, CameraLook = FVector::ZeroVector;
 	float Accumulator = 0.f, Clock = 0.f, Shake = 0.f, Kick = 0.f, Zoom = 0.f, Flash = 0.f, Dread = 0.f, Calm = 0.f, FieldOfView = 55.f;
-	float Yaw = 0.f, Pitch = 0.36f, CameraDistance = 4.4f, HeroFlash = 0.f, BossFlash = 0.f, BossYaw = 0.f, BossPitch = 0.f, BossLean = 0.f, BossReach = 120.f, HeroYaw = 51.f, HeroPitch = -31.f, HeroLean = 0.f, BossDeadFor = 0.f;
-	bool bBossFlashHeavy = false, bCameraPlaced = false, bAutoplay = false, bSwapped = false;
+	float Yaw = 0.f, Pitch = 0.36f, CameraDistance = 4.4f, HeroFlash = 0.f, BossFlash = 0.f, BossYaw = 0.f, BossPitch = 0.f, BossLean = 0.f, BossReach = 120.f, HeroYaw = 51.f, HeroPitch = -31.f, HeroLean = 0.f, BossDeadFor = 0.f, Aspect = 1.7778f;
+	bool bBossFlashHeavy = false, bCameraPlaced = false, bAutoplay = false, bSwapped = false, bFingers = false, bFingerWasDown = false;
 	FLinearColor Magic = FLinearColor::White;
 	int32 AutoShots = 0;
 
 	void ReadInput(float DeltaSeconds);
+	void ReadTouch(const APlayerController& PC);
 	void Autoplay();
 	void SpawnHero();
 	void SwapClass();
@@ -176,6 +182,8 @@ public:
 	virtual void DrawHUD() override;
 private:
 	void DrawEvolution(const ABoaPawn& Pawn, float Wide);
+	void DrawTouch(const ABoaPawn& Pawn);
+	void Disc(float X, float Y, float R, const FLinearColor& Color);
 };
 
 /** Set this, or a Blueprint made from it, as a level's GameMode to play the slice. */

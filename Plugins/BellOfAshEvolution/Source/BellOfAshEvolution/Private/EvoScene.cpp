@@ -511,6 +511,118 @@ namespace EvoScene
 		}
 		return M;
 	}
+
+	// The Religious Shrimp: a vestment over a shell, a halo that is not quite straight, and a crozier with a bell in its crook
+	FModel BuildShrimp()
+	{
+		FModel M; M.BladeLength = 156; M.Grain = 2100;
+		Node(M, ENode::Fixed, -1, {}, 1);
+		{
+			FPart* B = M.Nodes[0].Parts;
+			// Overlapping shell plates down the back and chest
+			for (int I = 0; I < 5; ++I) { const float K = float(I), W = 16.5f + 4.5f * std::sin((K + .6f) * .62f); Shell(B[I % 2 ? S_PrawnDark : S_Prawn], Put(-2 + K * .8f, 0, 76 + K * 10.5f, 6), 14, { { 0, W + 1.5f, W + 4.5f, -1 }, { 7, W + .6f, W + 3.4f, 0 }, { 13, W - 3, W - .6f, 0 } }); }
+			// Vestment: a bone robe open over the shell, gold at every edge, with a banner-red stole
+			Shell(B[S_Bone], Put(-1, 0, 40), 16, { { 0, 27, 30, -2 }, { 22, 22, 26, -1 }, { 44, 19.5f, 23, 0 }, { 62, 21.5f, 26, 0 }, { 80, 18.5f, 24, 0 }, { 87, 11, 13, 0 } }, 38, 322);
+			Shell(B[S_Gold], Put(-1, 0, 39), 16, { { 0, 27.8f, 30.8f, -2 }, { 3.4f, 27.2f, 30.2f, -2 } }, 38, 322);
+			for (float Side : { -1.f, 1.f })
+			{
+				B[S_Banner].Sheet({ { 17, Side * 15, 122 }, { 21.5f, Side * 7, 118 }, { 24, Side * 9, 60 }, { 23, Side * 18, 58 }, { 20, Side * 19, 100 } });
+				B[S_Gold].Sheet({ { 24.6f, Side * 9, 64 }, { 24.6f, Side * 9, 59 }, { 23.6f, Side * 18, 57 }, { 23.6f, Side * 18, 62 } });
+				Shell(B[S_Bell], Put(23.6f, Side * 12.8f, 70, -4), 8, { { 0, 1.2f, 3.6f, 0 }, { 2, 1.2f, 2.7f, 0 }, { 5, 1.2f, 2, 0 }, { 7, .4f, .6f, 0 } });	// a small bell sewn on each end
+				Shell(B[S_Bone], Put(-1, Side * 22, 119, 0, 0, Side * -20), 10, { { -6, 11, 11, 0 }, { 1, 9.4f, 9.4f, 0 }, { 5, 4, 4, 0 } });
+				Shell(B[S_Gold], Put(-1, Side * 22, 119, 0, 0, Side * -20), 10, { { -7.6f, 11.6f, 11.6f, 0 }, { -5.4f, 11.4f, 11.4f, 0 } });
+				// Little swimming legs that show under the open robe
+				for (int I = 0; I < 3; ++I) B[S_Prawn].Prism(Put(15 + float(I), Side * (3 + float(I) * 2.4f), 74 - float(I) * 9, -118 - float(I) * 9, Side * 10), 5, 2.2f, 2.2f, .5f, .5f, 14);
+			}
+			// Rope belt and a loop of prayer beads
+			for (int I = 0; I < 2; ++I) Shell(B[S_Wax], Put(-.5f, 0, 82 + float(I) * 3), 14, { { 0, 21.4f, 25, 0 }, { 1.6f, 22.4f, 26, 0 }, { 3.2f, 21.4f, 25, 0 } });
+			for (int I = 0; I < 13; ++I) { const float A = ToRad(-80 + float(I) * 160 / 12); Rivet(B[I == 6 ? S_Gold : S_Bark], { 25.4f, 15 + std::sin(A) * 7, 66 + 13 - std::cos(A) * 15 }, I == 6 ? 3.f : 1.9f); }
+			// The tail: six plates curling down and forward, ending in a fan
+			{
+				FV3 At{ -14, 0, 88 }; float Turn = 118;
+				for (int I = 0; I < 6; ++I)
+				{
+					const float K = float(I), R = 16.5f - K * 1.7f, Long = 15.5f - K * .7f;
+					Shell(B[I % 2 ? S_PrawnDark : S_Prawn], Put(At.X, At.Y, At.Z, Turn), 12, { { -2, R * .86f, R * .9f, 0 }, { 3, R, R * 1.06f, 0 }, { Long * .8f, R * .94f, R, 0 }, { Long + 2, R * .78f, R * .82f, 0 } });
+					At = At + Rotate({ Turn, 0, 0 }, { 0, 0, Long }); Turn += 13 + K * 2.6f;
+				}
+				for (int I = 0; I < 5; ++I)
+				{
+					const float S = float(I) - 2; const FTurn F{ Turn, 0, 0 };
+					const auto P = [&](float Out, float Wide, float Up) { return At + Rotate(F, { Up, S * 5 + (S * .34f) * Out + Wide, Out }); };
+					B[I % 2 ? S_PrawnDark : S_Prawn].Sheet({ P(-2, -2, 0), P(14, -6, 1.5f), P(25, -4, 0), P(28, 0, -1), P(25, 4, 0), P(14, 6, 1.5f), P(-2, 2, 0) });
+				}
+			}
+			// Off arm: a wide sleeve and a claw, raised as if in blessing
+			Shell(B[S_Bone], Put(2, -25, 120, -150, 14), 9, { { 0, 8.4f, 8.4f, 0 }, { 14, 9, 9, 0 }, { 27, 11.6f, 11.6f, 0 } }); Shell(B[S_Gold], Put(2, -25, 120, -150, 14), 9, { { 25.4f, 11.7f, 11.7f, 0 }, { 28, 12.1f, 12.1f, 0 } });
+			Shell(B[S_Prawn], Put(14, -29, 98, -52, -6), 8, { { 0, 5, 5, 0 }, { 14, 4.4f, 4.4f, 0 }, { 24, 6.4f, 5.4f, 0 } });
+			Shell(B[S_Prawn], Put(33, -31, 113, -20, -6), 8, { { -3, 5, 4.4f, 0 }, { 6, 7.4f, 5, 0 }, { 15, 4.8f, 3.6f, 0 }, { 26, .6f, .6f, 2 } }); Shell(B[S_PrawnDark], Put(38, -31, 116, -46, -6), 7, { { 0, 3.4f, 3, 0 }, { 9, 3, 2.4f, 0 }, { 18, .4f, .4f, -2 } });
+			Shell(B[S_PrawnDark], Put(0, 0, 122), 10, { { 0, 11, 12.4f, 0 }, { 8, 9.6f, 10.4f, 0 }, { 24, 8.6f, 8.6f, 0 } });
+		}
+		{
+			// A long carapace with a spike over the eyes. The face is mostly patience.
+			FNode& H = Node(M, ENode::Head, 0, { 2, 0, 137 }); FPart* Q = H.Parts;
+			Shell(Q[S_Prawn], Put(-13, 0, 9, -84), 12, { { -4, 5, 5, 0 }, { 2, 10.6f, 10, 0 }, { 13, 13, 11.6f, 0 }, { 25, 11, 9.6f, 0 }, { 35, 7, 6.2f, 0 }, { 41, 2.6f, 2.8f, 0 } });
+			Shell(Q[S_PrawnDark], Put(-14, 0, 9.4f, -84), 12, { { 9, 13.6f, 12.2f, 0 }, { 11, 13.9f, 12.5f, 0 }, { 13, 13.6f, 12.2f, 0 } });
+			Q[S_PrawnDark].Prism(Put(6, 0, 19, -68), 4, 3, 2.4f, .3f, .3f, 34, 45);
+			for (int I = 0; I < 4; ++I) Q[S_PrawnDark].Prism(Put(10 + float(I) * 5, 0, 22.4f + float(I) * 1.9f, 24), 4, 1.5f, .8f, .1f, .1f, 5.4f - float(I) * .7f, 45);
+			for (float Side : { -1.f, 1.f })
+			{
+				Q[S_PrawnDark].Prism(Put(13, Side * 7, 14, -26, 0, Side * -34), 6, 2, 2, 1.7f, 1.7f, 8);
+				Shell(Q[S_Dark], Put(16.8f, Side * 11.6f, 16.2f), 10, { { 0, 2, 2, 0 }, { 1.8f, 4.3f, 4.3f, 0 }, { 5.2f, 5.4f, 5.4f, 0 }, { 8.6f, 4.3f, 4.3f, 0 }, { 10.4f, 1.6f, 1.6f, 0 } }); Q[S_Shard].Gem({ 21.2f, Side * 13, 23.6f }, { 1.2f, 1.2f, 1.2f }, {});
+				for (int I = 0; I < 3; ++I) Q[S_Prawn].Prism(Put(21 - float(I) * 5, Side * (2.4f + float(I)), 4 - float(I), 150 + float(I) * 9, 0, Side * 8), 5, 1.5f, 1.5f, .4f, .4f, 15 - float(I) * 2);
+				// Short feelers, and the plates beside the mouth
+				for (int I = 0; I < 2; ++I) Q[S_Prawn].Prism(Put(24, Side * 2.6f, 9, -62 + float(I) * 26, Side * (12 + float(I) * 10)), 4, 1, 1, .2f, .2f, 24);
+				Q[S_PrawnDark].Sheet({ { 20, Side * 5, 7 }, { 28, Side * 11, 8 }, { 38, Side * 11, 9 }, { 33, Side * 5, 8 } });
+			}
+			// The halo: beaten gold, held up behind the head
+			const int Rays = 24;
+			for (int I = 0; I < Rays; ++I)
+			{
+				const auto P = [](float A, float R) { return FV3{ -15 + std::sin(A) * R * .12f, std::cos(A) * R, 17 + std::sin(A) * R }; };
+				const float A0 = Tau * float(I) / Rays, A1 = Tau * float(I + 1) / Rays;
+				Q[S_Gold].Sheet({ P(A0, 21.5f), P(A1, 21.5f), P(A1, 26), P(A0, 26) });
+				if (I % 2 == 0) Q[S_Gold].Sheet({ P(A0 + .03f, 26), P(A1 - .03f, 26), P((A0 + A1) * .5f, I % 4 ? 30.f : 35.f) });
+			}
+			for (float Side : { -1.f, 1.f }) Q[S_Bell].Prism(Put(-13, Side * 5, 12, 0, 0, Side * -58), 4, .9f, .9f, .9f, .9f, 20);
+		}
+		for (int I = 0; I < 2; ++I)
+		{
+			const float Side = I ? 1.f : -1.f; FNode& L = Node(M, ENode::Leg, 0, { 0, Side * 9, 74 }, I); FPart* Q = L.Parts;
+			Shell(Q[S_PrawnDark], Put(0, 0, -36), 8, { { 0, 4.4f, 4.4f, 0 }, { 18, 6.6f, 6.4f, 0 }, { 36, 8, 8, 0 } });
+			Shell(Q[S_Prawn], Put(-1, 0, -70, -4), 8, { { 0, 3, 3, 0 }, { 18, 4.4f, 4.4f, 0 }, { 33, 5.4f, 5.4f, 0 }, { 38, 4, 4, 0 } });
+			for (int K = 0; K < 3; ++K) Q[S_PrawnDark].Prism(Put(-1, 0, -70, -97, (float(K) - 1) * 26 + Side * 5), 5, 3, 2.6f, .5f, .5f, 19);
+			Q[S_PrawnDark].Prism(Put(-2, 0, -70, 98), 5, 2.4f, 2.2f, .4f, .4f, 9);
+		}
+		// Two long feelers trail from the brow, and the robe hangs in torn strips
+		for (int I = 0; I < 2; ++I)
+		{
+			const float Side = I ? 1.f : -1.f; FNode& F = Node(M, ENode::Strip, 1, { 22, Side * 4, 12 }, I + 30, { 0, Side * 14, 0 }); FPart& Q = F.Parts[S_Prawn];
+			FV3 At{}; float Turn = -48;
+			for (int K = 0; K < 9; ++K) { const float R = 1.35f - float(K) * .13f; Q.Prism(Put(At.X, At.Y, At.Z, Turn, Side * float(K) * 2), 4, R, R, R - .13f, R - .13f, 12.6f); At = At + Rotate({ Turn, Side * float(K) * 2, 0 }, { 0, 0, 12 }); Turn += 21; }
+		}
+		for (int I = 0; I < 8; ++I) { const float K = float(I) - 3.5f, Out = K < 0 ? -1.f : 1.f; Rag(Node(M, ENode::Strip, 0, { -8 - 5 * std::cos(K * .5f), K * 6.4f + Out * 4, 66 }, I, { -4, K * 14, 0 }).Parts[I % 3 == 1 ? S_Banner : S_Bone], 11, 40 + 11 * Hash(float(I) + 40), float(I) + 160); }
+		{
+			FNode& A = Node(M, ENode::Arm, 0, { 5, 27, 118 }); FPart* Q = A.Parts;
+			Shell(Q[S_Bone], Put(0, 0, 0, -90), 9, { { 0, 8, 8, 0 }, { 14, 8.6f, 8.6f, 0 }, { 26, 11.6f, 11.6f, 0 } }); Shell(Q[S_Gold], Put(25, 0, 0, -90), 9, { { 0, 11.8f, 11.8f, 0 }, { 2.6f, 12.2f, 12.2f, 0 } });
+			Shell(Q[S_Prawn], Put(20, 0, 0, -90), 8, { { 0, 5, 5, 0 }, { 12, 4.6f, 4.6f, 0 }, { 19, 6.6f, 5.6f, 0 }, { 24, 4, 4, 0 } });
+			for (float Side : { -1.f, 1.f }) Q[S_PrawnDark].Prism(Put(39, Side * 4.4f, 0, -90, Side * -20), 5, 2.8f, 2.4f, .5f, .5f, 13);
+			// Crozier: a long dark staff whose head curls round a bell
+			Q[S_Bark].Prism(Put(-34, 0, 0, -90), 7, 1.8f, 1.8f, 2.2f, 2.2f, 152); Q[S_Gold].Gem({ -35, 0, 0 }, { 4, 2.8f, 2.8f }, {});
+			for (float X : { 52.f, 88.f, 114.f }) Shell(Q[S_Gold], Put(X, 0, 0, -90), 8, { { 0, 3, 3, 0 }, { 1.6f, 3.8f, 3.8f, 0 }, { 3.2f, 3, 3, 0 } });
+			FV3 Last{ 116, 0, 0 };
+			for (int I = 1; I <= 14; ++I)
+			{
+				const float K = float(I) / 14, T = ToRad(-90 + K * 400), R = 19 - 10.5f * K; const FV3 Next{ 136 + std::sin(T) * -R * -1.f, 0, 17 - 17 * K * .2f + std::cos(T) * -R };
+				const FV3 Way = Next - Last; const float Long = std::sqrt(Dot(Way, Way)), W = 2.9f - 1.4f * K;
+				Q[S_Shard].Prism(Put(Last.X, 0, Last.Z, -std::atan2(Way.X, Way.Z) * 57.29578f), 5, W, W, W - .1f, W - .1f, Long + 1); Last = Next;
+			}
+			Shell(Q[S_Bell], Put(145, 0, 14, 90), 10, { { 0, .8f, .8f, 0 }, { 1.4f, 3, 3, 0 }, { 7, 4, 4, 0 }, { 10, 6, 6, 0 } }); Q[S_Dark].Gem({ 134, 0, 14 }, { 1.7f, 1.7f, 1.7f }, {});
+		}
+		return M;
+	}
+
+	FModel BuildHero(const std::string& Class) { return Class == "Zenks" ? BuildZenks() : Class == "Shrimp" ? BuildShrimp() : BuildUnbroken(); }
 	FModel BuildOssric()
 	{
 		FModel M; M.BladeLength = 200;

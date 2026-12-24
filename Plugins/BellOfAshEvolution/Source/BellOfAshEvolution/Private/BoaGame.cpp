@@ -1,6 +1,7 @@
 #include "BoaGame.h"
 #include "BoaTables.h"
 #include "Camera/CameraComponent.h"
+#include "CanvasItem.h"
 #include "Components/PointLightComponent.h"
 #include "Engine/Canvas.h"
 #include "Engine/World.h"
@@ -88,7 +89,11 @@ void ABoaPawn::BeginPlay()
 	{
 		PC->SetInputMode(FInputModeGameOnly());
 		PC->SetShowMouseCursor(false);
+		PC->ActivateTouchInterface(nullptr);	// Unreal's own thumbsticks would cover the game's
 	}
+#if PLATFORM_IOS || PLATFORM_ANDROID
+	bTouch = true;
+#endif
 }
 
 void ABoaPawn::SpawnHero()
@@ -100,7 +105,7 @@ void ABoaPawn::SpawnHero()
 	if (Look) { HeroCustom = GetWorld()->SpawnActor<AActor>(Look); }
 	RefreshMagic();
 	Hero = GetWorld()->SpawnActor<AEvoFighterVisual>();
-	Hero->Show(Tables->HeroRow == FName(TEXT("Zenks")) ? EvoScene::BuildZenks() : EvoScene::BuildUnbroken(), *Tables, 4.5f);
+	Hero->Show(EvoScene::BuildHero(TCHAR_TO_UTF8(*Tables->HeroRow.ToString())), *Tables, 4.5f);
 	Hero->SetActorHiddenInGame(HeroCustom != nullptr);
 }
 
@@ -160,6 +165,11 @@ void ABoaPawn::EvolutionInput()
 {
 	const APlayerController* PC = Cast<APlayerController>(GetController());
 	const auto Pressed = [PC](const FKey& Key) { return PC->WasInputKeyJustPressed(Key); };
+	if (Touch.bTapped)
+	{
+		const int32 Tapped = Boa::RingAt(Touch.TapX, Touch.TapY, Boa::Powers, static_cast<int32>(Sim.C.Principle), TouchWide);
+		if (Tapped >= 0 && (Sim.Stage() == 0 || Sim.Has(static_cast<Boa::EPrinciple>(Tapped)))) { EvoPick = Tapped; }
+	}
 	const int32 Turn = (Pressed(EKeys::D) || Pressed(EKeys::Right) || Pressed(EKeys::Gamepad_DPad_Right) ? 1 : 0) - (Pressed(EKeys::A) || Pressed(EKeys::Left) || Pressed(EKeys::Gamepad_DPad_Left) ? 1 : 0);
 	if (Turn != 0)
 	{
@@ -170,10 +180,10 @@ void ABoaPawn::EvolutionInput()
 			if (Sim.Stage() == 0 || Sim.Has(Picked())) { break; }
 		}
 	}
-	if (Pressed(EKeys::E) || Pressed(EKeys::Gamepad_FaceButton_Bottom)) { TakeEvolution(false); }
-	else if (Pressed(EKeys::V) || Pressed(EKeys::Gamepad_FaceButton_Left)) { if (Sim.MayVow(Picked())) { TakeEvolution(true); } }
-	else if (Pressed(EKeys::R) || Pressed(EKeys::Gamepad_FaceButton_Top)) { Sim.Forget(); RefreshMagic(); EvoPick = static_cast<int32>(Sim.C.Principle); }
-	else if (Pressed(EKeys::T) || Pressed(EKeys::Gamepad_FaceButton_Right)) { bEvolving = false; }
+	if (Pressed(EKeys::E) || Pressed(EKeys::Gamepad_FaceButton_Bottom) || Touch.Pressed(Boa::ETouch::Take)) { TakeEvolution(false); }
+	else if (Pressed(EKeys::V) || Pressed(EKeys::Gamepad_FaceButton_Left) || Touch.Pressed(Boa::ETouch::Vow)) { if (Sim.MayVow(Picked())) { TakeEvolution(true); } }
+	else if (Pressed(EKeys::R) || Pressed(EKeys::Gamepad_FaceButton_Top) || Touch.Pressed(Boa::ETouch::Forget)) { Sim.Forget(); RefreshMagic(); EvoPick = static_cast<int32>(Sim.C.Principle); }
+	else if (Pressed(EKeys::T) || Pressed(EKeys::Gamepad_FaceButton_Right) || Touch.Pressed(Boa::ETouch::Close)) { bEvolving = false; }
 }
 void ABoaPawn::TakeEvolution(bool bVow)
 {
@@ -242,11 +252,49 @@ void ABoaPawn::Tick(float DeltaSeconds)
 }
 
 // ---------- Controls ----------
+unsigned ABoaPawn::TouchButtons() const
+{
+	using Boa::Bit; using Boa::ETouch;
+	if (!bTouch || !bReady || bAutoplay) { return 0; }
+	if (bEvolving) { return Bit(ETouch::Take) | Bit(ETouch::Forget) | Bit(ETouch::Close) | (Sim.MayVow(Picked()) ? Bit(ETouch::Vow) : 0u); }
+	if (!TesterTitle.IsEmpty()) { return Bit(ETouch::Watch); }
+	unsigned Shown = Boa::FightTouches;
+	if (Sim.Stage() > 0) { Shown |= Bit(ETouch::Magic2) | Bit(ETouch::Switch); }
+	if (Sim.NearLantern()) { Shown |= Bit(ETouch::Rest) | Bit(ETouch::Class) | Bit(ETouch::Build) | Bit(ETouch::Evolve) | Bit(ETouch::Watch); }
+	return Shown;
+}
+void ABoaPawn::ReadTouch(const APlayerController& PC)
+{
+	int32 Across = 0, Down = 0;
+	PC.GetViewportSize(Across, Down);
+	if (Across <= 0 || Down <= 0) { return; }
+	Aspect = static_cast<float>(Across) / static_cast<float>(Down);
+	const float Unit = 1080.f / static_cast<float>(Down);
+	TouchWide = Aspect * 1080.f;
+	TouchMargin = FMath::Clamp((TouchWide - 1920.f) * 0.35f, 0.f, 150.f);	// long phones have a notch and round corners
+	std::vector<Boa::FFinger> Fingers(Boa::FTouchPad::Fingers);
+	bool bDown = false;
+	for (int32 I = 0; I < Boa::FTouchPad::Fingers; ++I)
+	{
+		float X = 0.f, Y = 0.f;
+		bool bOn = false;
+		PC.GetInputTouchState(static_cast<ETouchIndex::Type>(I), X, Y, bOn);
+		Boa::FFinger& F = Fingers[static_cast<size_t>(I)];
+		F.bDown = bOn; F.X = X * Unit; F.Y = Y * Unit;
+		bDown |= bOn;
+	}
+	bFingers = bDown || bFingerWasDown;	// one frame longer, for a click that Unreal makes from a touch
+	bFingerWasDown = bDown;
+	if (bDown) { bTouch = true; }
+	Touch.Step(Fingers, TouchWide, TouchMargin, TouchButtons(), !bEvolving);
+}
 void ABoaPawn::ReadInput(float DeltaSeconds)
 {
 	const APlayerController* PC = Cast<APlayerController>(GetController());
-	if (!PC || bAutoplay) { return; }
-	if (PC->WasInputKeyJustPressed(EKeys::P))
+	if (!PC) { return; }
+	ReadTouch(*PC);
+	if (bAutoplay) { return; }
+	if (PC->WasInputKeyJustPressed(EKeys::P) || Touch.Pressed(Boa::ETouch::Watch))
 	{
 		// You, then each playtester in turn, then you again
 		const TArray<FName> People = Tables->RowNames(TEXT("BoaTesters"));
@@ -257,46 +305,50 @@ void ABoaPawn::ReadInput(float DeltaSeconds)
 	const auto Pressed = [PC](const FKey& Key) { return PC->WasInputKeyJustPressed(Key); };
 
 	float MouseX = 0.f, MouseY = 0.f;
-	PC->GetInputMouseDelta(MouseX, MouseY);
+	if (!bFingers) { PC->GetInputMouseDelta(MouseX, MouseY); }
 	const auto Stick = [PC](const FKey& Key) { const float V = PC->GetInputAnalogKeyState(Key); return FMath::Abs(V) > 0.18f ? V : 0.f; };
+	// Picking up a keyboard or controller hides the touch buttons until the next touch
+	if (bTouch && !bFingers && (Stick(EKeys::Gamepad_LeftX) != 0.f || Stick(EKeys::Gamepad_LeftY) != 0.f || Down(EKeys::W) || Down(EKeys::A) || Down(EKeys::S) || Down(EKeys::D)
+		|| Down(EKeys::Gamepad_FaceButton_Bottom) || Down(EKeys::Gamepad_FaceButton_Right) || Down(EKeys::Gamepad_RightShoulder))) { bTouch = false; }
 	const float LookX = (Down(EKeys::Right) ? 1.f : 0.f) - (Down(EKeys::Left) ? 1.f : 0.f) + Stick(EKeys::Gamepad_RightX);
 	const float LookY = (Down(EKeys::Up) ? 1.f : 0.f) - (Down(EKeys::Down) ? 1.f : 0.f) + Stick(EKeys::Gamepad_RightY);
 	const float Mouse = FMath::DegreesToRadians(Tables->Tuning.CameraMouseSpeed), Turn = static_cast<float>(Sim.C.T.CameraPadSpeed) * DeltaSeconds;
-	Yaw += MouseX * Mouse + LookX * Turn;
-	Pitch = FMath::Clamp(Pitch - MouseY * Mouse * 0.75f - LookY * Turn * 0.375f, 0.06f, 1.1f);
+	Yaw += MouseX * Mouse + LookX * Turn + Touch.Yaw;
+	Pitch = FMath::Clamp(Pitch - MouseY * Mouse * 0.75f - LookY * Turn * 0.375f + Touch.Pitch, 0.06f, 1.1f);
 
 	if (Pressed(EKeys::H)) { bShowHelp = !bShowHelp; }
 	if (bEvolving && !CanSwap()) { bEvolving = false; }
 	if (bEvolving) { EvolutionInput(); return; }
 	if (!TesterTitle.IsEmpty()) { return; }
-	const float Ahead = (Down(EKeys::W) ? 1.f : 0.f) - (Down(EKeys::S) ? 1.f : 0.f) + Stick(EKeys::Gamepad_LeftY);
-	const float Side = (Down(EKeys::D) ? 1.f : 0.f) - (Down(EKeys::A) ? 1.f : 0.f) + Stick(EKeys::Gamepad_LeftX);
+	const float Ahead = (Down(EKeys::W) ? 1.f : 0.f) - (Down(EKeys::S) ? 1.f : 0.f) + Stick(EKeys::Gamepad_LeftY) + Touch.Ahead;
+	const float Side = (Down(EKeys::D) ? 1.f : 0.f) - (Down(EKeys::A) ? 1.f : 0.f) + Stick(EKeys::Gamepad_LeftX) + Touch.Side;
 	Sim.MoveX = FMath::Cos(Yaw) * Ahead - FMath::Sin(Yaw) * Side;
 	Sim.MoveY = FMath::Sin(Yaw) * Ahead + FMath::Cos(Yaw) * Side;
 
-	Sim.Guard(Down(EKeys::LeftShift) || Down(EKeys::RightShift) || Down(EKeys::Gamepad_LeftShoulder));
-	Sim.Dodge(Down(EKeys::SpaceBar) || Down(EKeys::Gamepad_FaceButton_Right));
-	if (Pressed(EKeys::LeftMouseButton) || Pressed(EKeys::J) || Pressed(EKeys::Gamepad_RightShoulder)) { Sim.Press(Boa::EAct::Light); }
-	if (Pressed(EKeys::RightMouseButton) || Pressed(EKeys::K) || Pressed(EKeys::Gamepad_RightTrigger)) { Sim.Press(Boa::EAct::Heavy); }
-	if (Pressed(EKeys::X) || Pressed(EKeys::Gamepad_FaceButton_Left)) { Sim.Press(Boa::EAct::Magic); }
-	if (Pressed(EKeys::R) || Pressed(EKeys::Gamepad_LeftThumbstick)) { Sim.Press(Boa::EAct::Shot); }
-	if (Pressed(EKeys::F) || Pressed(EKeys::Gamepad_FaceButton_Top)) { Sim.Press(Boa::EAct::Flask); }
-	if (Pressed(EKeys::Q) || Pressed(EKeys::MiddleMouseButton) || Pressed(EKeys::Gamepad_RightThumbstick)) { Sim.ToggleLock(); }
-	if ((Pressed(EKeys::E) || Pressed(EKeys::Gamepad_FaceButton_Bottom)) && Sim.Rest()) { bCameraPlaced = false; HandleEvents(); }
+	Sim.Guard(Down(EKeys::LeftShift) || Down(EKeys::RightShift) || Down(EKeys::Gamepad_LeftShoulder) || Touch.Held(Boa::ETouch::Guard));
+	Sim.Dodge(Down(EKeys::SpaceBar) || Down(EKeys::Gamepad_FaceButton_Right) || Touch.Held(Boa::ETouch::Roll));
+	if ((!bFingers && Pressed(EKeys::LeftMouseButton)) || Touch.Pressed(Boa::ETouch::Light) || Pressed(EKeys::J) || Pressed(EKeys::Gamepad_RightShoulder)) { Sim.Press(Boa::EAct::Light); }
+	if ((!bFingers && Pressed(EKeys::RightMouseButton)) || Touch.Pressed(Boa::ETouch::Heavy) || Pressed(EKeys::K) || Pressed(EKeys::Gamepad_RightTrigger)) { Sim.Press(Boa::EAct::Heavy); }
+	if (Touch.Pressed(Boa::ETouch::Magic) || Pressed(EKeys::X) || Pressed(EKeys::Gamepad_FaceButton_Left)) { Sim.Press(Boa::EAct::Magic); }
+	if (Touch.Pressed(Boa::ETouch::Shoot) || Pressed(EKeys::R) || Pressed(EKeys::Gamepad_LeftThumbstick)) { Sim.Press(Boa::EAct::Shot); }
+	if (Touch.Pressed(Boa::ETouch::Flask) || Pressed(EKeys::F) || Pressed(EKeys::Gamepad_FaceButton_Top)) { Sim.Press(Boa::EAct::Flask); }
+	if (Touch.Pressed(Boa::ETouch::Lock) || Pressed(EKeys::Q) || Pressed(EKeys::MiddleMouseButton) || Pressed(EKeys::Gamepad_RightThumbstick)) { Sim.ToggleLock(); }
+	if ((Pressed(EKeys::E) || Pressed(EKeys::Gamepad_FaceButton_Bottom) || Touch.Pressed(Boa::ETouch::Rest)) && Sim.Rest()) { bCameraPlaced = false; HandleEvents(); }
 	if (Pressed(EKeys::B)) { Yaw += UE_PI; Sim.bLock = false; }
-	if (CanSwap())
+	const bool bWasAtLantern = CanSwap();	// there the same keys do something else
+	if (bWasAtLantern)
 	{
 		// At the lantern these change who you are
-		if (Pressed(EKeys::C) || Pressed(EKeys::Gamepad_DPad_Up)) { SwapClass(); }
-		else if (Pressed(EKeys::V) || Pressed(EKeys::Gamepad_DPad_Down)) { SwapBuild(); }
-		else if (Pressed(EKeys::T) || Pressed(EKeys::Gamepad_DPad_Left)) { OpenEvolution(); }
-		return;
+		if (Pressed(EKeys::C) || Pressed(EKeys::Gamepad_DPad_Up) || Touch.Pressed(Boa::ETouch::Class)) { SwapClass(); }
+		else if (Pressed(EKeys::V) || Pressed(EKeys::Gamepad_DPad_Down) || Touch.Pressed(Boa::ETouch::Build)) { SwapBuild(); }
+		else if (Pressed(EKeys::T) || Pressed(EKeys::Gamepad_DPad_Left) || Touch.Pressed(Boa::ETouch::Evolve)) { OpenEvolution(); }
 	}
 	// Anywhere else, as in 17.3: C or V casts your next power, T switches them
-	if (Pressed(EKeys::C) || Pressed(EKeys::V) || Pressed(EKeys::Gamepad_LeftTrigger)) { Sim.Press(Boa::EAct::Magic2); }
-	if (Pressed(EKeys::T) || Pressed(EKeys::Gamepad_DPad_Left))
+	const bool bKeys = !bWasAtLantern;
+	if ((bKeys && (Pressed(EKeys::C) || Pressed(EKeys::V) || Pressed(EKeys::Gamepad_LeftTrigger))) || Touch.Pressed(Boa::ETouch::Magic2)) { Sim.Press(Boa::EAct::Magic2); }
+	if ((bKeys && (Pressed(EKeys::T) || Pressed(EKeys::Gamepad_DPad_Left))) || Touch.Pressed(Boa::ETouch::Switch))
 	{
-		if (Sim.Stage() == 0) { Say(TEXT("OneArt")); }
+		if (Sim.Stage() == 0) { Say(bTouch ? TEXT("OneArtTouch") : TEXT("OneArt")); }
 		else { Sim.Chosen = Sim.Next(); RefreshMagic(); MessageText = Tables->ArtName(Sim, Sim.Chosen); MessageAge = 0.f; }
 	}
 }
@@ -447,7 +499,7 @@ void ABoaPawn::HandleEvents()
 			ShedAsh(Where, FVector(0, 0, 1), 60, 160.f);
 			break;
 		case EEvent::NoLife: Say(TEXT("NoLife")); break;
-		case EEvent::OneArt: Say(TEXT("OneArt")); break;
+		case EEvent::OneArt: Say(bTouch ? TEXT("OneArtTouch") : TEXT("OneArt")); break;
 		case EEvent::Backstab: Fx->Burst(Where + FVector(0, 0, 130), Way, 12, 640.f, 0.6f, 5.f, 0.45f, BoaLook::Ember, 9.f); break;
 		case EEvent::Shot: Moment = TEXT("Shot"); Sound(EEvoSound::Whack, 0.5f, 1.9f); Kick = -4.f; Fx->Burst(Where + Way * 55.0 + FVector(0, 0, 118), Way, 8, 500.f, 0.35f, 4.f, 0.25f, BoaLook::Pale, 9.f); break;
 		case EEvent::ShotGone: Fx->Burst(Where + FVector(0, 0, 118), FVector::ZeroVector, 9, 320.f, 1.f, 4.f, 0.4f, BoaLook::Pale, 8.f); break;
@@ -467,7 +519,7 @@ void ABoaPawn::HandleEvents()
 		case EEvent::Won:
 		{
 			Moment = TEXT("Won");
-			if (Sim.Points > 0) { Say(TEXT("Stirs")); MessageAge = -4.f; }
+			if (Sim.Points > 0) { Say(bTouch ? TEXT("StirsTouch") : TEXT("Stirs")); MessageAge = -4.f; }
 			const int32 Seconds = FMath::FloorToInt32(static_cast<float>(Sim.B.FightTime));
 			Banner(Tables->Say(TEXT("Won")), FString::Printf(TEXT("%d:%02d     Hits taken %d     Parries %d     Flasks %d"), Seconds / 60, Seconds % 60, Sim.B.HitsTaken, Sim.B.Parries, Sim.B.FlasksUsed), BoaLook::Gold);
 			Sound(EEvoSound::Bell, 1.f, 1.f); Sound(EEvoSound::Whack, 1.f, 0.5f); Flash = 0.8f; Shake = 16.f; Kick = 30.f;
@@ -912,7 +964,7 @@ void ABoaPawn::UpdateCamera(float Dt)
 	// The browser measures the view top to bottom, Unreal side to side
 	const float Want = 55.f + (IsGale() ? 9.f : P.State == Boa::EPlayer::Roll ? 6.f : P.bSprint ? 4.f : 0.f) + (Sim.B.bActive && Sim.B.bAlive ? 4.f : 0.f) - (HeroFlash > 0.f ? 2.5f : 0.f) - Zoom;
 	FieldOfView = FMath::Lerp(FieldOfView, Want, BoaLook::Near(6.f, Dt));
-	Camera->SetFieldOfView(FMath::RadiansToDegrees(2.f * FMath::Atan2(FMath::Sin(FMath::DegreesToRadians(FieldOfView * 0.5f)) * 1.7778f, FMath::Cos(FMath::DegreesToRadians(FieldOfView * 0.5f)))));
+	Camera->SetFieldOfView(FMath::RadiansToDegrees(2.f * FMath::Atan2(FMath::Sin(FMath::DegreesToRadians(FieldOfView * 0.5f)) * Aspect, FMath::Cos(FMath::DegreesToRadians(FieldOfView * 0.5f)))));
 
 	const EvoScene::FLook& L = Tables->Look;
 	const float Health = static_cast<float>(P.HP / Sim.MaxHP());
@@ -962,43 +1014,47 @@ void ABoaHUD::DrawHUD()
 	const Boa::FSim& Sim = Pawn->Sim;
 	const Boa::FPlayer& P = Sim.P;
 	const auto Share = [](double A, double B) { return B > 0.0 ? static_cast<float>(A / B) : 0.f; };
+	const bool bTouch = Pawn->bTouch;
+	const float Edge = 60.f + (bTouch ? Pawn->TouchMargin : 0.f);	// clear of a notch
 	const float HealthWide = static_cast<float>(Sim.MaxHP()) * 3.6f, StaminaWide = static_cast<float>(Sim.MaxStamina()) * 3.6f;
-	Bar(60, 50, HealthWide, 18, Share(P.HPShown, Sim.MaxHP()), Pale);
-	DrawRect(Blood, 60 * U, 50 * U, HealthWide * Share(P.HP, Sim.MaxHP()) * U, 18 * U);
-	Bar(60, 78, StaminaWide, 14, Share(P.Stamina, Sim.MaxStamina()), FLinearColor(0.05f, 0.33f, 0.1f));
-	Bar(60, 102, static_cast<float>(Sim.MaxFocus()) * 3.3f, 14, Share(P.Focus, Sim.MaxFocus()), FLinearColor(0.03f, 0.12f, 0.55f));
-	Text(FString::Printf(TEXT("%s     Flasks %d     Vig %.0f  End %.0f  Str %.0f  Int %.0f"), *Pawn->Tables->FormName(Sim), P.Flasks, Sim.C.Vigor, Sim.C.Endurance, Sim.C.Strength, Sim.C.Intelligence), 60, 126, 24, BoaLook::Ink);
+	Bar(Edge, 50, HealthWide, 18, Share(P.HPShown, Sim.MaxHP()), Pale);
+	DrawRect(Blood, Edge * U, 50 * U, HealthWide * Share(P.HP, Sim.MaxHP()) * U, 18 * U);
+	Bar(Edge, 78, StaminaWide, 14, Share(P.Stamina, Sim.MaxStamina()), FLinearColor(0.05f, 0.33f, 0.1f));
+	Bar(Edge, 102, static_cast<float>(Sim.MaxFocus()) * 3.3f, 14, Share(P.Focus, Sim.MaxFocus()), FLinearColor(0.03f, 0.12f, 0.55f));
+	Text(FString::Printf(TEXT("%s     Flasks %d     Vig %.0f  End %.0f  Str %.0f  Int %.0f"), *Pawn->Tables->FormName(Sim), P.Flasks, Sim.C.Vigor, Sim.C.Endurance, Sim.C.Strength, Sim.C.Intelligence), Edge, 126, 24, BoaLook::Ink);
 
 	{
 		// The spell in hand, bright when it can be cast
 		const bool bCan = P.Focus >= Sim.ArtCost() && (!Sim.Uses(Sim.Chosen, Boa::EPrinciple::Anger) || P.HP > Sim.C.T.RageFloor);
 		FLinearColor Ready = Pawn->Tables->PowerColor(Sim.Chosen == Boa::EArt::Own ? Sim.C.Principle : Sim.Second()); Ready.A = bCan ? 1.f : 0.4f;
-		DrawRect(Ready, 60 * U, 166 * U, 12 * U, 12 * U);
-		Text(Pawn->Tables->ArtName(Sim, Sim.Chosen), 82, 158, 24, bCan ? BoaLook::Ink : Dim);
+		DrawRect(Ready, Edge * U, 166 * U, 12 * U, 12 * U);
+		Text(Pawn->Tables->ArtName(Sim, Sim.Chosen), Edge + 22.f, 158, 24, bCan ? BoaLook::Ink : Dim);
 	}
-	if (Pawn->bEvolving) { DrawEvolution(*Pawn, Wide); return; }
+	if (Pawn->bEvolving) { DrawEvolution(*Pawn, Wide); DrawTouch(*Pawn); return; }
 
 	const Boa::FBoss& B = Sim.B;
 	if (B.bActive && B.bAlive)
 	{
-		const float X = Wide * 0.5f - 420.f;
-		Text(Pawn->Tables->Say(TEXT("Boss")), X, 924, 28, BoaLook::Ink);
-		Bar(X, 962, 840, 16, Share(B.HPShown, B.MaxHP), Pale);
-		DrawRect(Blood, X * U, 962 * U, 840 * Share(B.HP, B.MaxHP) * U, 16 * U);
-		Bar(X, 986, 840, 6, B.State == Boa::EBoss::Broken ? 1.f : static_cast<float>(B.Posture) / 100.f, Gold);
+		// The attack buttons need the bottom of a touch screen, so there his bar is at the top
+		const float Long = bTouch ? 640.f : 840.f, X = (Wide - Long) * 0.5f;
+		const float Top = !bTouch ? 924.f : X > Edge + FMath::Max(HealthWide, StaminaWide) + 30.f ? 36.f : 190.f;
+		Text(Pawn->Tables->Say(TEXT("Boss")), X, Top, 28, BoaLook::Ink);
+		Bar(X, Top + 38.f, Long, 16, Share(B.HPShown, B.MaxHP), Pale);
+		DrawRect(Blood, X * U, (Top + 38.f) * U, Long * Share(B.HP, B.MaxHP) * U, 16 * U);
+		Bar(X, Top + 62.f, Long, 6, B.State == Boa::EBoss::Broken ? 1.f : static_cast<float>(B.Posture) / 100.f, Gold);
 	}
 	if (Sim.bLock)
 	{
 		const FVector Screen = Project(BoaLook::At(B.X, B.Y, 190.0));
 		if (Screen.Z > 0.0) { DrawRect(FLinearColor(1.f, 1.f, 1.f, 0.9f), static_cast<float>(Screen.X) - 4.f * U, static_cast<float>(Screen.Y) - 4.f * U, 8 * U, 8 * U); }
 	}
-	if (Sim.NearLantern()) { Text(Pawn->Tables->Say(B.bAlive ? TEXT("Rest") : TEXT("Again")), Wide * 0.5f, 800, 28, Gold, true); if (Pawn->CanSwap()) { Text(Pawn->Tables->Say(TEXT("Swap")), Wide * 0.5f, 834, 28, Gold, true); } }
+	if (Sim.NearLantern() && !bTouch) { Text(Pawn->Tables->Say(B.bAlive ? TEXT("Rest") : TEXT("Again")), Wide * 0.5f, 800, 28, Gold, true); if (Pawn->CanSwap()) { Text(Pawn->Tables->Say(TEXT("Swap")), Wide * 0.5f, 834, 28, Gold, true); } }
 	if (!Pawn->TesterTitle.IsEmpty())
 	{
-		Text(FString::Printf(TEXT("%s: %s     Deaths %d"), *Pawn->Tables->Say(TEXT("Watching")), *Pawn->TesterTitle, Pawn->Tester.Deaths), 60, 196, 24, Gold);
-		Text(Pawn->TesterHabit, 60, 226, 22, BoaLook::Ink);
+		Text(FString::Printf(TEXT("%s: %s     Deaths %d"), *Pawn->Tables->Say(TEXT("Watching")), *Pawn->TesterTitle, Pawn->Tester.Deaths), Edge, 196, 24, Gold);
+		Text(Pawn->TesterHabit, Edge, 226, 22, BoaLook::Ink);
 	}
-	if (Pawn->MessageAge >= 0.f && Pawn->MessageAge < 2.8f) { FLinearColor Color = BoaLook::Ink; Color.A = FMath::Clamp((2.8f - Pawn->MessageAge) * 2.f, 0.f, 1.f); Text(Pawn->MessageText, Wide * 0.5f, 870, 30, Color, true); }
+	if (Pawn->MessageAge >= 0.f && Pawn->MessageAge < 2.8f) { FLinearColor Color = BoaLook::Ink; Color.A = FMath::Clamp((2.8f - Pawn->MessageAge) * 2.f, 0.f, 1.f); Text(Pawn->MessageText, Wide * 0.5f, bTouch ? 690.f : 870.f, 30, Color, true); }
 	if (Pawn->BannerAge < 4.f)
 	{
 		const float Fade = FMath::Clamp(FMath::Min(Pawn->BannerAge * 4.f, (4.f - Pawn->BannerAge) * 1.5f), 0.f, 1.f);
@@ -1006,6 +1062,7 @@ void ABoaHUD::DrawHUD()
 		FLinearColor Main = Pawn->BannerColor, Sub = BoaLook::Ink; Main.A = Sub.A = Fade;
 		Text(Pawn->BannerText, Wide * 0.5f, 316, 72, Main, true); Text(Pawn->BannerSub, Wide * 0.5f, 402, 28, Sub, true);
 	}
+	if (bTouch) { DrawTouch(*Pawn); return; }
 	if (!Pawn->bShowHelp) { Text(TEXT("H  Keys"), Wide - 160.f, 50, 22, Dim); return; }
 	const FString Magic = Sim.Stage() > 0 ? FString::Printf(TEXT("X  %s     C  %s     R  Shoot"), *Pawn->Tables->ArtName(Sim, Sim.Chosen), *Pawn->Tables->ArtName(Sim, Sim.Next())) : FString::Printf(TEXT("X  %s        R  Shoot"), *Pawn->Tables->ArtName(Sim, Sim.Chosen));
 	const TCHAR* Lines[] = {
@@ -1018,6 +1075,42 @@ void ABoaHUD::DrawHUD()
 	for (const TCHAR* Line : Lines) { Text(Line, Left + 20.f, Y, 22, BoaLook::Ink); Y += 29.f; }
 }
 
+// ---------- Touch ----------
+void ABoaHUD::Disc(float X, float Y, float R, const FLinearColor& Color)
+{
+	FCanvasNGonItem Item(FVector2D(X * U, Y * U), FVector2D(R * U, R * U), 32, Color);
+	Item.BlendMode = SE_BLEND_Translucent;
+	Canvas->DrawItem(Item);
+}
+void ABoaHUD::DrawTouch(const ABoaPawn& Pawn)
+{
+	static const TCHAR* Names[] = { TEXT("Attack"), TEXT("Strong"), TEXT("Roll"), TEXT("Guard"), TEXT("Magic"), TEXT("Second"), TEXT("Shoot"), TEXT("Flask"), TEXT("Lock"), TEXT("Switch"),
+		TEXT("Rest"), TEXT("Class"), TEXT("Build"), TEXT("Evolve"), TEXT("Watch"), TEXT("Take"), TEXT("Vow"), TEXT("Forget"), TEXT("Close") };
+	static_assert(UE_ARRAY_COUNT(Names) == Boa::Touches, "Every touch button needs a name");
+	const Boa::FSim& Sim = Pawn.Sim;
+	const unsigned Shown = Pawn.TouchButtons();
+	for (int32 I = 0; I < Boa::Touches; ++I)
+	{
+		const Boa::ETouch Which = static_cast<Boa::ETouch>(I);
+		if (!(Shown & Boa::Bit(Which))) { continue; }
+		const Boa::FTouchSpot At = Boa::FTouchPad::Spot(Which, Pawn.TouchWide, Pawn.TouchMargin);
+		const bool bHeld = Pawn.Touch.Held(Which), bLit = Which == Boa::ETouch::Lock && Sim.bLock;
+		FLinearColor Rim = Which == Boa::ETouch::Magic ? Pawn.Tables->PowerColor(Sim.Chosen == Boa::EArt::Own ? Sim.C.Principle : Sim.Second()) : bLit ? BoaLook::Gold : BoaLook::Ink;
+		Rim.A = bHeld || bLit ? 0.8f : 0.3f;
+		const FLinearColor Fill = Which == Boa::ETouch::Light || Which == Boa::ETouch::Heavy ? FLinearColor(0.16f, 0.012f, 0.02f, 0.62f) : FLinearColor(0.01f, 0.008f, 0.02f, 0.62f);
+		Disc(At.X, At.Y, At.R, Rim);
+		Disc(At.X, At.Y, At.R - 5.f, Fill);
+		const FString Name = Which == Boa::ETouch::Flask ? FString::Printf(TEXT("Flask %d"), Sim.P.Flasks) : Which == Boa::ETouch::Watch && !Pawn.TesterTitle.IsEmpty() ? FString(TEXT("Next")) : FString(Names[I]);
+		const float Size = At.R > 90.f ? 32.f : 26.f;
+		Text(Name, At.X, At.Y - Size * 0.5f, Size, BoaLook::Ink, true);
+	}
+	if (Pawn.Touch.bStick)
+	{
+		Disc(Pawn.Touch.StickX, Pawn.Touch.StickY, Boa::FTouchPad::StickReach, FLinearColor(0.85f, 0.82f, 0.75f, 0.12f));
+		Disc(Pawn.Touch.KnobX, Pawn.Touch.KnobY, 62.f, FLinearColor(0.85f, 0.82f, 0.75f, 0.35f));
+	}
+}
+
 // The ring of eight powers. Its lines are as thick as each power would be strong in you.
 void ABoaHUD::DrawEvolution(const ABoaPawn& Pawn, float Wide)
 {
@@ -1025,11 +1118,11 @@ void ABoaHUD::DrawEvolution(const ABoaPawn& Pawn, float Wide)
 	const UBoaTables& Tables = *Pawn.Tables;
 	const Boa::EPrinciple Pick = Pawn.Picked(), Own = Sim.C.Principle;
 	const FLinearColor Color = Tables.PowerColor(Pick), Dim(0.42f, 0.4f, 0.4f), Gold(0.87f, 0.392f, 0.03f);
-	const float CX = Wide * 0.3f, CY = 560.f, R = 285.f;
+	const float CX = Wide * 0.3f, CY = 560.f;
 	const auto Percent = [](double Share) { return FString::Printf(TEXT("%d%%"), FMath::RoundToInt32(static_cast<float>(Share) * 100.f)); };
 	DrawRect(FLinearColor(0.004f, 0.003f, 0.006f, 0.86f), 0, 0, Canvas->ClipX, Canvas->ClipY);
 	Text(Tables.Say(Sim.Stage() > 0 ? TEXT("DeepenTitle") : TEXT("EvolveTitle")), Wide * 0.5f, 70, 54, BoaLook::Ink, true);
-	const auto Spot = [&](int32 I) { const float A = (I - static_cast<int32>(Own)) / 8.f * UE_TWO_PI - UE_HALF_PI; return FVector2D(CX + FMath::Cos(A) * R, CY + FMath::Sin(A) * R); };
+	const auto Spot = [&](int32 I) { const Boa::FTouchSpot At = Boa::RingSpot(I, static_cast<int32>(Own), Wide); return FVector2D(At.X, At.Y); };
 	for (int32 I = 0; I < Boa::Powers; ++I)
 	{
 		const Boa::EPrinciple Power = static_cast<Boa::EPrinciple>(I);
@@ -1065,9 +1158,9 @@ void ABoaHUD::DrawEvolution(const ABoaPawn& Pawn, float Wide)
 	Y += 14.f;
 	Say(Tables.Say(Pick == Own ? TEXT("Pure") : Gap == 4 ? TEXT("Opposite") : Gap == 1 ? TEXT("Close") : TEXT("Far")), 24, Dim);
 	if (Sim.bBossGift && Pick == Boa::EPrinciple::Anger) { Say(Tables.Say(TEXT("Gifted")), 24, Gold); }
-	if (Sim.MayVow(Pick)) { Say(Tables.Say(TEXT("Vow")), 24, Gold); }
+	if (Sim.MayVow(Pick)) { Say(Tables.Say(Pawn.bTouch ? TEXT("VowTouch") : TEXT("Vow")), 24, Gold); }
 	Say(Sim.Points > 0 ? FString::Printf(TEXT("Evolutions left: %d"), Sim.Points) : Tables.Say(TEXT("NoPoints")), 26, Gold);
-	Text(Tables.Say(TEXT("EvolveKeys")), Wide * 0.5f, 990, 26, Dim, true);
+	if (!Pawn.bTouch) Text(Tables.Say(TEXT("EvolveKeys")), Wide * 0.5f, 990, 26, Dim, true);
 }
 
 ABoaGameMode::ABoaGameMode()

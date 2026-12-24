@@ -8,7 +8,7 @@
 	X(Stone) X(StoneLight) X(StoneDark) X(Shadow) X(Gold) X(Banner) X(Bell) X(Bark) X(Flame) X(FlameCore) X(Window) \
 	X(Eclipse) X(EclipseDisc) X(Bone) X(Cloth) X(Dark) X(Shard) X(FoeSkin) X(FoeIron) X(FoeCloth) X(FoeEye) \
 	X(Steel) X(Mail) X(Cape) X(Robe) X(RobeTrim) X(Wax) X(RedEye) X(Ash) X(AshFire) \
-	X(Coat) X(CoatDark) X(Skin) X(Hat)
+	X(Coat) X(CoatDark) X(Skin) X(Hat) X(Prawn) X(PrawnDark)
 
 #define EVO_LOOK(X) \
 	X(SunIntensity) X(SunPitch) X(SunYaw) X(SkyIntensity) X(FogDensity) X(FogFalloff) X(VolumetricFog) X(FogThickness) \
@@ -91,6 +91,8 @@ namespace EvoScene
 	FModel BuildHollow();
 	FModel BuildUnbroken();
 	FModel BuildZenks();
+	FModel BuildShrimp();
+	FModel BuildHero(const std::string& Class);	// by its row in DT_BoaClasses
 	FModel BuildOssric();
 	FModel BuildBellRoom(float Radius, FV3 Lantern, const std::vector<FV3>& Braziers);	// what the first boss room adds to the arena
 

@@ -10,6 +10,7 @@
 #include "Materials/MaterialInterface.h"
 #include "Misc/PackageName.h"
 #include "ProceduralMeshComponent.h"
+#include "UObject/ConstructorHelpers.h"
 
 static FVector ToWorld(const EvoScene::FV3& V) { return FVector(V.X, V.Y, V.Z); }
 static EvoScene::FV3 FromWorld(const FVector& V)
@@ -27,6 +28,8 @@ AEvoModelActor::AEvoModelActor()
 	Root = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
 	Root->SetMobility(EComponentMobility::Movable);
 	RootComponent = Root;
+	static ConstructorHelpers::FObjectFinder<UMaterialInterface> Found(TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+	Plain = Found.Object;
 }
 
 UMaterialInstanceDynamic* AEvoModelActor::MakeMaterial(UObject* Owner, bool bGlow, bool bAsh)
