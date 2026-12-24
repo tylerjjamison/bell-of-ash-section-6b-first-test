@@ -61,6 +61,9 @@ namespace Boa
 	void FTester::Play(FSim& S)
 	{
 		const FPlayer& P = S.P; const FBoss& B = S.B; const double Sk = Skill();
+		// The clock starts again with each fight, so forget times noted in the last one
+		if (S.Now < LastNow) { AnswerAt = LetGoAt = ThinkAt = TrueHit = RingBusy = 0; Answer = EAnswer::None; bHolding = bTryAgain = false; }
+		LastNow = S.Now;
 		if (P.State == EPlayer::Dead || !B.bAlive) { S.MoveX = S.MoveY = 0; S.Guard(false); S.Dodge(false); bHolding = false; Answer = EAnswer::None; return; }
 		if (S.Stop > 0) return;
 		const double DX = B.X - P.X, DY = B.Y - P.Y, D = std::hypot(DX, DY), A = std::atan2(DY, DX);

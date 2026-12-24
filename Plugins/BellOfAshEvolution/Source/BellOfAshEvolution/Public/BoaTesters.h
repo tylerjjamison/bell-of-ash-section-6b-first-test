@@ -43,7 +43,7 @@ namespace Boa
 		double SeenT = 0;
 		EBoss SeenState = EBoss::Idle;
 		bool bHolding = false, bTryAgain = false;
-		double TrueHit = 0, RingWobble = 0, RingBusy = 0;
+		double TrueHit = 0, RingWobble = 0, RingBusy = 0, LastNow = 0;
 		int Rings = 0, RingKey = -1;
 		std::string Now_;
 		double Rand();
