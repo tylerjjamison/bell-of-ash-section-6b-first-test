@@ -39,7 +39,7 @@ namespace Boa
 		for (const FWave& V : S.Waves) if (!V.bHit) Try(V.Wait + (std::fabs(std::hypot(P.X - V.X, P.Y - V.Y) - V.R) - S.C.T.WaveWidth) / V.Speed * (std::hypot(P.X - V.X, P.Y - V.Y) > V.R ? 1 : -9), V.X, V.Y);
 		const double Travel = std::max(0.0, std::hypot(P.X - B.X, P.Y - B.Y) - S.C.T.BossRadius - S.C.T.WaveWidth) / S.C.T.WaveSpeed;
 		if (B.State == EBoss::Toll && S.Tolls(B.Did) >= 0) Try(S.Tolls(B.Did) - B.T + Travel, B.X, B.Y);
-		if (B.State == EBoss::Shift && B.Did < 2) Try((B.Did ? 1.35 : .7) - B.T + Travel, B.X, B.Y);
+		if (S.C.Foe == EFoe::Ossric && B.State == EBoss::Shift && B.Did < 2) Try((B.Did ? 1.35 : .7) - B.T + Travel, B.X, B.Y);
 		if (const FStrike* K = S.Strike()) if (K->BellPhase > 0 && B.Phase >= K->BellPhase && !B.bEnded && B.T >= S.StrikeWindUp()) Try(S.StrikeWindUp() + K->Active - B.T + Travel, B.X, B.Y);
 		return Best;
 	}
@@ -58,6 +58,19 @@ namespace Boa
 		if (Uses(EPrinciple::Water)) { if (P.HP > S.MaxHP() * .75 || !S.Wells.empty()) return false; }
 		return D < Far;
 	}
+	bool FTester::Flee(FSim& S)
+	{
+		const FPlayer& P = S.P; const double Sk = Skill(), Body = S.C.T.BodyRadius; double AwayX = 0, AwayY = 0;
+		const auto From = [&](double X, double Y, double R) { const double D = std::max(1.0, std::hypot(P.X - X, P.Y - Y)); if (D < R) { AwayX += (P.X - X) / D * (R - D); AwayY += (P.Y - Y) / D * (R - D); } return D < R; };
+		for (const FFire& F : S.Fires) From(F.X, F.Y, F.R + Body);
+		for (const FBomb& M : S.Bombs)
+		{
+			if (M.T < Who.Reaction * (.75 + .25 * Sk)) continue;	// not seen yet
+			if (From(M.TX, M.TY, S.C.T.VesnaBombRadius + Body) && M.Time - M.T < S.C.T.RollSafeFrom + .05 && P.State == EPlayer::Idle && P.Stamina > 0) { S.MoveX = AwayX; S.MoveY = AwayY; S.Press(EAct::Roll); ++Notes.Rolls; return true; }
+		}
+		const double L = std::hypot(AwayX, AwayY); if (L > .5) { S.MoveX = AwayX / L; S.MoveY = AwayY / L; }
+		return false;
+	}
 	void FTester::Play(FSim& S)
 	{
 		const FPlayer& P = S.P; const FBoss& B = S.B; const double Sk = Skill();
@@ -73,12 +86,14 @@ namespace Boa
 		const FStrike* K = S.Strike();
 		if (K && (SeenState != B.State || SeenIndex != B.Index || B.T < SeenT)) Meet(S);
 		if (!K && !bHolding) { Answer = EAnswer::None; bTryAgain = false; }
+		if (B.State == EBoss::Bait && SeenState != EBoss::Bait) bTempted = Rand() < Sk * (.25 + Who.Nerve * .7);	// a raised guard looks like any other pause at first
 		SeenState = B.State; SeenIndex = B.Index; SeenT = B.T;
 
 		// Walk to the distance this person likes, then circle
 		const double Want = Who.Distance, Turn = D > Want + 25 ? .15 * Side : D < Want - 25 ? 2.4 * Side : 1.5 * Side;
 		S.MoveX = B.bActive ? std::cos(A + Turn) : 1; S.MoveY = B.bActive ? std::sin(A + Turn) : 0;
 
+		if (Flee(S)) return;
 		if (Answer == EAnswer::Parry && S.Now >= AnswerAt) { S.Guard(true); bHolding = true; Answer = EAnswer::None; LetGoAt = S.Now + .3 + Rand() * .15; }
 		if (bHolding) { if (S.Now < LetGoAt) return; S.Guard(false); bHolding = false; }
 		if (Answer == EAnswer::Roll && S.Now >= AnswerAt)
@@ -101,13 +116,14 @@ namespace Boa
 		if (S.Now < ThinkAt) return;
 		ThinkAt = S.Now + .06 + Rand() * .14;
 
-		const bool bOpen = B.State == EBoss::Rest || B.State == EBoss::Reel || B.State == EBoss::Broken, bStriking = K != nullptr;
+		const bool bOpen = B.State == EBoss::Rest || B.State == EBoss::Reel || B.State == EBoss::Broken || B.State == EBoss::Relight, bStriking = K != nullptr;
 		const double Reach = S.C.Light[0].Reach + S.C.T.BossRadius;
 		if (P.State != EPlayer::Idle && P.State != EPlayer::Light && P.State != EPlayer::Heavy) return;
 		if (P.HP < S.MaxHP() * Who.HealAt && P.Flasks > 0 && P.State == EPlayer::Idle && (bOpen || (!bStriking && D > 150) || Rand() < .04 + .12 * Who.Miss)) { S.Press(EAct::Flask); ++Notes.Heals; return; }
 		if (B.State == EBoss::Toll && !B.Did && D < S.C.Heavy.Reach + S.C.T.BossRadius && Rand() < Who.Hush * (2 - Sk) * .5) { S.Press(EAct::Heavy); return; }
 		if (P.State == EPlayer::Idle && P.Focus >= S.ArtCost() && Rand() < Who.Magic * .35 && WorthCasting(S, D) && (!bStriking || S.Uses(S.Chosen, EPrinciple::Wind))) { S.Press(EAct::Magic); return; }
 		if (P.State == EPlayer::Idle && D > 170 && P.Focus >= S.C.T.ShotCost && !bStriking && Rand() < Who.Shoot * .3) { S.Press(EAct::Shot); return; }
+		if (B.State == EBoss::Bait && !bTempted) return;
 		if (D > Reach + 25 && bOpen && P.Stamina > Who.Reserve) { S.MoveX = std::cos(A); S.MoveY = std::sin(A); ThinkAt = 0; return; }	// close in on an opening
 		if (D > Reach) return;
 		if (P.State == EPlayer::Idle) Swings = 0;
@@ -117,12 +133,17 @@ namespace Boa
 	void FTester::Watch(FSim& S)
 	{
 		if (S.B.bActive && S.B.bAlive && S.P.State != EPlayer::Dead) { Notes.Time += Step; if (S.P.Stamina <= 0) Notes.TiredTime += Step; }
+		bool bScalded = false, bLamp = false;
 		for (const FEvent& E : S.Events)
 		{
 			// Rings hit between blows, or while the next one is still being raised
 			const FStrike* K = S.Strike();
 			bool bRing = false; for (const FWave& V : S.Waves) bRing |= V.bHit && std::fabs(std::hypot(S.P.X - V.X, S.P.Y - V.Y) - V.R) < S.C.T.WaveWidth + 12;
-			const std::string From = !bRing && K && S.B.T >= S.StrikeWindUp() - Step ? K->Name : "Bell ring";
+			if (E.Kind == EEvent::Lob) ++Notes.Blows["Thrown lamp"].Seen;
+			if (E.Kind == EEvent::Burned) { FBlow& B = Notes.Blows["Fire"]; ++B.Seen; ++B.Hurt; B.Damage += std::max(0.0, HealthWas - S.P.HP); bScalded = true; }
+			bLamp |= E.Kind == EEvent::Bomb;
+			if (E.Kind == EEvent::Baited) { FBlow& B = Notes.Blows["Raised guard"]; ++B.Seen; ++B.Hurt; }
+			const std::string From = bScalded ? "Fire" : bLamp ? "Thrown lamp" : !bRing && K && S.B.T >= S.StrikeWindUp() - Step ? K->Name : "Bell ring";
 			if (E.Kind == EEvent::Hurt || E.Kind == EEvent::GuardBreak) { FBlow& B = Notes.Blows[From]; ++B.Hurt; B.Damage += std::max(0.0, HealthWas - S.P.HP); }
 			else if (E.Kind == EEvent::Block && S.P.State == EPlayer::Block) ++Notes.Blows[From].Blocked;
 			else if (E.Kind == EEvent::Parry) ++Notes.Blows[Now_].Parried;

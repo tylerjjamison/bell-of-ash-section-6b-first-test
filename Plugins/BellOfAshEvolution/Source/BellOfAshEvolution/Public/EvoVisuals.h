@@ -61,6 +61,8 @@ public:
 	bool IsJointed() const { return Model.bJointed; }
 	void SetBlade(const FLinearColor& Color, float Glow);
 	/** World positions of the two ends of the blade, for the trail. */
+	/** Where the glass of a carried lamp is. False when this fighter has none */
+	bool GetLamp(EvoScene::FV3& At) const;
 	void GetBlade(EvoScene::FV3& Base, EvoScene::FV3& Tip) const;
 
 private:

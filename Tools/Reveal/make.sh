@@ -15,7 +15,7 @@ out('gen_look.h',cut(g,'namespace BoaLook','ABoaPawn::ABoaPawn()'))
 out('gen_members.h',cut(h,'	struct FSpike','	UPROPERTY()\n	TObjectPtr<UCameraComponent>'))
 out('gen_state.h',cut(h,'	FVector HeroAt =','	int32 AutoShots'))
 out('gen_funcs.h',cut(h,'	void ShedAsh(','	void Restart(')+cut(h,'	bool IsGale()','};'))
-out('gen_fx.h',cut(v,'void AEvoFighterVisual::Animate','void AEvoFighterVisual::SetBlade')+cut(v,'void AEvoFighterVisual::GetBlade','// ---------- Effects')+cut(v,'EvoScene::FPart& AEvoFx::Batch','void AEvoFx::Commit'))
+out('gen_fx.h',cut(v,'void AEvoFighterVisual::Animate','void AEvoFighterVisual::SetBlade')+cut(v,'bool AEvoFighterVisual::GetLamp','// ---------- Effects')+cut(v,'EvoScene::FPart& AEvoFx::Batch','void AEvoFx::Commit'))
 out('gen_pawn.h',cut(g,'void ABoaPawn::ClearEffects()','// ---------- Evolving')+cut(g,'void ABoaPawn::Say(','// ---------- For Blueprints'))
 P
 g++ -std=c++20 -O2 -w -I . -I "$ROOT/Tests/boa_parity" -I "$S/Public" film.cpp "$S/Private/EvoScene.cpp" "$S/Private/EvoMotion.cpp" "$S/Private/BoaRules.cpp" "$S/Private/BoaTesters.cpp" -o film

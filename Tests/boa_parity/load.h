@@ -21,12 +21,14 @@ inline std::vector<FRow> Csv(const std::string& Path)
 	for (size_t I = 1; I < Cells.size(); ++I) { FRow R; for (size_t J = 0; J < Cells[0].size(); ++J) R[Cells[0][J]] = J < Cells[I].size() ? Cells[I][J] : ""; Out.push_back(R); }
 	return Out;
 }
-inline Boa::FConfig LoadBoa(const std::string& Dir, int Level, const std::string& Class = "Unbroken")
+inline Boa::FConfig LoadBoa(const std::string& Dir, int Level, const std::string& Class = "Unbroken", const std::string& Boss = "Ossric")
 {
 	Boa::FConfig C; const auto N = [](FRow& R, const char* K) { return std::strtod(R.at(K).c_str(), nullptr); };
 	std::set<std::string> Need; for (auto& K : Boa::FTuning::Names()) Need.insert(K);
 	for (FRow R : Csv(Dir + "/DT_BoaTuning.csv")) { if (!C.T.Set(R["---"], N(R, "Value"))) { std::printf("unused tuning %s\n", R["---"].c_str()); std::exit(2); } Need.erase(R["---"]); }
 	if (!Need.empty()) { std::printf("tuning missing %s\n", Need.begin()->c_str()); std::exit(2); }
+	FRow Foe; for (FRow& R : Csv(Dir + "/DT_BoaBosses.csv")) if (R["---"] == Boss) Foe = R;
+	if (Foe.empty() || !Boa::FindFoe(Boss, C.Foe) || !Boa::FindPower(Foe["Gift"], C.Gift) || !Boa::SetAll(C.T, Foe["Tuning"])) { std::printf("bad boss %s\n", Boss.c_str()); std::exit(2); }
 	FRow K; for (FRow& R : Csv(Dir + "/DT_BoaClasses.csv")) if (R["---"] == Class) K = R;
 	if (K.empty()) { std::printf("no class %s\n", Class.c_str()); std::exit(2); }
 	C.Vigor = N(K, "Vigor"); C.Endurance = N(K, "Endurance"); C.Strength = N(K, "Strength"); C.Intelligence = N(K, "Intelligence"); if (!Boa::FindPower(K["Principle"], C.Principle)) { std::printf("no power %s\n", K["Principle"].c_str()); std::exit(2); }
@@ -37,13 +39,15 @@ inline Boa::FConfig LoadBoa(const std::string& Dir, int Level, const std::string
 	{
 		Boa::FStrike S; S.Name = R["---"]; S.Pose = R["Pose"]; const std::string Sh = R["Shape"]; S.Shape = Sh == "Arc" ? Boa::EShape::Arc : Sh == "Circle" ? Boa::EShape::Circle : Sh == "Leap" ? Boa::EShape::Leap : Boa::EShape::Dash;
 		S.WindUp = N(R, "WindUp"); S.Active = N(R, "Active"); S.Reach = N(R, "Reach"); S.Arc = N(R, "Arc"); S.Damage = N(R, "Damage"); S.Lunge = N(R, "Lunge"); S.Side = N(R, "Side"); S.Delay = N(R, "Delay"); S.Recover = N(R, "Recover"); S.Gap = N(R, "Gap");
-		S.Offset = N(R, "Offset"); S.Radius = N(R, "Radius"); S.Length = N(R, "Length"); S.Width = N(R, "Width"); S.TurnRate = N(R, "TurnRate"); S.AimLock = N(R, "AimLock"); S.BellPhase = int(N(R, "BellPhase")); S.bParryable = R["bParryable"] == "true"; C.Strikes.push_back(S);
+		S.Offset = N(R, "Offset"); S.Radius = N(R, "Radius"); S.Length = N(R, "Length"); S.Width = N(R, "Width"); S.TurnRate = N(R, "TurnRate"); S.AimLock = N(R, "AimLock"); S.BellPhase = int(N(R, "BellPhase")); S.bParryable = R["bParryable"] == "true"; S.Chase = N(R, "Chase"); S.FirePhase = int(N(R, "FirePhase")); S.bBlinks = R["bBlinks"] == "true"; C.Strikes.push_back(S);
 	}
 	for (FRow R : Csv(Dir + "/DT_BoaStrings.csv"))
 	{
+		if (R["Boss"] != Boss) continue;
 		Boa::FCombo S; S.Memory = R["Memory"]; std::stringstream W(R["Strikes"]); std::string One;
 		while (W >> One) { const int F = C.FindStrike(One); if (F < 0) { std::printf("no strike %s\n", One.c_str()); std::exit(2); } S.Strikes.push_back(F); }
-		S.Near = N(R, "Near"); S.Far = N(R, "Far"); S.Behind = N(R, "Behind"); S.MinPhase = int(N(R, "MinPhase")); S.MaxPhase = int(N(R, "MaxPhase")); S.bPunishHeal = R["bPunishHeal"] == "true"; S.Rush = N(R, "Rush"); S.Drinks = N(R, "Drinks"); S.Close = N(R, "Close"); S.MidRange = N(R, "Mid"); S.Distant = N(R, "Distant"); C.Strings.push_back(S);
+		if (S.Strikes.empty() && !Boa::FindDeed(S.Memory, S.Does)) { std::printf("no deed %s\n", S.Memory.c_str()); std::exit(2); }
+		S.Blocks = N(R, "Blocks"); S.Near = N(R, "Near"); S.Far = N(R, "Far"); S.Behind = N(R, "Behind"); S.MinPhase = int(N(R, "MinPhase")); S.MaxPhase = int(N(R, "MaxPhase")); S.bPunishHeal = R["bPunishHeal"] == "true"; S.Rush = N(R, "Rush"); S.Drinks = N(R, "Drinks"); S.Close = N(R, "Close"); S.MidRange = N(R, "Mid"); S.Distant = N(R, "Distant"); C.Strings.push_back(S);
 	}
 	FRow L = Csv(Dir + "/DT_BoaDifficulty.csv").at(size_t(Level)); C.Level = { N(L, "DamageTaken"), N(L, "EnemyHealth"), N(L, "ParryWindow"), N(L, "BossRest"), int(N(L, "Flasks")) };
 	return C;

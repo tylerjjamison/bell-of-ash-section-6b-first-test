@@ -1,6 +1,8 @@
 # Bell of Ash in Unreal: version 42
 
-The first slice of the native port of version 17.3: **The Unbroken, the Zenks Pirate, the Religious Shrimp or the Curseborn against Ossric, the Bellwarden**. It has stamina, dodge, parry, lock-on, all eight spells with their evolutions and fused forms, a quick shot, flasks and Ossric's three phases, with his version 18 habits. The browser and Godot versions are separate and are not touched.
+The first slice of the native port of version 17.3: **The Unbroken, the Zenks Pirate, the Religious Shrimp or the Curseborn against Ossric, the Bellwarden, or Vesna, the Lamplighter**. It has stamina, dodge, parry, lock-on, all eight spells with their evolutions and fused forms, a quick shot, flasks and Ossric's three phases, with his version 18 habits. The browser and Godot versions are separate and are not touched.
+
+**Bosses:** you start against Ossric. Press **N** at the lantern to fight Vesna instead.
 
 **Status:** with the new dodging switched off, the fight rules match the browser game frame for frame, every spell and evolution included. The Unreal side has not yet been compiled or played on a Mac.
 
@@ -28,7 +30,7 @@ On Windows, open the `.uproject`, say **Yes** to rebuilding, and press **Play**.
 | Shoot | R | Click left stick |
 | Flask | F | Y |
 | Rest at the lantern | E | A |
-| At the lantern: class, build, evolve | C, V, T | D-pad up, down, left |
+| At the lantern: class, build, evolve, boss | C, V, T, N | D-pad up, down, left, right |
 | Watch a playtester | P | |
 
 ### Touch screens
@@ -36,11 +38,11 @@ Touch the screen and the buttons appear. Using a keyboard or controller hides th
 - **Left thumb:** put it down anywhere on the lower left to move.
 - **Right side:** Attack, Strong, Guard (tap just in time to parry, hold to block), Roll (hold to sprint), Magic, Shoot, Flask and Lock. Second and Switch appear once you have two powers.
 - **Drag anywhere else** to turn the camera.
-- **At the lantern:** Rest, Class, Build, Evolve and Watch. On the evolution ring, tap a power, then Take.
+- **At the lantern:** Rest, Class, Build, Evolve, Boss and Watch. On the evolution ring, tap a power, then Take.
 
 `Tests/touch_test.cpp` checks the buttons without Unreal.
 
-A gold edge on the floor can be parried. Roll through a red one.
+A gold edge on the floor can be parried. Roll through a red one. A white ring means do not attack.
 
 ## Put it on a phone
 1. Get it working on your computer first, with the steps above.
@@ -55,8 +57,14 @@ This has not been tried on a phone yet, so speed and button size still need chec
 ## Make it yours
 The setup step puts these in `/Game/BellOfAsh`, and never replaces one that already exists:
 - **BP_BoaPawn**: difficulty, your own hero and boss looks, and *On Combat Moment*, which fires on hits, parries, phases and more.
-- **BP_HeroLook, BP_OssricLook**: empty Blueprints for your own models. Choose them in BP_BoaPawn when they are ready.
+- **BP_HeroLook, BP_OssricLook, BP_VesnaLook**: empty Blueprints for your own models. Choose them in BP_BoaPawn when they are ready.
 - **BP_BoaGameMode** and **L_BellOfAsh**: the rules and level to play. Turn off *Build Arena* in BP_BoaPawn to use a level of your own.
+
+### Bosses
+- **Ossric, the Bellwarden**: huge and slow, with a bell on a chain. Roll through the rings it makes.
+- **Vesna, the Lamplighter**: fast, with a rapier and a lamp. When she raises her blade inside a white ring, wait: hit it and she answers, leave it and she drops her guard. She throws lamps that leave fire, and vanishes to step out behind you. In her last phase she puts out the light, then has to stop to light it again. That is your chance. She leaves Fire behind.
+
+Each boss is a row of `DT_BoaBosses`, with its own strikes in `DT_BoaStrikes` and `DT_BoaStrings`. *Tuning* lists the numbers of `DT_BoaTuning` that differ for that boss. `Tests/vesna_test.cpp` checks Vesna's tricks without Unreal, and `BOA_BOSS=Vesna` sends the playtesters at her.
 
 ### Classes and builds
 - **The Unbroken** (Stillness): greatsword, a wider parry window, and Held Breath, which slows the world.
@@ -70,7 +78,7 @@ A build adds 10 points to a class. Strength raises weapon damage. Intelligence r
 ### Spells and evolutions
 Every power is a spell and an always-on gift. Press **T** at the lantern to open the ring. The first evolution picks a second power, or your own again. The next two deepen one of the pair. Powers far from your own on the ring are weaker, and a vow gives full strength for one flask. The pair also fuses into one spell with its own name, such as Zenks's Blizzard.
 
-This test starts with all three evolutions, so every spell can be tried. Set *Starting Evolutions* to 0 in BP_BoaPawn to earn them by beating Ossric. Names and colors are in `DT_BoaPowers` and `DT_BoaFusions`, numbers in `DT_BoaTuning`.
+This test starts with all three evolutions, so every spell can be tried. Set *Starting Evolutions* to 0 in BP_BoaPawn to earn them by beating bosses. Names and colors are in `DT_BoaPowers` and `DT_BoaFusions`, numbers in `DT_BoaTuning`.
 
 ### Dodging
 Kinder than in 17.3. A roll that passes through a blow gives back its stamina and some focus, and makes your next blow stronger. A bell ring you roll through has passed. Rolling at nothing still tires you. To get 17.3's dodging back, copy the values in `Tests/boa_parity/original_17_3.csv` into `DT_BoaTuning`.

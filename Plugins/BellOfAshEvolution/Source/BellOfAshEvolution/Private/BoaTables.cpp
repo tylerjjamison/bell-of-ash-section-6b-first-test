@@ -1,11 +1,12 @@
 #include "BoaTables.h"
 
-bool UBoaTables::LoadFight(FName ClassRow, FName Difficulty, FName BuildRow)
+bool UBoaTables::LoadFight(FName ClassRow, FName Difficulty, FName BuildRow, FName InBossRow)
 {
 	if (!Load(TEXT("Nameless"))) { return false; }
 	LoadTable(TEXT("BoaMoves"), FBoaMovesRow::StaticStruct());
 	LoadTable(TEXT("BoaStrikes"), FBoaStrikesRow::StaticStruct());
 	LoadTable(TEXT("BoaStrings"), FBoaStringsRow::StaticStruct());
+	LoadTable(TEXT("BoaBosses"), FBoaBossesRow::StaticStruct());
 	LoadTable(TEXT("BoaDifficulty"), FBoaDifficultyRow::StaticStruct());
 	LoadTable(TEXT("BoaClasses"), FBoaClassesRow::StaticStruct());
 	LoadTable(TEXT("BoaBuilds"), FBoaBuildsRow::StaticStruct());
@@ -22,6 +23,13 @@ bool UBoaTables::LoadFight(FName ClassRow, FName Difficulty, FName BuildRow)
 	{
 		Fight.T.Set(Key, Row<FBoaTuningRow>(TEXT("BoaTuning"), FName(UTF8_TO_TCHAR(Key.c_str()))).Value);
 	}
+	BossRow = InBossRow;
+	Boss = Row<FBoaBossesRow>(TEXT("BoaBosses"), BossRow);
+	BossColor = FLinearColor(FColor::FromHex(Boss.ColorHex));
+	const FString BossName = BossRow.ToString();
+	if (!Boa::FindFoe(TCHAR_TO_UTF8(*BossName), Fight.Foe)) { Problems.Add(FString::Printf(TEXT("DT_BoaBosses row '%s' has no fight in BoaRules"), *BossName)); }
+	if (!Boa::FindPower(TCHAR_TO_UTF8(*Boss.Gift), Fight.Gift)) { Problems.Add(FString::Printf(TEXT("DT_BoaBosses row '%s' has an unknown gift '%s'"), *BossName, *Boss.Gift)); }
+	if (!Boa::SetAll(Fight.T, TCHAR_TO_UTF8(*Boss.Tuning))) { Problems.Add(FString::Printf(TEXT("DT_BoaBosses row '%s' names a number that is not in DT_BoaTuning"), *BossName)); }
 	HeroRow = ClassRow;
 	Hero = Row<FBoaClassesRow>(TEXT("BoaClasses"), ClassRow);
 	Build = Row<FBoaBuildsRow>(TEXT("BoaBuilds"), BuildRow);
@@ -53,10 +61,12 @@ bool UBoaTables::LoadFight(FName ClassRow, FName Difficulty, FName BuildRow)
 		S.WindUp = FMath::Max(R.WindUp, 0.01); S.Active = FMath::Max(R.Active, 0.01); S.Reach = R.Reach; S.Arc = R.Arc; S.Damage = R.Damage; S.Lunge = R.Lunge;
 		S.bParryable = R.bParryable; S.Side = R.Side; S.Delay = R.Delay; S.Recover = R.Recover; S.Gap = R.Gap; S.Offset = R.Offset; S.Radius = R.Radius;
 		S.Length = R.Length; S.Width = R.Width; S.TurnRate = R.TurnRate; S.AimLock = R.AimLock; S.BellPhase = R.BellPhase;
+		S.Chase = R.Chase; S.FirePhase = R.FirePhase; S.bBlinks = R.bBlinks;
 		Fight.Strikes.push_back(S);
 	});
 	Tables[TEXT("BoaStrings")]->ForeachRow<FBoaStringsRow>(TEXT("Bell of Ash"), [this](const FName& Key, const FBoaStringsRow& R)
 	{
+		if (R.Boss != BossRow.ToString()) { return; }
 		Boa::FCombo S;
 		S.Memory = TCHAR_TO_UTF8(*R.Memory);
 		TArray<FString> Names;
@@ -67,6 +77,8 @@ bool UBoaTables::LoadFight(FName ClassRow, FName Difficulty, FName BuildRow)
 			if (Found < 0) { Problems.Add(FString::Printf(TEXT("DT_BoaStrings row '%s' names an unknown strike '%s'"), *Key.ToString(), *Name)); }
 			else { S.Strikes.push_back(Found); }
 		}
+		if (Names.Num() == 0 && !Boa::FindDeed(S.Memory, S.Does)) { Problems.Add(FString::Printf(TEXT("DT_BoaStrings row '%s' has no strikes, and '%s' is not something a boss can do"), *Key.ToString(), *R.Memory)); }
+		S.Blocks = R.Blocks;
 		S.Near = R.Near; S.Far = R.Far; S.Behind = R.Behind; S.MinPhase = R.MinPhase; S.MaxPhase = R.MaxPhase; S.bPunishHeal = R.bPunishHeal;
 		S.Rush = R.Rush; S.Drinks = R.Drinks; S.Close = R.Close; S.MidRange = R.Mid; S.Distant = R.Distant;
 		Fight.Strings.push_back(S);

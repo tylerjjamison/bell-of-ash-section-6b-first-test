@@ -1,4 +1,5 @@
-// Sends every playtester at Ossric as every class and writes down what happened.
+// Sends every playtester at a boss as every class and writes down what happened.
+// Set BOA_BOSS=Vesna to fight Vesna instead of Ossric.
 // Usage: playtest <Data folder> [people per personality] [tries before giving up] [levels, builds, powers or forms] [Key=Value ...]
 // levels compares difficulties, builds every row of DT_BoaBuilds, powers every second power at the first evolution,
 // forms the same after all three. Key=Value tries a different number from DT_BoaTuning.
@@ -32,12 +33,12 @@ static void Run(FCase& R, int People, int Most)
 static double Middle(std::vector<double> V) { if (V.empty()) return 0; std::sort(V.begin(), V.end()); return V[V.size() / 2]; }
 int main(int Args, char** Arg)
 {
-	const std::string Dir = Arg[1]; const int People = Args > 2 ? std::atoi(Arg[2]) : 100, Most = Args > 3 ? std::atoi(Arg[3]) : 25;
+	const std::string Dir = Arg[1], Boss = std::getenv("BOA_BOSS") ? std::getenv("BOA_BOSS") : "Ossric"; const int People = Args > 2 ? std::atoi(Arg[2]) : 100, Most = Args > 3 ? std::atoi(Arg[3]) : 25;
 	const char* const Levels[] = { "Easy", "Normal", "Hard" };
 	std::vector<FCase> All; const std::string Mode = Args > 4 ? Arg[4] : "levels"; const bool bBuilds = Mode == "builds", bPowers = Mode == "powers" || Mode == "forms"; std::vector<FRow> Builds = Csv(Dir + "/DT_BoaBuilds.csv");
 	for (FRow& K : Csv(Dir + "/DT_BoaClasses.csv")) for (int L = 0; L < (bPowers ? Powers : bBuilds ? int(Builds.size()) : 3); ++L) for (FRow& R : Csv(Dir + "/DT_BoaTesters.csv"))
 	{
-		FCase C; C.Class = K["---"]; C.Tester = R["---"]; C.Level = bBuilds || bPowers ? 1 : L; C.C = LoadBoa(Dir, C.Level, C.Class); C.Setting = Levels[C.Level];
+		FCase C; C.Class = K["---"]; C.Tester = R["---"]; C.Level = bBuilds || bPowers ? 1 : L; C.C = LoadBoa(Dir, C.Level, C.Class, Boss); C.Setting = Levels[C.Level];
 		for (int I = 5; I < Args; ++I) { const std::string One = Arg[I]; const size_t Cut = One.find('='); if (Cut == std::string::npos || !C.C.T.Set(One.substr(0, Cut), std::atof(One.c_str() + Cut + 1))) { std::printf("unknown tuning %s\n", Arg[I]); return 2; } }
 		if (bPowers) { C.Setting = std::string(PowerName(EPrinciple(L))).substr(0, 7); C.C.Path.assign(Mode == "forms" ? 3 : 1, FEvolution{ EPrinciple(L) }); }
 		if (bBuilds)

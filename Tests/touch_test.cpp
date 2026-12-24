@@ -8,7 +8,7 @@ static void Check(bool bOk, const char* What) { ++Checks; if (!bOk) { ++Fails; s
 static bool Near(float A, float B) { return std::fabs(A - B) < 0.001f; }
 int main()
 {
-	const unsigned Lantern = FightTouches | Bit(ETouch::Rest) | Bit(ETouch::Class) | Bit(ETouch::Build) | Bit(ETouch::Evolve) | Bit(ETouch::Watch);
+	const unsigned Lantern = FightTouches | Bit(ETouch::Rest) | Bit(ETouch::Class) | Bit(ETouch::Build) | Bit(ETouch::Evolve) | Bit(ETouch::Boss) | Bit(ETouch::Watch);
 	const unsigned Evolved = FightTouches | Bit(ETouch::Magic2) | Bit(ETouch::Switch), Ring = Bit(ETouch::Take) | Bit(ETouch::Vow) | Bit(ETouch::Forget) | Bit(ETouch::Close);
 	// Every set of buttons fits every screen shape, from an iPad to a long phone, without overlapping
 	for (const float Wide : { 1440.f, 1920.f, 2340.f, 2520.f }) for (const float Margin : { 0.f, 150.f }) for (const unsigned Shown : { FightTouches, Lantern, Evolved, Ring })

@@ -170,6 +170,22 @@ void AEvoFighterVisual::SetBlade(const FLinearColor& Color, float Glow)
 	Paint(SlotMaterials[EvoScene::S_Shard], Color, Glow);
 }
 
+bool AEvoFighterVisual::GetLamp(EvoScene::FV3& At) const
+{
+	for (const EvoScene::FNode& Node : Model.Nodes)
+	{
+		if (Node.Kind != EvoScene::ENode::Arm || Node.Index != 2) { continue; }
+		const EvoScene::FNode& Arm = Model.Nodes[Node.Parent];
+		EvoScene::FPlace World;
+		World.At = FromWorld(LastLocation);
+		World.Turn.Yaw = FacingYaw;
+		EvoScene::FV3 Glass; Glass.X = 13.6f; Glass.Z = 54.f;
+		At = World.Apply(EvoScene::PoseNode(Model.Nodes[Arm.Parent], LastPose).Apply(EvoScene::PoseNode(Arm, LastPose).Apply(EvoScene::PoseNode(Node, LastPose).Apply(Glass))));
+		return true;
+	}
+	return false;
+}
+
 void AEvoFighterVisual::GetBlade(EvoScene::FV3& Base, EvoScene::FV3& Tip) const
 {
 	EvoScene::FPlace World;

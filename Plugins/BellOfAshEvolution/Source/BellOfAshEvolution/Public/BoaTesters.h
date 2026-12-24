@@ -19,7 +19,7 @@ namespace Boa
 	struct FBlow { int Seen = 0, Hurt = 0, Blocked = 0, Parried = 0; double Damage = 0; };
 	struct FNotes
 	{
-		std::map<std::string, FBlow> Blows;	// by strike, plus "Bell ring"
+		std::map<std::string, FBlow> Blows;	// by strike, plus "Bell ring", "Fire" and "Thrown lamp"
 		std::map<std::string, int> KilledBy;
 		double DamageDone = 0, MagicDone = 0, TiredTime = 0, Time = 0;
 		int Heals = 0, Rolls = 0, Hushes = 0;
@@ -45,6 +45,8 @@ namespace Boa
 		bool bHolding = false, bTryAgain = false;
 		double TrueHit = 0, RingWobble = 0, RingBusy = 0, LastNow = 0;
 		int Rings = 0, RingKey = -1;
+		bool bTempted = false;	// about to hit a raised guard
+		bool Flee(FSim& S);		// out of fire, and from under a thrown lamp. True when it rolled
 		std::string Now_;
 		double Rand();
 		double Wobble();		// bell curve around 0, about -2 to 2

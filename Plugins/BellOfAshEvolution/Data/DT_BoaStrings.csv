@@ -1,18 +1,32 @@
----,Memory,Strikes,Near,Far,Behind,MinPhase,MaxPhase,bPunishHeal,Rush,Drinks,Close,Mid,Distant
-HealFar,ch,Charge,0,1,0,1,3,true,1,1,1,1,1
-HealNear,s1,Sweep,1,0,0,1,3,true,1,1,1,1,1
-S1,s1,Sweep,2,0,0,1,2,false,1,1,1,1,1
-S2,s2,Sweep Back,4,0,0,1,3,false,1.8,1,1,1,1
-S3,s3,Sweep Fall,3,0,0,1,3,false,1,1,1,1,1
-S4,s4,Sweep Back Fall,4,0,0,2,3,false,1.6,1,1,1,1
-S5,s5,Sweep Back Turn Fall,4,0,0,3,3,false,1.6,1,1,1,1
-F,f,Fall,2,0,0,1,3,false,1,1,1.2,1,1
-E1,e,Elbow,0,0,8,1,1,false,1,1,1,1,1
-E2,e,Elbow Sweep,0,0,8,2,3,false,1,1,1,1,1
-L,l,Leap,1,4,0,1,3,false,1,1,1,1.4,1
-L2,l2,Leap Leap,3,3,0,3,3,false,1,1,1,1,1
-LS,ls,Leap Back,2,2,0,2,3,false,1,1,1,1,1
-C,c,Charge,0,4,0,1,3,false,2.4,1.4,1,1,1.3
-CS,cs,Charge Back,0,4,0,2,3,false,1.8,1,1,1,1.3
-CC,cc,Charge Charge Fall,0,3,0,3,3,false,1.8,1,1,1,1
-Toll,toll,,1.5,2.5,0,1,3,false,1,1,1,1.4,1
+---,Boss,Memory,Strikes,Near,Far,Behind,MinPhase,MaxPhase,bPunishHeal,Rush,Drinks,Close,Mid,Distant,Blocks
+HealFar,Ossric,ch,Charge,0,1,0,1,3,true,1,1,1,1,1,1
+HealNear,Ossric,s1,Sweep,1,0,0,1,3,true,1,1,1,1,1,1
+S1,Ossric,s1,Sweep,2,0,0,1,2,false,1,1,1,1,1,1
+S2,Ossric,s2,Sweep Back,4,0,0,1,3,false,1.8,1,1,1,1,1
+S3,Ossric,s3,Sweep Fall,3,0,0,1,3,false,1,1,1,1,1,1
+S4,Ossric,s4,Sweep Back Fall,4,0,0,2,3,false,1.6,1,1,1,1,1
+S5,Ossric,s5,Sweep Back Turn Fall,4,0,0,3,3,false,1.6,1,1,1,1,1
+F,Ossric,f,Fall,2,0,0,1,3,false,1,1,1.2,1,1,1
+E1,Ossric,e,Elbow,0,0,8,1,1,false,1,1,1,1,1,1
+E2,Ossric,e,Elbow Sweep,0,0,8,2,3,false,1,1,1,1,1,1
+L,Ossric,l,Leap,1,4,0,1,3,false,1,1,1,1.4,1,1
+L2,Ossric,l2,Leap Leap,3,3,0,3,3,false,1,1,1,1,1,1
+LS,Ossric,ls,Leap Back,2,2,0,2,3,false,1,1,1,1,1,1
+C,Ossric,c,Charge,0,4,0,1,3,false,2.4,1.4,1,1,1.3,1
+CS,Ossric,cs,Charge Back,0,4,0,2,3,false,1.8,1,1,1,1.3,1
+CC,Ossric,cc,Charge Charge Fall,0,3,0,3,3,false,1.8,1,1,1,1,1
+Toll,Ossric,toll,,1.5,2.5,0,1,3,false,1,1,1,1.4,1,1
+VesnaHealNear,Vesna,q,CutBack CutAgain,1,0,0,1,3,true,1,1,1,1,1,1
+VesnaHealFar,Vesna,st,Stab,0,1,0,1,3,true,1,1,1,1,1,1
+VesnaC3,Vesna,c3,Cut CutBack CutAgain,4,0,0,1,3,false,1,1,1,1,1,1
+VesnaC2S,Vesna,c2s,Cut CutBack Stab,4,0,0,1,3,false,1,1,1,1,1,1
+VesnaCW,Vesna,cw,Cut Whirl,2.5,0,0,1,3,false,1,1,1,1,1,2
+VesnaC4,Vesna,c4,Cut CutBack CutAgain Stab,4,0,0,2,3,false,1,1,1,1,1,1
+VesnaC5,Vesna,c5,Cut CutBack CutAgain CutBack Whirl,4,0,0,3,3,false,1,1,1,1,1,1
+VesnaS,Vesna,st,Stab,0,4,0,1,3,false,1,1,1,1,1,1
+VesnaSW,Vesna,sw,Stab Whirl,0,3,0,2,3,false,1,1,1,1,1,1
+VesnaSS,Vesna,ss,Stab Stab Stab,0,3,0,3,3,false,1,1,1,1,1,1
+VesnaBait,Vesna,bait,,2.2,0,0,1,3,false,1,1,1,1,1,0
+VesnaHop,Vesna,hop,,1.5,0,0,1,3,false,1,1,1,1,1,1
+VesnaThrow,Vesna,throw,,0,2.5,0,1,3,false,1,1,1,1,1,1.6
+VesnaBlink,Vesna,blink,,3,3,0,2,3,false,1,1,1,1,1,1

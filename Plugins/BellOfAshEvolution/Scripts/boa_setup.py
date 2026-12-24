@@ -82,9 +82,10 @@ def defaults(path):
 
 def main():
     ash_material()
-    # Placeholders for your own looks. Set them as Hero Look and Boss Look in BP_BoaPawn when they are ready.
+    # Placeholders for your own looks. Set them as Hero Look, Boss Look and Boss Looks in BP_BoaPawn when they are ready.
     blueprint("BP_HeroLook", unreal.Actor)
     blueprint("BP_OssricLook", unreal.Actor)
+    blueprint("BP_VesnaLook", unreal.Actor)
     pawn = blueprint("BP_BoaPawn", unreal.BoaPawn)
     if pawn:
         unreal.EditorAssetLibrary.save_asset(pawn)

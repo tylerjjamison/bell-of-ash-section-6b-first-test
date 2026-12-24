@@ -142,7 +142,7 @@ Toll3D,2.4,
 CameraDistance,4.4,Metres
 CameraPadSpeed,3.2,
 StartX,1600,
-WakeX,1770,Ossric wakes when you pass here
+WakeX,1770,The boss wakes when you pass here
 CinderCost,40,Fire: Cinder Wake
 CinderCount,6,Burning patches in the trail
 CinderFirst,50,
@@ -216,3 +216,38 @@ RushSpeed,140,Closing faster than this counts as rushing him
 RushCut,0.45,A rush cuts a pause shorter than this
 RushEvery,3,Seconds
 HabitFade,9,Seconds until habits are mostly forgotten
+VesnaCircle,75,Speed while circling you
+VesnaClose,120,Closer than this and Vesna circles
+VesnaBaitTime,1.25,Seconds the raised guard is held. Hitting it is a mistake
+VesnaBaitBack,30,
+VesnaBaitRest,1.15,The opening for waiting it out
+VesnaBaitPush,90,
+VesnaBaitStop,0.06,
+VesnaHopSpeed,430,
+VesnaHopTime,0.26,
+VesnaThrowAt,0.48,
+VesnaThrowTime,0.85,
+VesnaBombTime,0.7,Seconds a thrown lamp is in the air
+VesnaBombStagger,0.12,
+VesnaBombSpread,100,Between the three lamps of phases 2 and 3
+VesnaBombLead,0.4,Seconds ahead of you that a lamp is aimed
+VesnaBombDamage,16,
+VesnaBombRadius,70,
+VesnaBombLife,4,
+VesnaFireDamage,7,For each burn from standing in fire
+VesnaFireEvery,0.5,Seconds between burns
+VesnaWhirlRadius,34,Fire left by a whirl from phase 2
+VesnaWhirlSpread,92,
+VesnaWhirlLife,1.8,
+VesnaFlareRadius,50,The ring of fire when a phase changes
+VesnaFlareSpread2,115,
+VesnaFlareSpread3,150,
+VesnaFlareLife,3.4,
+VesnaBlinkOut,0.3,
+VesnaBlinkIn,0.42,
+VesnaBlinkBehind,62,How far behind you Vesna steps out
+VesnaDarkAfter,3,Strings before the light goes out in phase 3
+VesnaRelightAfter,4,Strings in the dark before the lamp must be lit again
+VesnaRelightAt,1,
+VesnaRelightTime,2.1,
+VesnaGuardHabit,2.5,Seconds of recent guarding before a boss changes plans

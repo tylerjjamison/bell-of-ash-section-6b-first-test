@@ -6,7 +6,7 @@
 
 namespace Boa
 {
-	enum class ETouch { Light, Heavy, Roll, Guard, Magic, Magic2, Shoot, Flask, Lock, Switch, Rest, Class, Build, Evolve, Watch, Take, Vow, Forget, Close, Count };
+	enum class ETouch { Light, Heavy, Roll, Guard, Magic, Magic2, Shoot, Flask, Lock, Switch, Rest, Class, Build, Evolve, Watch, Take, Vow, Forget, Close, Boss, Count };
 	constexpr int Touches = static_cast<int>(ETouch::Count);
 	constexpr unsigned Bit(ETouch Which) { return 1u << static_cast<int>(Which); }
 	constexpr unsigned FightTouches = (1u << (static_cast<int>(ETouch::Lock) + 1)) - 1u - Bit(ETouch::Magic2);	// Light to Lock, without the second power
@@ -65,10 +65,11 @@ namespace Boa
 			case ETouch::Shoot: return { Right - 535, 620, 66 };
 			case ETouch::Switch: return { Right - 340, 350, 62 };
 			case ETouch::Watch: return { Right - 66, 90, 62 };
-			case ETouch::Rest: return { Middle - 255, 225, 74 };
-			case ETouch::Class: return { Middle - 85, 225, 74 };
-			case ETouch::Build: return { Middle + 85, 225, 74 };
-			case ETouch::Evolve: return { Middle + 255, 225, 74 };
+			case ETouch::Rest: return { Middle - 340, 225, 74 };
+			case ETouch::Class: return { Middle - 170, 225, 74 };
+			case ETouch::Build: return { Middle, 225, 74 };
+			case ETouch::Evolve: return { Middle + 170, 225, 74 };
+			case ETouch::Boss: return { Middle + 340, 225, 74 };
 			case ETouch::Take: return { Words + 60, 985, 70 };
 			case ETouch::Vow: return { Words + 215, 985, 70 };
 			case ETouch::Forget: return { Words + 370, 985, 70 };

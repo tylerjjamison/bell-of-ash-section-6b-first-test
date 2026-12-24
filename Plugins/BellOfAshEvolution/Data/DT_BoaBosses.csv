@@ -1,0 +1,3 @@
+---,Title,Line,Phase2,Phase3,Won,ColorHex,Gift,Tuning
+Ossric,"Ossric, the Bellwarden",Roll through the ringing,The bell cracks,The bell breaks loose,Bell silenced,FF6A62,Anger,
+Vesna,"Vesna, the Lamplighter",A raised guard is bait,Her lantern flares,She snuffs the light,Light reclaimed,FFB46A,Fire,BossHealth=560 BossRadius=17 BossSpeed=135 BossNear=130 BossTurnRate=6

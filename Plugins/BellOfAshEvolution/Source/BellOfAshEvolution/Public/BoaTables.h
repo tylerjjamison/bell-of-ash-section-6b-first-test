@@ -32,7 +32,7 @@ struct BELLOFASHEVOLUTION_API FBoaMovesRow : public FTableRowBase
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") float Thrust = 0.f;
 };
 
-// One of Ossric's blows. Table: DT_BoaStrikes
+// One of a boss's blows. Table: DT_BoaStrikes
 USTRUCT(BlueprintType)
 struct BELLOFASHEVOLUTION_API FBoaStrikesRow : public FTableRowBase
 {
@@ -58,6 +58,12 @@ struct BELLOFASHEVOLUTION_API FBoaStrikesRow : public FTableRowBase
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double TurnRate = 5.0;
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double AimLock = 0.0;
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") int32 BellPhase = 0;
+	/** How fast the boss closes in while raising it. 0 uses BossStep */
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double Chase = 0.0;
+	/** Leaves a ring of fire from this phase on. 0 is never */
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") int32 FirePhase = 0;
+	/** The boss vanishes again straight after it */
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") bool bBlinks = false;
 };
 
 // A chain of blows and how likely it is. Table: DT_BoaStrings
@@ -66,6 +72,9 @@ struct BELLOFASHEVOLUTION_API FBoaStringsRow : public FTableRowBase
 {
 	GENERATED_BODY()
 
+	/** Row of DT_BoaBosses */
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Boss;
+	/** The boss avoids choosing the same one twice. Without strikes this says what to do: toll, bait, hop, throw or blink */
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Memory;
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Strikes;
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double Near = 0.0;
@@ -74,16 +83,36 @@ struct BELLOFASHEVOLUTION_API FBoaStringsRow : public FTableRowBase
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") int32 MinPhase = 1;
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") int32 MaxPhase = 3;
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") bool bPunishHeal = false;
-	/** How much more he likes this against the habit. 1 is no change */
+	/** How much more the boss likes this against the habit. 1 is no change */
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash|Habits") double Rush = 1.0;
-	/** How much more he likes this against the habit. 1 is no change */
+	/** How much more the boss likes this against the habit. 1 is no change */
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash|Habits") double Drinks = 1.0;
-	/** How much more he likes this against the habit. 1 is no change */
+	/** How much more the boss likes this against the habit. 1 is no change */
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash|Habits") double Close = 1.0;
-	/** How much more he likes this against the habit. 1 is no change */
+	/** How much more the boss likes this against the habit. 1 is no change */
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash|Habits") double Mid = 1.0;
-	/** How much more he likes this against the habit. 1 is no change */
+	/** How much more the boss likes this against the habit. 1 is no change */
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash|Habits") double Distant = 1.0;
+	/** The same against someone who has been guarding a lot */
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash|Habits") double Blocks = 1.0;
+};
+
+// Table: DT_BoaBosses
+USTRUCT(BlueprintType)
+struct BELLOFASHEVOLUTION_API FBoaBossesRow : public FTableRowBase
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Title;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Line;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Phase2;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Phase3;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Won;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString ColorHex;
+	/** The power this boss held. It is easier to grasp after winning */
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Gift;
+	/** Numbers of DT_BoaTuning that differ for this boss, such as BossHealth=640 */
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Tuning;
 };
 
 // Table: DT_BoaDifficulty
@@ -226,7 +255,7 @@ class BELLOFASHEVOLUTION_API UBoaTables : public UEvoTables
 	GENERATED_BODY()
 
 public:
-	bool LoadFight(FName ClassRow, FName Difficulty, FName BuildRow = TEXT("Fresh"));
+	bool LoadFight(FName ClassRow, FName Difficulty, FName BuildRow = TEXT("Fresh"), FName InBossRow = TEXT("Ossric"));
 	FString Say(const TCHAR* TextRow) const;
 	TArray<FName> RowNames(const TCHAR* Table) const;
 	FBoaPowersRow Powers[Boa::Powers];
@@ -244,5 +273,8 @@ public:
 	FBoaWeaponsRow Weapon;
 	FBoaBuildsRow Build;
 	FName HeroRow;
+	FBoaBossesRow Boss;
+	FName BossRow;
+	FLinearColor BossColor = FLinearColor::White;
 	FBoaMovesRow Moves[4];	// three lights, then the heavy
 };

@@ -21,7 +21,7 @@ class UCameraComponent;
 class UPointLightComponent;
 
 /**
- * The 17.3 vertical slice: The Unbroken, the Zenks Pirate, the Religious Shrimp or the Curseborn against Ossric, the Bellwarden.
+ * The 17.3 vertical slice: The Unbroken, the Zenks Pirate, the Religious Shrimp or the Curseborn against Ossric, the Bellwarden, or Vesna, the Lamplighter.
  * The fight itself is BoaRules. This class reads the controls and shows the result.
  * To customize it, make a Blueprint from it and set the looks, or react to On Combat Moment.
  */
@@ -38,13 +38,16 @@ public:
 	/** Row of DT_BoaClasses: Unbroken, Zenks, Shrimp or Curseborn */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Bell of Ash")
 	FName StartingClass = TEXT("Unbroken");
+	/** Row of DT_BoaBosses: Ossric or Vesna. N changes it at the lantern. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Bell of Ash")
+	FName StartingBoss = TEXT("Ossric");
 	/** Row of DT_BoaDifficulty: Easy, Normal or Hard */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Bell of Ash")
 	FName Difficulty = TEXT("Normal");
 	/** Row of DT_BoaBuilds: Fresh, Blade, Mind or Both. V changes it at the lantern. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Bell of Ash")
 	FName Build = TEXT("Fresh");
-	/** Evolutions waiting at the lantern when a class starts, 0 to 3. The test gives all three. With 0 you earn them by beating Ossric, as in 17.3. */
+	/** Evolutions waiting at the lantern when a class starts, 0 to 3. The test gives all three. With 0 you earn them by beating bosses, as in 17.3. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Bell of Ash", meta = (ClampMin = "0", ClampMax = "3"))
 	int32 StartingEvolutions = 3;
 	/** Row of DT_BoaTesters. Set it to watch that playtester play instead of you. P changes it while playing. */
@@ -59,18 +62,21 @@ public:
 	/** Your own Blueprint for Ossric */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Bell of Ash|Looks")
 	TSubclassOf<AActor> BossLook;
+	/** The same for each boss by name, such as Vesna */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Bell of Ash|Looks")
+	TMap<FName, TSubclassOf<AActor>> BossLooks;
 	/** Turn off to use the level you built. The fight stays a circle 8.4 m in radius around the world origin. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Bell of Ash|Looks")
 	bool bBuildArena = true;
 
-	/** Hit, HeavyHit, Parry, Block, GuardBreak, Hurt, Roll, Drink, Breath, Gale, Cinder, Sunshot, RedToll, Tidewell, Rime, OneCut, Fused, Slip, Evolved, Shot, Slam, Toll, PostureBreak, Riposte, Phase, Wake, Died, Respawn, Won */
+	/** Hit, HeavyHit, Parry, Block, GuardBreak, Hurt, Roll, Drink, Breath, Gale, Cinder, Sunshot, RedToll, Tidewell, Rime, OneCut, Fused, Slip, Evolved, Shot, Slam, Toll, PostureBreak, Riposte, Phase, Wake, Died, Respawn, Won. Vesna adds Baited, Burned, Flare, Lob, Bomb, Vanish, Appear, Dark and Relit */
 	UFUNCTION(BlueprintImplementableEvent, Category = "Bell of Ash")
 	void OnCombatMoment(FName Moment, FVector Location);
 
 	/** For animation Blueprints: Idle, Block, Roll, Light, Heavy, Cast, Heal, Hurt, GuardBreak or Dead */
 	UFUNCTION(BlueprintPure, Category = "Bell of Ash")
 	FName GetHeroState() const;
-	/** Idle, Strike, Rest, Reel, Broken, Shift, Toll or Dead */
+	/** Idle, Strike, Rest, Reel, Broken, Shift, Toll, Dead, Bait, Hop, Throw, Blink or Relight */
 	UFUNCTION(BlueprintPure, Category = "Bell of Ash")
 	FName GetBossState() const;
 	/** The strike in progress, as named in DT_BoaStrikes */
@@ -113,6 +119,8 @@ private:
 	UPROPERTY()
 	TObjectPtr<UPointLightComponent> MagicLight;
 	UPROPERTY()
+	TObjectPtr<UPointLightComponent> LampLight;
+	UPROPERTY()
 	TObjectPtr<AEvoArena> Arena;
 	UPROPERTY()
 	TObjectPtr<AEvoModelActor> BellRoom;
@@ -121,11 +129,11 @@ private:
 	UPROPERTY()
 	TObjectPtr<AEvoFighterVisual> Hero;
 	UPROPERTY()
-	TObjectPtr<AEvoFighterVisual> Ossric;
+	TObjectPtr<AEvoFighterVisual> Foe;
 	UPROPERTY()
 	TObjectPtr<AActor> HeroCustom;
 	UPROPERTY()
-	TObjectPtr<AActor> OssricCustom;
+	TObjectPtr<AActor> FoeCustom;
 
 	TArray<FSpike> Spikes;
 	TArray<FCrack> Cracks;
@@ -136,7 +144,7 @@ private:
 	std::vector<EvoScene::FV3> Fires;
 	FVector HeroAt = FVector::ZeroVector, BossAt = FVector::ZeroVector, HeroWas = FVector::ZeroVector, BossWas = FVector::ZeroVector;
 	FVector CameraFocus = FVector::ZeroVector, CameraLook = FVector::ZeroVector;
-	float Accumulator = 0.f, Clock = 0.f, Shake = 0.f, Kick = 0.f, Zoom = 0.f, Flash = 0.f, Dread = 0.f, Calm = 0.f, FieldOfView = 55.f;
+	float Accumulator = 0.f, Clock = 0.f, Shake = 0.f, Kick = 0.f, Zoom = 0.f, Flash = 0.f, Dread = 0.f, Calm = 0.f, Gloom = 0.f, FieldOfView = 55.f;
 	float Yaw = 0.f, Pitch = 0.36f, CameraDistance = 4.4f, HeroFlash = 0.f, BossFlash = 0.f, BossYaw = 0.f, BossPitch = 0.f, BossLean = 0.f, BossReach = 120.f, HeroYaw = 51.f, HeroPitch = -31.f, HeroLean = 0.f, StillFor = 0.f, BossDeadFor = 0.f, Aspect = 1.7778f;
 	bool bBossFlashHeavy = false, bCameraPlaced = false, bAutoplay = false, bSwapped = false, bFingers = false, bFingerWasDown = false;
 	FLinearColor Magic = FLinearColor::White;
@@ -148,6 +156,8 @@ private:
 	void SpawnHero();
 	void SwapClass();
 	void SwapBuild();
+	void SwapBoss();
+	void SpawnBoss();
 	void OpenEvolution();
 	void EvolutionInput();
 	void TakeEvolution(bool bVow);
@@ -155,7 +165,7 @@ private:
 	void ClearEffects();
 	void ShedAsh(const FVector& At, const FVector& Way, int32 Count, float Speed);
 	void Pulse(const FVector& At, float Radius, const FLinearColor& Color, float Glow, float Life = 0.45f);
-	void Restart(FName ClassRow, FName BuildRow);
+	void Restart(FName ClassRow, FName BuildRow, FName BossRow);
 	void SetPlaytester(FName Row);
 	bool IsGale() const { return Sim.Casting(Boa::EPrinciple::Wind) && (Sim.P.T < Sim.C.T.GaleDash || Sim.Parts(Sim.P.Art).size() == 1); }
 	void HandleEvents();
@@ -163,6 +173,8 @@ private:
 	void ShowBoss(float DeltaSeconds);
 	void Crumble(AEvoFighterVisual& Who, const FVector& At, float Health, float Struck, float Wide, float Tall, float Dt);
 	void ShowTells();
+	void ShowLamp(float DeltaSeconds);
+	void ShowFire();
 	void ShowMagic(float DeltaSeconds);
 	void ShowGround(float DeltaSeconds);
 	void UpdateCamera(float DeltaSeconds);

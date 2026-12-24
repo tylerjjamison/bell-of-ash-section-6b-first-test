@@ -45,6 +45,27 @@ bool FBoaSliceTest::RunTest(const FString& Parameters)
 		for (const FString& Problem : Each->Problems) { AddError(Problem); }
 	}
 
+	// Vesna loads, wakes and can be fought to an end
+	UBoaTables* Lamp = NewObject<UBoaTables>();
+	const bool bVesna = Lamp->LoadFight(TEXT("Unbroken"), TEXT("Normal"), TEXT("Fresh"), TEXT("Vesna"));
+	for (const FString& Problem : Lamp->Problems) { AddError(Problem); }
+	if (!TestTrue(TEXT("Vesna loads"), bVesna)) { return false; }
+	TestTrue(TEXT("Vesna has her own numbers"), Lamp->Fight.Foe == Boa::EFoe::Vesna && Lamp->Fight.T.BossRadius == 17.0 && Lamp->Fight.Gift == Boa::EPrinciple::Fire);
+	TestTrue(TEXT("Every boss is a table row"), Lamp->RowNames(TEXT("BoaBosses")).Num() == 2);
+	Boa::FSim Dusk;
+	Dusk.C = Lamp->Fight;
+	Dusk.Reset(3);
+	Boa::FTester Second;
+	Second.Begin(Lamp->Persona(TEXT("Veteran")), 5);
+	bool bEnded = false;
+	for (int32 I = 0; I < 60 * 600 && !bEnded; ++I)
+	{
+		Second.Play(Dusk); Dusk.Tick(); Second.Watch(Dusk);
+		for (const Boa::FEvent& E : Dusk.Events) { bEnded |= E.Kind == Boa::EEvent::Won || E.Kind == Boa::EEvent::Died; }
+		Dusk.Events.clear();
+	}
+	TestTrue(TEXT("The Veteran finishes the fight with Vesna"), bEnded);
+
 	// The pirate: lighter, quicker, and his magic moves him
 	const bool bPirate = Tables->LoadFight(TEXT("Zenks"), TEXT("Normal"));
 	for (const FString& Problem : Tables->Problems) { AddError(Problem); }

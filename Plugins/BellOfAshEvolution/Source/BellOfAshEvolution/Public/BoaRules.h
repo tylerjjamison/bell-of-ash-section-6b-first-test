@@ -1,5 +1,5 @@
 #pragma once
-// Bell of Ash 17.3, ported from the browser build: The Unbroken or the Zenks Pirate against Ossric, the Bellwarden,
+// Bell of Ash 17.3, ported from the browser build: four fighters against Ossric, the Bellwarden, or Vesna, the Lamplighter,
 // with all eight powers and their evolutions. Dodging is kinder than in 17.3: see RingOnce to SlipFocus in DT_BoaTuning.
 // Plain C++ with no Unreal types, so Tests/boa_parity can run it beside the original JavaScript.
 // Units are the browser build's: pixels (1 is 2 cm), seconds and radians. Every number comes from a DT_Boa table.
@@ -37,7 +37,12 @@
 	X(FireBurn) X(FireBurnTime) X(HeatHarder) X(AngerHarder) X(WaterFlask) X(ColdPosture) X(EssenceFocus) X(PowerGap1) \
 	X(PowerGap2) X(PowerGap3) X(PowerGap4) X(PowerGift) X(PowerDeepen) X(FusedPower) X(PurePower) X(FusedCost) \
 	X(PureCost) X(FusedCostMost) X(RingOnce) X(SlipTime) X(SlipDamage) X(SlipPosture) X(SlipFocus) X(SlipStamina) \
-	X(Brain) X(Offbeat2) X(Offbeat3) X(OffbeatPerRoll) X(OffbeatMost) X(RushSpeed) X(RushCut) X(RushEvery) X(HabitFade)
+	X(Brain) X(Offbeat2) X(Offbeat3) X(OffbeatPerRoll) X(OffbeatMost) X(RushSpeed) X(RushCut) X(RushEvery) X(HabitFade) \
+	X(VesnaCircle) X(VesnaClose) X(VesnaBaitTime) X(VesnaBaitBack) X(VesnaBaitRest) X(VesnaBaitPush) X(VesnaBaitStop) X(VesnaHopSpeed) X(VesnaHopTime) \
+	X(VesnaThrowAt) X(VesnaThrowTime) X(VesnaBombTime) X(VesnaBombStagger) X(VesnaBombSpread) X(VesnaBombLead) X(VesnaBombDamage) \
+	X(VesnaBombRadius) X(VesnaBombLife) X(VesnaFireDamage) X(VesnaFireEvery) X(VesnaWhirlRadius) X(VesnaWhirlSpread) X(VesnaWhirlLife) \
+	X(VesnaFlareRadius) X(VesnaFlareSpread2) X(VesnaFlareSpread3) X(VesnaFlareLife) X(VesnaBlinkOut) X(VesnaBlinkIn) X(VesnaBlinkBehind) \
+	X(VesnaDarkAfter) X(VesnaRelightAfter) X(VesnaRelightAt) X(VesnaRelightTime) X(VesnaGuardHabit)
 
 namespace Boa
 {
@@ -59,6 +64,7 @@ namespace Boa
 	constexpr int Powers = 8;
 	const char* PowerName(EPrinciple Power);
 	bool FindPower(const std::string& Name, EPrinciple& Out);
+	bool SetAll(struct FTuning& T, const std::string& Pairs);	// one boss's own numbers, such as "BossHealth=640 BossRadius=17"
 	int RingGap(EPrinciple A, EPrinciple B);	// 0 to 4 steps
 	// One evolution. The first one picks a second power, the next two deepen one of the pair.
 	struct FEvolution { EPrinciple Power; bool bVow = false, bGift = false; };
@@ -72,9 +78,17 @@ namespace Boa
 		double Offset = 0, Radius = 0, Length = 0, Width = 0, TurnRate = 5, AimLock = 0;
 		int BellPhase = 0;	// rings the bell afterward from this phase on. 0 is never
 		bool bParryable = false;
+		double Chase = 0;	// how fast the boss closes in while raising it. 0 is BossStep
+		int FirePhase = 0;	// leaves a ring of fire behind from this phase on. 0 is never
+		bool bBlinks = false;	// vanishes again straight after
 	};
+	enum class EFoe { Ossric, Vesna };
+	enum class EBoss { Idle, String, Rest, Reel, Broken, Shift, Toll, Dead, Bait, Hop, Throw, Blink, Relight };
 	struct FCombo { std::string Memory; std::vector<int> Strikes; double Near = 0, Far = 0, Behind = 0; int MinPhase = 1, MaxPhase = 3; bool bPunishHeal = false;
-		double Rush = 1, Drinks = 1, Close = 1, MidRange = 1, Distant = 1; };	// how much more he likes it against each habit
+		double Rush = 1, Drinks = 1, Close = 1, MidRange = 1, Distant = 1, Blocks = 1;	// how much more the boss likes it against each habit
+		EBoss Does = EBoss::String; };	// anything else has no strikes, such as Toll
+	bool FindDeed(const std::string& Memory, EBoss& Out);	// what a row of DT_BoaStrings without strikes does
+	bool FindFoe(const std::string& Name, EFoe& Out);		// by its row in DT_BoaBosses
 	struct FDifficulty { double DamageTaken = 1, EnemyHealth = 1, ParryWindow = 0, BossRest = 1; int Flasks = 0; };
 	struct FConfig
 	{
@@ -87,14 +101,16 @@ namespace Boa
 		FDifficulty Level;
 		double Vigor = 10, Endurance = 10, Strength = 10, Intelligence = 10;
 		std::vector<FEvolution> Path;
+		EFoe Foe = EFoe::Ossric;
+		EPrinciple Gift = EPrinciple::Anger;	// the power this boss held
 		int FindStrike(const std::string& Name) const;
 	};
 
 	enum class EPlayer { Idle, Block, Roll, Light, Heavy, Cast, Heal, Hurt, GuardBreak, Dead };
-	enum class EBoss { Idle, String, Rest, Reel, Broken, Shift, Toll, Dead };
 	enum class EAct { None, Roll, Light, Heavy, Magic, Magic2, Shot, Flask };
 	enum class EEvent { Swing, Land, Hit, Parry, Block, GuardBreak, Hurt, Roll, Drink, Heal, Cast, Breath, Shot, ShotGone, BossSwing, Slam, Toll, PostureBreak, Riposte, Hush, Phase, Wake, Died, Respawn, Won, NoFocus, NoFlask, Gale, Backstab,
-		Cinder, Sun, Rage, Tide, Rime, Cut, Fused, NoLife, OneArt, Slip, Evolved };
+		Cinder, Sun, Rage, Tide, Rime, Cut, Fused, NoLife, OneArt, Slip, Evolved,
+		Baited, Burned, Flare, Lob, Bomb, Vanish, Appear, Dark, Relit };
 	struct FEvent { EEvent Kind; double X = 0, Y = 0, Angle = 0; bool bBig = false; };
 
 	struct FPlayer
@@ -115,14 +131,18 @@ namespace Boa
 		std::vector<int> String;
 		std::vector<std::string> Last;
 		bool bActive = false, bAlive = true, bHit = false, bSwung = false, bEnded = false, bPending = false, bSawHeal = false;
+		double Alpha = 1, Dark = 0, Dir = 1;	// Vesna: how solid, how dark the room is, and which way around you
+		int Used = 0, Blinks = 0;				// strings since the light last changed, and blinks still to come
 	};
 	struct FWave { double X, Y, R, Damage, Speed, Wait, Most; bool bHit; };
 	struct FShot { double X, Y, VX, VY, Life; bool bHit; bool bSun = false; double Damage = 0; };
 	struct FCinder { double X, Y, R, Life, T, Damage; };
 	struct FWell { double X, Y, R, Life, Heal; };
+	struct FBomb { double SX, SY, TX, TY, T, Time; };	// a lamp in the air
+	struct FFire { double X, Y, R, Life, Tick; };
 
-	// What Ossric has noticed about you, from v18
-	struct FHabits { double Rolls = 0, Drinks = 0, Rush = 0, LastDistance = -1; EPlayer Was = EPlayer::Idle; bool bClose = false, bMid = false, bFar = false; };
+	// What the boss has noticed about you, from v18
+	struct FHabits { double Rolls = 0, Drinks = 0, Rush = 0, Blocks = 0, LastDistance = -1; EPlayer Was = EPlayer::Idle; bool bClose = false, bMid = false, bFar = false; };
 
 	class FSim
 	{
@@ -134,6 +154,8 @@ namespace Boa
 		std::vector<FShot> Shots;
 		std::vector<FCinder> Cinders;
 		std::vector<FWell> Wells;
+		std::vector<FBomb> Bombs;
+		std::vector<FFire> Fires;
 		FHabits Habits;
 		std::vector<FEvent> Events;
 		double MoveX = 0, MoveY = 0;	// where the player pushes, already turned to the world
@@ -141,7 +163,8 @@ namespace Boa
 		bool bLock = false;
 		EArt Chosen = EArt::Own;		// what Magic casts. Magic2 casts the next one
 		int Points = 0;					// evolutions waiting at the lantern
-		bool bBossGift = false;			// Ossric fell, so Anger is easier to grasp
+		bool bBossGift = false;			// a boss fell, so the power they held is easier to grasp
+		EPrinciple GiftOf = EPrinciple::Anger;
 
 		void Reset(unsigned Seed);
 		void Press(EAct Act) { Want = Act; WantAt = Now; }
@@ -149,7 +172,7 @@ namespace Boa
 		void Dodge(bool bOn);		// tap to dodge, hold to sprint
 		void ToggleLock();
 		void ReleaseAll() { Guard(false); bDodge = bDodgeWait = bWinded = false; }
-		bool Rest();				// at the lantern. Also wakes Ossric again after a win
+		bool Rest();				// at the lantern. Also wakes the boss again after a win
 		bool NearLantern() const;
 		void Tick();				// one fixed step
 
@@ -209,6 +232,10 @@ namespace Boa
 		void HitBoss(double Damage, bool bHeavy, bool bArt, double Posture);
 		void HurtBoss(double Damage, double Posture);
 		void Interrupt(double Posture);
+		void Scald(double Damage);			// fire underfoot: no flinch, no guard
+		void UpdateVesna(double Dt, double D, double A);
+		void UpdateFire(double Dt);
+		void Choose(double D, double A);	// what the boss does next
 		void UpdatePlayer();
 		void UpdateCast();
 		void Release(EPrinciple Which, double Strength);	// what each power does when it goes off

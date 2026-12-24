@@ -42,6 +42,11 @@ ABoaPawn::ABoaPawn()
 	MagicLight->SetupAttachment(RootComponent);
 	MagicLight->IntensityUnits = ELightUnits::Candelas;
 	MagicLight->Intensity = 0.f; MagicLight->AttenuationRadius = 900.f; MagicLight->CastShadows = false;
+	LampLight = CreateDefaultSubobject<UPointLightComponent>(TEXT("LampLight"));
+	LampLight->SetupAttachment(RootComponent);
+	LampLight->IntensityUnits = ELightUnits::Candelas;
+	LampLight->Intensity = 0.f; LampLight->AttenuationRadius = 1100.f; LampLight->CastShadows = false;
+	Post.bOverride_ColorGain = true;
 	bUseControllerRotationYaw = false;
 }
 
@@ -49,7 +54,7 @@ void ABoaPawn::BeginPlay()
 {
 	Super::BeginPlay();
 	Tables = NewObject<UBoaTables>(this);
-	bReady = Tables->LoadFight(StartingClass, Difficulty, Build);
+	bReady = Tables->LoadFight(StartingClass, Difficulty, Build, StartingBoss);
 	for (const FString& Problem : Tables->Problems) { UE_LOG(LogTemp, Error, TEXT("Bell of Ash: %s"), *Problem); }
 	if (!bReady) { return; }
 	Sim.C = Tables->Fight;
@@ -73,11 +78,8 @@ void ABoaPawn::BeginPlay()
 		BellRoom = World->SpawnActor<AEvoModelActor>();
 		BellRoom->Show(EvoScene::BuildBellRoom(Radius, BoaLook::Scene(Lantern), Fires), *Tables, 30.f);
 	}
-	if (BossLook) { OssricCustom = World->SpawnActor<AActor>(BossLook); }
 	SpawnHero();
-	Ossric = World->SpawnActor<AEvoFighterVisual>();
-	Ossric->Show(EvoScene::BuildOssric(), *Tables, 9.f);
-	Ossric->SetActorHiddenInGame(OssricCustom != nullptr);
+	SpawnBoss();
 
 	HeroAt = HeroWas = BoaLook::At(Sim.P.X, Sim.P.Y);
 	BossAt = BossWas = BoaLook::At(Sim.B.X, Sim.B.Y);
@@ -109,45 +111,67 @@ void ABoaPawn::SpawnHero()
 	Hero->SetActorHiddenInGame(HeroCustom != nullptr);
 }
 
+void ABoaPawn::SpawnBoss()
+{
+	if (Foe) { Foe->Destroy(); }
+	if (FoeCustom) { FoeCustom->Destroy(); FoeCustom = nullptr; }
+	const TSubclassOf<AActor>* Own = BossLooks.Find(Tables->BossRow);
+	const bool bOssric = Tables->Fight.Foe == Boa::EFoe::Ossric;
+	const TSubclassOf<AActor> Look = Own ? *Own : bOssric ? BossLook : TSubclassOf<AActor>();
+	if (Look) { FoeCustom = GetWorld()->SpawnActor<AActor>(Look); }
+	Foe = GetWorld()->SpawnActor<AEvoFighterVisual>();
+	Foe->Show(EvoScene::BuildBoss(TCHAR_TO_UTF8(*Tables->BossRow.ToString())), *Tables, bOssric ? 9.f : 4.5f);
+	Foe->SetActorHiddenInGame(FoeCustom != nullptr);
+}
+
+void ABoaPawn::SwapBoss()
+{
+	const TArray<FName> Bosses = Tables->RowNames(TEXT("BoaBosses"));
+	if (Bosses.Num() < 2) { return; }
+	Restart(Tables->HeroRow, Build, Bosses[(Bosses.IndexOfByKey(Tables->BossRow) + 1) % Bosses.Num()]);
+	Banner(Tables->Boss.Title, Tables->Boss.Line, Tables->BossColor);
+}
 void ABoaPawn::SwapClass()
 {
 	const TArray<FName> Classes = Tables->RowNames(TEXT("BoaClasses"));
 	if (Classes.Num() < 2) { return; }
-	Restart(Classes[(Classes.IndexOfByKey(Tables->HeroRow) + 1) % Classes.Num()], Build);
+	Restart(Classes[(Classes.IndexOfByKey(Tables->HeroRow) + 1) % Classes.Num()], Build, Tables->BossRow);
 	Banner(Tables->Hero.Title, Tables->Hero.Line, Magic);
 }
 void ABoaPawn::SwapBuild()
 {
 	const TArray<FName> Builds = Tables->RowNames(TEXT("BoaBuilds"));
 	if (Builds.Num() < 2) { return; }
-	Restart(Tables->HeroRow, Builds[(Builds.IndexOfByKey(Build) + 1) % Builds.Num()]);
+	Restart(Tables->HeroRow, Builds[(Builds.IndexOfByKey(Build) + 1) % Builds.Num()], Tables->BossRow);
 	Banner(Tables->Build.Title, Tables->Build.Line, Magic);
 }
 // A fresh fight. If a table is broken, everything stays as it was.
-void ABoaPawn::Restart(FName ClassRow, FName BuildRow)
+void ABoaPawn::Restart(FName ClassRow, FName BuildRow, FName BossRow)
 {
-	const FName Was = Tables->HeroRow;
-	if (!Tables->LoadFight(ClassRow, Difficulty, BuildRow))
+	const FName Was = Tables->HeroRow, BossWasRow = Tables->BossRow;
+	if (!Tables->LoadFight(ClassRow, Difficulty, BuildRow, BossRow))
 	{
 		for (const FString& Problem : Tables->Problems) { UE_LOG(LogTemp, Error, TEXT("Bell of Ash: %s"), *Problem); }
-		bReady = Tables->LoadFight(Was, Difficulty, Build);
+		bReady = Tables->LoadFight(Was, Difficulty, Build, BossWasRow);
 		return;
 	}
-	// A new build keeps your evolutions. A new class starts its own path.
+	// A new build or boss keeps your evolutions. A new class starts its own path.
 	const bool bSame = ClassRow == Was;
 	const std::vector<Boa::FEvolution> Path = Sim.C.Path;
 	const Boa::EArt Chosen = Sim.Chosen;
 	const int32 Points = bSame ? Sim.Points : FMath::Clamp(StartingEvolutions, 0, 3);
 	const bool bGift = bSame && Sim.bBossGift;
+	const Boa::EPrinciple GiftOf = Sim.GiftOf;
 	Build = BuildRow;
 	Sim = Boa::FSim();
 	Sim.C = Tables->Fight;
 	if (bSame) { Sim.C.Path = Path; Sim.Chosen = Chosen; }
-	Sim.Points = Points; Sim.bBossGift = bGift;
+	Sim.Points = Points; Sim.bBossGift = bGift; Sim.GiftOf = GiftOf;
 	Sim.Reset(static_cast<unsigned>(FMath::Rand()) + 1u);
 	HeroAt = HeroWas = BoaLook::At(Sim.P.X, Sim.P.Y); BossAt = BossWas = BoaLook::At(Sim.B.X, Sim.B.Y);
 	Rises.Reset(); ClearEffects(); BossDeadFor = 0.f; Yaw = 0.f; bCameraPlaced = false;
 	if (!bSame) { SpawnHero(); }
+	if (BossRow != BossWasRow) { SpawnBoss(); }
 	RefreshMagic();
 }
 void ABoaPawn::ClearEffects() { Spikes.Reset(); Cracks.Reset(); Trail.Reset(); Pulses.Reset(); Slashes.Reset(); }
@@ -234,6 +258,7 @@ void ABoaPawn::Tick(float DeltaSeconds)
 	const float Moving = Sim.Stop > 0.0 ? 0.f : Dt;	// bodies freeze during a hit stop
 	ShowHero(Moving);
 	ShowBoss(Moving * (Sim.P.Breath > 0.0 ? static_cast<float>(Sim.C.T.BreathSlow) : 1.f));
+	ShowLamp(Dt);
 	ShowTells();
 	ShowMagic(Dt);
 	ShowGround(Dt);
@@ -260,7 +285,7 @@ unsigned ABoaPawn::TouchButtons() const
 	if (!TesterTitle.IsEmpty()) { return Bit(ETouch::Watch); }
 	unsigned Shown = Boa::FightTouches;
 	if (Sim.Stage() > 0) { Shown |= Bit(ETouch::Magic2) | Bit(ETouch::Switch); }
-	if (Sim.NearLantern()) { Shown |= Bit(ETouch::Rest) | Bit(ETouch::Class) | Bit(ETouch::Build) | Bit(ETouch::Evolve) | Bit(ETouch::Watch); }
+	if (Sim.NearLantern()) { Shown |= Bit(ETouch::Rest) | Bit(ETouch::Class) | Bit(ETouch::Build) | Bit(ETouch::Evolve) | Bit(ETouch::Boss) | Bit(ETouch::Watch); }
 	return Shown;
 }
 void ABoaPawn::ReadTouch(const APlayerController& PC)
@@ -342,6 +367,7 @@ void ABoaPawn::ReadInput(float DeltaSeconds)
 		if (Pressed(EKeys::C) || Pressed(EKeys::Gamepad_DPad_Up) || Touch.Pressed(Boa::ETouch::Class)) { SwapClass(); }
 		else if (Pressed(EKeys::V) || Pressed(EKeys::Gamepad_DPad_Down) || Touch.Pressed(Boa::ETouch::Build)) { SwapBuild(); }
 		else if (Pressed(EKeys::T) || Pressed(EKeys::Gamepad_DPad_Left) || Touch.Pressed(Boa::ETouch::Evolve)) { OpenEvolution(); }
+		else if (Pressed(EKeys::N) || Pressed(EKeys::Gamepad_DPad_Right) || Touch.Pressed(Boa::ETouch::Boss)) { SwapBoss(); }
 	}
 	// Anywhere else, as in 17.3: C or V casts your next power, T switches them
 	const bool bKeys = !bWasAtLantern;
@@ -353,18 +379,18 @@ void ABoaPawn::ReadInput(float DeltaSeconds)
 	}
 }
 
-// Checks a build: a playtester fights as the first class, then as the next. UnrealEditor <project> -game -BoaAutoplay
+// Checks a build: a playtester fights the first boss as the first class, then the next boss as the next class. UnrealEditor <project> -game -BoaAutoplay
 void ABoaPawn::Autoplay()
 {
 	APlayerController* PC = Cast<APlayerController>(GetController());
 	if (!PC) { return; }
 	if (Clock > 3.f + AutoShots * 5.f) { ++AutoShots; PC->ConsoleCommand(TEXT("Shot")); }
-	if (Clock > 35.f && !bSwapped) { bSwapped = true; SwapClass(); }
+	if (Clock > 35.f && !bSwapped) { bSwapped = true; SwapClass(); SwapBoss(); }
 	// Fire for the first class, Cold for the second, so the pictures show evolved magic
 	if (Sim.Points > 0 && Sim.NearLantern()) { EvoPick = static_cast<int32>(bSwapped ? Boa::EPrinciple::Cold : Boa::EPrinciple::Fire); TakeEvolution(false); }
 	if (Clock > 70.f)
 	{
-		UE_LOG(LogTemp, Display, TEXT("BELL OF ASH AUTOPLAY OK. %s as %s. Health %.0f, Ossric %.0f, phase %d"), *TesterTitle, *Tables->Hero.Title, Sim.P.HP, Sim.B.HP, Sim.B.Phase);
+		UE_LOG(LogTemp, Display, TEXT("BELL OF ASH AUTOPLAY OK. %s as %s. Health %.0f, %s %.0f, phase %d"), *TesterTitle, *Tables->Hero.Title, Sim.P.HP, *Tables->Boss.Title, Sim.B.HP, Sim.B.Phase);
 		PC->ConsoleCommand(TEXT("quit"));
 		bAutoplay = false;
 	}
@@ -512,8 +538,8 @@ void ABoaPawn::HandleEvents()
 		case EEvent::PostureBreak: Moment = TEXT("PostureBreak"); Say(TEXT("PostureBroken")); Sound(EEvoSound::Clang, 1.f, 0.45f); Flash = 0.4f; Shake = FMath::Max(Shake, 12.f); Fx->Burst(Where + FVector(0, 0, 190), FVector::ZeroVector, 26, 600.f, 1.f, 8.f, 0.9f, BoaLook::Gold, 7.f); break;
 		case EEvent::Riposte: Moment = TEXT("Riposte"); Say(TEXT("Riposte")); Fx->Burst(Where + FVector(0, 0, 140), Way, 26, 800.f, 0.8f, 6.f, 0.6f, BoaLook::Gold, 10.f); break;
 		case EEvent::Hush: Say(TEXT("Hushed")); break;
-		case EEvent::Phase: Moment = TEXT("Phase"); Banner(Tables->Say(Sim.B.Phase == 2 ? TEXT("Phase2") : TEXT("Phase3")), FString(), FLinearColor(1.f, 0.144f, 0.122f)); Sound(EEvoSound::Bell, 1.f, 0.6f); Shake = 10.f; break;
-		case EEvent::Wake: Moment = TEXT("Wake"); Banner(Tables->Say(TEXT("Boss")), FString(), BoaLook::Ink); Sound(EEvoSound::Bell, 1.f, 0.7f); break;
+		case EEvent::Phase: Moment = TEXT("Phase"); Banner(Sim.B.Phase == 2 ? Tables->Boss.Phase2 : Tables->Boss.Phase3, FString(), Tables->BossColor); Sound(EEvoSound::Bell, 1.f, 0.6f); Shake = 10.f; break;
+		case EEvent::Wake: Moment = TEXT("Wake"); Banner(Tables->Boss.Title, FString(), BoaLook::Ink); Sound(EEvoSound::Bell, 1.f, 0.7f); break;
 		case EEvent::Died: Moment = TEXT("Died"); Banner(Tables->Say(TEXT("Dead")), FString(), FLinearColor(0.6f, 0.03f, 0.03f)); Sound(EEvoSound::Bell, 0.8f, 0.5f); break;
 		case EEvent::Respawn: Moment = TEXT("Respawn"); ClearEffects(); BossDeadFor = 0.f; bCameraPlaced = false; Yaw = 0.f; HeroWas = BoaLook::At(Sim.P.X, Sim.P.Y); BossWas = BoaLook::At(Sim.B.X, Sim.B.Y); break;
 		case EEvent::Won:
@@ -521,13 +547,35 @@ void ABoaPawn::HandleEvents()
 			Moment = TEXT("Won");
 			if (Sim.Points > 0) { Say(bTouch ? TEXT("StirsTouch") : TEXT("Stirs")); MessageAge = -4.f; }
 			const int32 Seconds = FMath::FloorToInt32(static_cast<float>(Sim.B.FightTime));
-			Banner(Tables->Say(TEXT("Won")), FString::Printf(TEXT("%d:%02d     Hits taken %d     Parries %d     Flasks %d"), Seconds / 60, Seconds % 60, Sim.B.HitsTaken, Sim.B.Parries, Sim.B.FlasksUsed), BoaLook::Gold);
+			Banner(Tables->Boss.Won, FString::Printf(TEXT("%d:%02d     Hits taken %d     Parries %d     Flasks %d"), Seconds / 60, Seconds % 60, Sim.B.HitsTaken, Sim.B.Parries, Sim.B.FlasksUsed), BoaLook::Gold);
 			Sound(EEvoSound::Bell, 1.f, 1.f); Sound(EEvoSound::Whack, 1.f, 0.5f); Flash = 0.8f; Shake = 16.f; Kick = 30.f;
 			Fx->Burst(Where + FVector(0, 0, 170), FVector(0, 0, 0.3), 46, 760.f, 1.1f, 17.f, 1.9f, Tables->Palette.Colors[EvoScene::S_Ash], 0.f);
 			Fx->Burst(Where + FVector(0, 0, 170), FVector(0, 0, 0.3), 60, 900.f, 1.2f, 7.f, 1.3f, BoaLook::Gold, 9.f);
 			Linger(Where + FVector(0, 0, 90), 190.f, 70, BoaLook::Ember, 7.f);
 			break;
 		}
+		// Vesna
+		case EEvent::Baited:
+			Moment = TEXT("Baited"); Say(TEXT("Baited")); Sound(EEvoSound::Clang, 1.f, 1.3f); HeroFlash = 0.1f; Shake = FMath::Max(Shake, 8.f); Kick = -14.f;
+			Fx->Burst(Where + FVector(0, 0, 125), Way * -1.0, 24, 620.f, 0.9f, 5.f, 0.45f, BoaLook::Ink, 10.f);
+			break;
+		case EEvent::Burned:
+			Moment = TEXT("Burned"); Sound(EEvoSound::Whack, 0.45f, 1.7f); HeroFlash = 0.08f; Shake = FMath::Max(Shake, 3.f);
+			Fx->Burst(Where + FVector(0, 0, 30), FVector(0, 0, 1), 12, 300.f, 0.8f, 5.f, 0.6f, BoaLook::Ember, 9.f);
+			break;
+		case EEvent::Flare:
+			Moment = TEXT("Flare"); Sound(EEvoSound::Whack, 1.f, 0.45f); Flash = 0.35f; Shake = FMath::Max(Shake, 11.f);
+			Pulse(Where, 420.f, Tables->BossColor, 6.f, 0.6f); Linger(Where + FVector(0, 0, 90), 260.f, 50, BoaLook::Ember, 8.f);
+			break;
+		case EEvent::Lob: Moment = TEXT("Lob"); Sound(EEvoSound::Whack, 0.4f, 1.6f); break;
+		case EEvent::Bomb:
+			Moment = TEXT("Bomb"); Sound(EEvoSound::Whack, 0.9f, 0.6f); Sound(EEvoSound::Clang, 0.35f, 2.2f); Shake = FMath::Max(Shake, 7.f);
+			Fx->Burst(Where + FVector(0, 0, 14), FVector(0, 0, 1), 26, 560.f, 1.f, 7.f, 0.7f, BoaLook::Ember, 9.f); Pulse(Where, static_cast<float>(Sim.C.T.VesnaBombRadius * BoaLook::Scale), BoaLook::Ember, 6.f, 0.35f);
+			break;
+		case EEvent::Vanish: Moment = TEXT("Vanish"); Sound(EEvoSound::Whack, 0.35f, 2.2f); Linger(Where + FVector(0, 0, 95), 80.f, 44, Tables->BossColor, 7.f); break;
+		case EEvent::Appear: Moment = TEXT("Appear"); Sound(EEvoSound::Whack, 0.55f, 1.8f); Fx->Burst(Where + FVector(0, 0, 95), FVector::ZeroVector, 26, 380.f, 1.f, 5.f, 0.45f, Tables->BossColor, 8.f); break;
+		case EEvent::Dark: Moment = TEXT("Dark"); Say(TEXT("Dark")); Sound(EEvoSound::Bell, 0.6f, 0.4f); Linger(Where + FVector(0, 0, 190), 40.f, 20, Tables->Palette.Colors[EvoScene::S_Ash], 0.f); break;
+		case EEvent::Relit: Moment = TEXT("Relit"); Say(TEXT("Relit")); Sound(EEvoSound::Bell, 0.5f, 1.9f); Flash = 0.4f; Pulse(Where, 300.f, Tables->BossColor, 6.f, 0.5f); break;
 		case EEvent::NoFocus: Say(TEXT("NoFocus")); break;
 		case EEvent::NoFlask: Say(TEXT("NoFlask")); break;
 		default: break;
@@ -639,6 +687,8 @@ void ABoaPawn::ShowBoss(float Dt)
 	const Boa::FBoss& B = Sim.B;
 	const float T = static_cast<float>(B.T);
 	float Swing = 69.f + 6.f * FMath::Sin(Clock * 2.f), Lift = -9.f, Reach = 190.f, Lean = 0.f, Twist = 0.f, Air = 0.f;
+	const bool bVesna = Sim.C.Foe == Boa::EFoe::Vesna;
+	if (bVesna) { Swing = 40.f + 4.f * FMath::Sin(Clock * 2.f); Lift = -28.f; Reach = -24.f; }	// Reach is how high the lamp is raised
 	bool bWarn = false;
 	if (const Boa::FStrike* S = Sim.Strike())
 	{
@@ -649,13 +699,27 @@ void ABoaPawn::ShowBoss(float Dt)
 		else if (S->Pose == "Fall") { Swing = 9.f; Lift = bOn ? FMath::Lerp(86.f, -43.f, BoaLook::Out(A)) : FMath::Lerp(-9.f, 86.f, BoaLook::InOut(W * 1.4f)); Reach = bOn ? 170.f : 120.f; Lean = bOn ? -24.f : 11.f * W; }
 		else if (S->Pose == "Leap") { if (Left < 0.45f && !bOn) { Air = FMath::Sin((0.45f - Left) / 0.45f * UE_PI); } Swing = 17.f; Lift = bOn ? -29.f : 72.f; Reach = 100.f; Lean = bOn ? -17.f : -11.f * Air; }
 		else if (S->Pose == "Charge") { Swing = 143.f; Lean = bOn ? -24.f : 9.f * W; }
+		else if (S->Pose == "Cut")
+		{
+			// A quick flat cut from one hip to the other. The body follows the hand.
+			Swing = bOn ? FMath::Lerp(98.f, -80.f, BoaLook::Out(A)) * Side : FMath::Lerp(40.f, 98.f * Side, BoaLook::InOut(W * 1.3f));
+			Lift = bOn ? 3.f : 17.f; Twist = (bOn ? FMath::Lerp(26.f, -29.f, A) : 26.f * W) * Side; Lean = bOn ? -13.f : 3.f; Reach = bOn ? -46.f : -8.f;
+		}
+		else if (S->Pose == "Stab") { Swing = bOn ? 2.f : 43.f; Lift = bOn ? 0.f : 7.f; Twist = bOn ? -20.f : 28.f * W; Lean = bOn ? -25.f : 8.f * W; Reach = bOn ? -60.f : 6.f; }
+		else if (S->Pose == "Whirl") { Twist = bOn ? A * 360.f : -52.f * W; Swing = 86.f; Lift = 0.f; Reach = 62.f; }
 		else { Twist = bOn ? A * 360.f : -29.f * W; Swing = 86.f; Reach = 110.f; }
 	}
+	else if (B.State == Boa::EBoss::Bait) { Swing = -8.f; Lift = 62.f; Reach = -30.f; Lean = 3.f; Twist = 14.f; }
+	else if (B.State == Boa::EBoss::Hop) { Swing = 58.f; Lift = -12.f; Reach = 20.f; Lean = 17.f; }
+	else if (B.State == Boa::EBoss::Throw) { const bool bDone = T > static_cast<float>(Sim.C.T.VesnaThrowAt); Swing = 66.f; Lift = -20.f; Reach = bDone ? -20.f : 72.f; Lean = bDone ? -16.f : 9.f; }
+	else if (B.State == Boa::EBoss::Relight) { const bool bDone = T > static_cast<float>(Sim.C.T.VesnaRelightAt); Swing = 74.f; Lift = -46.f; Reach = bDone ? 48.f : -4.f; Lean = bDone ? 4.f : -17.f; }
+	else if (bVesna && B.State == Boa::EBoss::Shift) { Swing = 74.f; Lift = 14.f; Reach = 68.f; Lean = 7.f; }
+	else if (bVesna && B.State == Boa::EBoss::Rest) { const float K = FMath::Sin(FMath::Min(1.f, T / FMath::Max(0.01f, static_cast<float>(B.Rest))) * UE_PI); Lean = -12.f * K; Lift = -28.f - 24.f * K; Reach = -24.f - 18.f * K; }
 	else if (B.State == Boa::EBoss::Toll || B.State == Boa::EBoss::Shift) { Lift = 69.f + 10.f * FMath::Sin(T * 9.f); Reach = 60.f; Swing = 34.f; Lean = 5.f; }
 	else if (B.State == Boa::EBoss::Rest) { const float K = FMath::Sin(FMath::Min(1.f, T / FMath::Max(0.01f, static_cast<float>(B.Rest))) * UE_PI); Lean = -11.f * K; Lift = -9.f - 20.f * K; }
 	else if (B.State == Boa::EBoss::Broken) { Lean = -23.f + FMath::Sin(Clock * 20.f); Lift = -50.f; }
 	else if (B.State == Boa::EBoss::Reel) { Lean = 13.f + 2.f * FMath::Sin(Clock * 20.f); }
-	if (B.Phase == 3) { Reach *= 0.82f; }
+	if (B.Phase == 3 && !bVesna) { Reach *= 0.82f; }
 
 	BossYaw = FMath::Lerp(BossYaw, Swing, Sim.Strike() ? BoaLook::Near(60.f, Dt) : BoaLook::Near(6.f, Dt));
 	BossPitch = FMath::Lerp(BossPitch, Lift, BoaLook::Near(26.f, Dt)); BossReach = FMath::Lerp(BossReach, Reach, BoaLook::Near(20.f, Dt)); BossLean = FMath::Lerp(BossLean, Lean, BoaLook::Near(18.f, Dt));
@@ -669,22 +733,45 @@ void ABoaPawn::ShowBoss(float Dt)
 		At.Z = -FMath::Max(0.f, BossDeadFor - 1.8f) * 240.f;
 	}
 	const float Face = BoaLook::Deg(B.Face) + Twist;
-	const bool bShown = B.bAlive || BossDeadFor < 3.2f;
-	Ossric->SetActorHiddenInGame(!bShown || OssricCustom != nullptr);
-	Ossric->Animate(At, Face, BossYaw, BossPitch, ShownLean, 0.f, 26.f, Dt, BossReach);
-	if (OssricCustom) { OssricCustom->SetActorLocationAndRotation(At, FRotator(0, Face, 0)); OssricCustom->SetActorHiddenInGame(!bShown); }
+	const bool bShown = B.bAlive ? B.Alpha > 0.15 : BossDeadFor < 3.2f;
+	Foe->SetActorHiddenInGame(!bShown || FoeCustom != nullptr);
+	Foe->Animate(At, Face, BossYaw, BossPitch, ShownLean, 0.f, bVesna ? 60.f : 26.f, Dt, BossReach);
+	if (FoeCustom) { FoeCustom->SetActorLocationAndRotation(At, FRotator(0, Face, 0)); FoeCustom->SetActorHiddenInGame(!bShown); }
 	BossFlash = FMath::Max(0.f, BossFlash - (Dt > 0.f ? Dt : 0.008f));
-	if (BossFlash > 0.f) { Ossric->SetTint(bBossFlashHeavy ? BoaLook::Red : FLinearColor::White, 0.8f); }
-	Crumble(*Ossric, At, B.bAlive ? static_cast<float>(B.HP / FMath::Max(1.0, B.MaxHP)) : 0.f, BossFlash, 90.f, 260.f, Dt);
+	if (BossFlash > 0.f) { Foe->SetTint(bBossFlashHeavy ? BoaLook::Red : FLinearColor::White, 0.8f); }
+	Crumble(*Foe, At, B.bAlive ? static_cast<float>(B.HP / FMath::Max(1.0, B.MaxHP)) : 0.f, BossFlash, bVesna ? 32.f : 90.f, bVesna ? 180.f : 260.f, Dt);
 	if (BossFlash <= 0.f)
 	{
 		const bool bCold = B.bAlive && B.Chill > 0.0 && !bWarn;
-		Ossric->SetTint(bCold ? Tables->PowerColor(Boa::EPrinciple::Cold) : BoaLook::Ember, bWarn ? 0.3f : bCold ? 0.35f : B.bAlive && B.Phase == 3 ? 0.08f : 0.f);
+		if (B.Alpha < 1.0) { Foe->SetTint(Tables->BossColor, 1.f - static_cast<float>(B.Alpha) * 0.6f); }
+		else Foe->SetTint(bCold ? Tables->PowerColor(Boa::EPrinciple::Cold) : BoaLook::Ember, bWarn ? 0.3f : bCold ? 0.35f : B.bAlive && B.Phase == 3 ? 0.08f : 0.f);
 	}
 	if (B.bAlive && Dt > 0.f)
 	{
-		if (B.Burn > 0.0 && FMath::FRandRange(0.f, 1.f) < Dt * 22.f) { Linger(At + FVector(0, 0, 140), 90.f, 1, BoaLook::Ember, 8.f); }
-		if (B.Chill > 0.0 && FMath::FRandRange(0.f, 1.f) < Dt * 14.f) { Linger(At + FVector(0, 0, 120), 100.f, 1, Tables->PowerColor(Boa::EPrinciple::Cold), 5.f); }
+		if (B.Burn > 0.0 && FMath::FRandRange(0.f, 1.f) < Dt * 22.f) { Linger(At + FVector(0, 0, bVesna ? 95 : 140), bVesna ? 50.f : 90.f, 1, BoaLook::Ember, 8.f); }
+		if (B.Chill > 0.0 && FMath::FRandRange(0.f, 1.f) < Dt * 14.f) { Linger(At + FVector(0, 0, bVesna ? 90 : 120), bVesna ? 55.f : 100.f, 1, Tables->PowerColor(Boa::EPrinciple::Cold), 5.f); }
+	}
+}
+
+// Vesna's lamp lights the room around her, and the room darkens when she puts it out
+void ABoaPawn::ShowLamp(float Dt)
+{
+	const Boa::FBoss& B = Sim.B;
+	EvoScene::FV3 Lamp;
+	const bool bLamp = Foe->GetLamp(Lamp);
+	Gloom = FMath::Lerp(Gloom, bLamp && B.bAlive ? static_cast<float>(B.Dark) : 0.f, BoaLook::Near(5.f, Dt));
+	const bool bHeld = bLamp && !(B.State == Boa::EBoss::Throw && B.Did), bShown = B.bAlive && B.Alpha > 0.5;
+	const float Lit = bHeld && bShown ? (1.f - Gloom) * (0.92f + 0.08f * FMath::Sin(Clock * 11.f)) : 0.f;
+	LampLight->SetIntensity(Lit * (B.State == Boa::EBoss::Shift || B.State == Boa::EBoss::Relight ? 9.f : 4.f));
+	if (!bLamp) { return; }
+	LampLight->SetLightColor(Tables->BossColor);
+	// The light sits a little outside the glass, or it would burn out her own face
+	LampLight->SetWorldLocation(FVector(Lamp.X, Lamp.Y, Lamp.Z + 25.f) + (FVector(Lamp.X, Lamp.Y, 0) - FVector(BossAt.X, BossAt.Y, 0)) * 0.9);
+	Foe->SetBlade(Tables->BossColor, 0.05f + 3.2f * Lit);
+	if (Lit > 0.1f)
+	{
+		EvoScene::FV3 Size; Size.X = Size.Y = 3.4f + Lit; Size.Z = 6.f + Lit;
+		Fx->Batch(BoaLook::Bright, 5.f).Gem(Lamp, Size, EvoScene::FTurn());
 	}
 }
 
@@ -723,7 +810,8 @@ void ABoaPawn::ShowTells()
 		Ring(At, R + 18.f, 36.f, BoaLook::Wave, 1.4f); Ring(At + FVector(0, 0, 1), R + 4.f, 8.f, BoaLook::Bright, 5.f);
 	}
 	if (Sim.P.Riposte > 0.0 && B.bAlive) { Ring(BossAt, 116.f + 8.f * FMath::Sin(Clock * 14.f), 12.f, BoaLook::Gold, 4.f); }
-	if (B.State == Boa::EBoss::Toll || B.State == Boa::EBoss::Shift) { Ring(BossAt, (54.f + FMath::Fmod(static_cast<float>(B.T), 0.9f) * 26.f) * Scale, 12.f, BoaLook::Red, 3.f); }
+	if (Sim.C.Foe == Boa::EFoe::Ossric && (B.State == Boa::EBoss::Toll || B.State == Boa::EBoss::Shift)) { Ring(BossAt, (54.f + FMath::Fmod(static_cast<float>(B.T), 0.9f) * 26.f) * Scale, 12.f, BoaLook::Red, 3.f); }
+	ShowFire();
 	const Boa::FStrike* S = Sim.Strike();
 	if (!S || B.T >= Sim.StrikeWindUp()) { return; }
 	const float K = FMath::Clamp(static_cast<float>(B.T / Sim.StrikeWindUp()), 0.f, 1.f), Face = static_cast<float>(B.Face);
@@ -753,6 +841,62 @@ void ABoaPawn::ShowTells()
 		EvoScene::FV3 Target = BoaLook::Scene(BoaLook::At(B.TX, B.TY)); Target.Z = 3.f;
 		const float R = static_cast<float>(S->Radius) * Scale;
 		Edge.Ring(Target, R - 12.f, R, 0.f, UE_TWO_PI, 40); Edge.Ring(Target, FMath::Max(0.f, R * K - 7.f), R * K, 0.f, UE_TWO_PI, 40);
+	}
+}
+
+// Vesna's fire: patches on the floor, lamps in the air and where they will land, and the white ring of her bait
+void ABoaPawn::ShowFire()
+{
+	const Boa::FBoss& B = Sim.B;
+	const Boa::FTuning& N = Sim.C.T;
+	const float Scale = static_cast<float>(BoaLook::Scale);
+	if (B.State == Boa::EBoss::Bait)
+	{
+		const float Left = 1.f - FMath::Clamp(static_cast<float>(B.T / N.VesnaBaitTime), 0.f, 1.f);
+		Ring(BossAt, 88.f + 5.f * FMath::Sin(Clock * 12.f), 12.f, BoaLook::Ink, 4.f);
+		Ring(BossAt, 40.f + 44.f * Left, 5.f, BoaLook::Ink, 2.5f);
+	}
+	if (Sim.C.Foe == Boa::EFoe::Vesna && B.State == Boa::EBoss::Shift && !B.Did)
+	{
+		const int32 Count = B.Phase == 2 ? 6 : 8;
+		const double Far = B.Phase == 2 ? N.VesnaFlareSpread2 : N.VesnaFlareSpread3;
+		for (int32 I = 0; I < Count; ++I)
+		{
+			const double Q = static_cast<double>(I) / Count * 6.283;
+			Ring(BoaLook::At(B.X + FMath::Cos(Q) * Far, B.Y + FMath::Sin(Q) * Far), static_cast<float>(N.VesnaFlareRadius) * Scale * FMath::Min(1.f, static_cast<float>(B.T) / 0.7f), 8.f, BoaLook::Red, 1.3f);
+		}
+	}
+	EvoScene::FPart Outer, Core;
+	for (const Boa::FFire& F : Sim.Fires)
+	{
+		// It burns down over its last half second
+		const float Grown = FMath::Clamp(static_cast<float>(F.Life) * 2.f, 0.f, 1.f), R = static_cast<float>(F.R) * Scale, Seed = static_cast<float>(F.X + F.Y);
+		const FVector At = BoaLook::At(F.X, F.Y);
+		Ring(At, R, 8.f, BoaLook::Red, 0.3f + 0.8f * Grown);
+		const int32 Flames = FMath::Clamp(static_cast<int32>(R / 13.f), 4, 11);
+		for (int32 I = 0; I < Flames; ++I)
+		{
+			const float A = I * 2.39996f + Seed, D = R * 0.86f * FMath::Sqrt((I + 0.4f) / Flames);
+			EvoScene::FV3 Foot = BoaLook::Scene(At + FVector(FMath::Cos(A) * D, FMath::Sin(A) * D, 1.0));
+			EvoScene::AddFlame(Outer, Core, Foot, (24.f + 9.f * FMath::Sin(A * 3.f)) * Grown, Clock, Seed + I);
+		}
+	}
+	if (!Outer.Tris.empty()) { Fx->Batch(BoaLook::Ember, 7.6f) = Outer; Fx->Batch(BoaLook::Bright, 9.5f) = Core; }
+	for (const Boa::FBomb& M : Sim.Bombs)
+	{
+		const float K = FMath::Clamp(static_cast<float>(M.T / M.Time), 0.f, 1.f), R = static_cast<float>(N.VesnaBombRadius) * Scale;
+		const FVector Target = BoaLook::At(M.TX, M.TY);
+		Ring(Target, R, 10.f, BoaLook::Red, 0.7f + 0.9f * K); Ring(Target, R * K, 6.f, BoaLook::Red, 1.2f);
+		EvoScene::FV3 Size; Size.X = Size.Y = 8.f; Size.Z = 11.f;
+		EvoScene::FTurn Turn; Turn.Pitch = Clock * 420.f; Turn.Yaw = Clock * 90.f;
+		for (int32 I = 0; I < 5; ++I)
+		{
+			// The lamp, and the light it drags behind it
+			const float Q = FMath::Max(0.f, K - I * 0.035f), Slim = 1.f - I * 0.19f;
+			FVector At = FMath::Lerp(BoaLook::At(M.SX, M.SY), Target, Q); At.Z = 170.f * (1.f - Q) + 4.f * 165.f * Q * (1.f - Q) + 10.f;
+			EvoScene::FV3 Half; Half.X = Size.X * Slim; Half.Y = Size.Y * Slim; Half.Z = Size.Z * Slim;
+			Fx->Batch(I ? BoaLook::Ember : BoaLook::Bright, I ? 6.4f : 11.f).Gem(BoaLook::Scene(At), Half, Turn);
+		}
 	}
 }
 
@@ -973,7 +1117,7 @@ void ABoaPawn::UpdateCamera(float Dt)
 	}
 	CameraDistance = FMath::Lerp(CameraDistance, Room, BoaLook::Near(Room < CameraDistance ? 40.f : 3.7f, Dt));
 	FVector WantLook = HeroAt + FVector(0, 0, 140);
-	if (Sim.bLock) { WantLook = FMath::Lerp(WantLook, BossAt + FVector(0, 0, 230), 0.35); }
+	if (Sim.bLock) { WantLook = FMath::Lerp(WantLook, BossAt + FVector(0, 0, Sim.C.Foe == Boa::EFoe::Vesna ? 140 : 230), 0.35); }
 	if (!bCameraPlaced) { bCameraPlaced = true; CameraFocus = HeroAt; CameraLook = WantLook; }
 	CameraFocus = FMath::Lerp(CameraFocus, HeroAt, BoaLook::Near(11.f, Dt));
 	CameraLook = FMath::Lerp(CameraLook, WantLook, BoaLook::Near(9.f, Dt));
@@ -998,11 +1142,13 @@ void ABoaPawn::UpdateCamera(float Dt)
 	Flash = FMath::Max(0.f, Flash - Dt * 3.5f);
 	FPostProcessSettings& Post = Camera->PostProcessSettings;
 	Post.BloomIntensity = L.Bloom + Flash * 2.5f;
-	Post.VignetteIntensity = L.Vignette + Dread * 0.6f + Calm * 0.35f;
+	Post.VignetteIntensity = L.Vignette + Dread * 0.6f + Calm * 0.35f + Gloom * 0.55f;
 	Post.FilmGrainIntensity = L.Grain + Dread * 0.2f;
 	Post.SceneFringeIntensity = L.Fringe + Dread * 1.5f + Flash * 3.f;
 	const float Color = L.Saturation * (1.f - 0.75f * Dread) * (1.f - 0.5f * Calm);
 	Post.ColorSaturation = FVector4(Color, Color, Color, 1.0);
+	const float Gain = 1.f - 0.5f * Gloom;
+	Post.ColorGain = FVector4(Gain, Gain, 1.f - 0.42f * Gloom, 1.0);
 	Post.ColorContrast = FVector4(L.Contrast, L.Contrast, L.Contrast, 1.0);
 }
 
@@ -1014,7 +1160,7 @@ FName ABoaPawn::GetHeroState() const
 }
 FName ABoaPawn::GetBossState() const
 {
-	const TCHAR* Names[] = { TEXT("Idle"), TEXT("Strike"), TEXT("Rest"), TEXT("Reel"), TEXT("Broken"), TEXT("Shift"), TEXT("Toll"), TEXT("Dead") };
+	const TCHAR* Names[] = { TEXT("Idle"), TEXT("Strike"), TEXT("Rest"), TEXT("Reel"), TEXT("Broken"), TEXT("Shift"), TEXT("Toll"), TEXT("Dead"), TEXT("Bait"), TEXT("Hop"), TEXT("Throw"), TEXT("Blink"), TEXT("Relight") };
 	return FName(Names[static_cast<int32>(Sim.B.State)]);
 }
 FName ABoaPawn::GetBossStrike() const { const Boa::FStrike* S = Sim.Strike(); return S ? FName(UTF8_TO_TCHAR(S->Name.c_str())) : FName(); }
@@ -1064,14 +1210,14 @@ void ABoaHUD::DrawHUD()
 		// The attack buttons need the bottom of a touch screen, so there his bar is at the top
 		const float Long = bTouch ? 640.f : 840.f, X = (Wide - Long) * 0.5f;
 		const float Top = !bTouch ? 924.f : X > Edge + FMath::Max(HealthWide, StaminaWide) + 30.f ? 36.f : 190.f;
-		Text(Pawn->Tables->Say(TEXT("Boss")), X, Top, 28, BoaLook::Ink);
+		Text(Pawn->Tables->Boss.Title, X, Top, 28, BoaLook::Ink);
 		Bar(X, Top + 38.f, Long, 16, Share(B.HPShown, B.MaxHP), Pale);
 		DrawRect(Blood, X * U, (Top + 38.f) * U, Long * Share(B.HP, B.MaxHP) * U, 16 * U);
 		Bar(X, Top + 62.f, Long, 6, B.State == Boa::EBoss::Broken ? 1.f : static_cast<float>(B.Posture) / 100.f, Gold);
 	}
 	if (Sim.bLock)
 	{
-		const FVector Screen = Project(BoaLook::At(B.X, B.Y, 190.0));
+		const FVector Screen = Project(BoaLook::At(B.X, B.Y, Sim.C.Foe == Boa::EFoe::Vesna ? 112.0 : 190.0));
 		if (Screen.Z > 0.0) { DrawRect(FLinearColor(1.f, 1.f, 1.f, 0.9f), static_cast<float>(Screen.X) - 4.f * U, static_cast<float>(Screen.Y) - 4.f * U, 8 * U, 8 * U); }
 	}
 	if (Sim.NearLantern() && !bTouch) { Text(Pawn->Tables->Say(B.bAlive ? TEXT("Rest") : TEXT("Again")), Wide * 0.5f, 800, 28, Gold, true); if (Pawn->CanSwap()) { Text(Pawn->Tables->Say(TEXT("Swap")), Wide * 0.5f, 834, 28, Gold, true); } }
@@ -1093,8 +1239,8 @@ void ABoaHUD::DrawHUD()
 	const FString Magic = Sim.Stage() > 0 ? FString::Printf(TEXT("X  %s     C  %s     R  Shoot"), *Pawn->Tables->ArtName(Sim, Sim.Chosen), *Pawn->Tables->ArtName(Sim, Sim.Next())) : FString::Printf(TEXT("X  %s        R  Shoot"), *Pawn->Tables->ArtName(Sim, Sim.Chosen));
 	const TCHAR* Lines[] = {
 		TEXT("WASD  Move        Mouse  Camera"), TEXT("Left click / J  Attack (three-hit chain)"), TEXT("Right click / K  Strong attack"), TEXT("Shift  Guard. Just in time: parry"),
-		TEXT("Space  Dodge. Hold: sprint"), TEXT("Q / middle click  Lock on"), *Magic, TEXT("F  Flask        E  Rest at the lantern"), TEXT("At the lantern:  C  Class   V  Build   T  Evolve"), TEXT("T  Switch powers"), TEXT("P  Watch a playtester"), TEXT(""),
-		TEXT("Gold edge: parry it"), TEXT("Red edge: roll through it"), TEXT("H  Hide this") };
+		TEXT("Space  Dodge. Hold: sprint"), TEXT("Q / middle click  Lock on"), *Magic, TEXT("F  Flask        E  Rest at the lantern"), TEXT("At the lantern:  C  Class   V  Build   T  Evolve   N  Boss"), TEXT("T  Switch powers"), TEXT("P  Watch a playtester"), TEXT(""),
+		TEXT("Gold edge: parry it"), TEXT("Red edge: roll through it"), TEXT("White ring: do not attack, wait"), TEXT("H  Hide this") };
 	const float Left = Wide - 480.f;
 	DrawRect(Navy, Left * U, 40 * U, 430 * U, (UE_ARRAY_COUNT(Lines) * 29 + 24) * U);
 	float Y = 52.f;
@@ -1111,7 +1257,7 @@ void ABoaHUD::Disc(float X, float Y, float R, const FLinearColor& Color)
 void ABoaHUD::DrawTouch(const ABoaPawn& Pawn)
 {
 	static const TCHAR* Names[] = { TEXT("Attack"), TEXT("Strong"), TEXT("Roll"), TEXT("Guard"), TEXT("Magic"), TEXT("Second"), TEXT("Shoot"), TEXT("Flask"), TEXT("Lock"), TEXT("Switch"),
-		TEXT("Rest"), TEXT("Class"), TEXT("Build"), TEXT("Evolve"), TEXT("Watch"), TEXT("Take"), TEXT("Vow"), TEXT("Forget"), TEXT("Close") };
+		TEXT("Rest"), TEXT("Class"), TEXT("Build"), TEXT("Evolve"), TEXT("Watch"), TEXT("Take"), TEXT("Vow"), TEXT("Forget"), TEXT("Close"), TEXT("Boss") };
 	static_assert(UE_ARRAY_COUNT(Names) == Boa::Touches, "Every touch button needs a name");
 	const Boa::FSim& Sim = Pawn.Sim;
 	const unsigned Shown = Pawn.TouchButtons();
@@ -1183,7 +1329,7 @@ void ABoaHUD::DrawEvolution(const ABoaPawn& Pawn, float Wide)
 	Say(TEXT("Always on"), 30, BoaLook::Ink); Say(Info.AlwaysOn, 24, BoaLook::Ink);
 	Y += 14.f;
 	Say(Tables.Say(Pick == Own ? TEXT("Pure") : Gap == 4 ? TEXT("Opposite") : Gap == 1 ? TEXT("Close") : TEXT("Far")), 24, Dim);
-	if (Sim.bBossGift && Pick == Boa::EPrinciple::Anger) { Say(Tables.Say(TEXT("Gifted")), 24, Gold); }
+	if (Sim.bBossGift && Pick == Sim.GiftOf) { Say(Tables.Say(TEXT("Gifted")), 24, Gold); }
 	if (Sim.MayVow(Pick)) { Say(Tables.Say(Pawn.bTouch ? TEXT("VowTouch") : TEXT("Vow")), 24, Gold); }
 	Say(Sim.Points > 0 ? FString::Printf(TEXT("Evolutions left: %d"), Sim.Points) : Tables.Say(TEXT("NoPoints")), 26, Gold);
 	if (!Pawn.bTouch) Text(Tables.Say(TEXT("EvolveKeys")), Wide * 0.5f, 990, 26, Dim, true);
