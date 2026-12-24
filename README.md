@@ -61,6 +61,9 @@ Everything is hand-pressed ash. The game rounds and roughens each model as it lo
 
 The numbers are in `Plugins/BellOfAshEvolution/Data`. The slice uses the `DT_Boa...` tables, plus `DT_Look` and `DT_Palette` for the graphics.
 
+### Make a gameplay reveal
+`bash Tools/Reveal/make.sh <work folder>` films a trailer without Unreal. It runs the game's own fight rules, animation, effects and camera code with playtesters at the controls, then draws, scores and cuts it. The shots are listed in `Tools/Reveal/edit.py`. The lighting is close to the game's, not the same as Unreal's.
+
 ## The older evolution test
 Nameless with Stillness, Wind and Fire (Game Bible, section 6B) is still here. Set a level's GameMode to `EvoGameMode` to play it.
 
