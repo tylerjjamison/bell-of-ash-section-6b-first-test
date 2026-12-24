@@ -38,7 +38,7 @@ bool FBoaSliceTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("A well-timed guard parries"), bParried);
 
 	// Every class loads with its own weapon and moves
-	for (const TCHAR* Class : { TEXT("Unbroken"), TEXT("Zenks"), TEXT("Shrimp") })
+	for (const TCHAR* Class : { TEXT("Unbroken"), TEXT("Zenks"), TEXT("Shrimp"), TEXT("Curseborn") })
 	{
 		UBoaTables* Each = NewObject<UBoaTables>();
 		TestTrue(FString::Printf(TEXT("%s loads"), Class), Each->LoadFight(Class, TEXT("Normal")));

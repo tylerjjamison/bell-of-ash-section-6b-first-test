@@ -1,6 +1,6 @@
 # Bell of Ash in Unreal: version 42
 
-The first slice of the native port of version 17.3: **The Unbroken, the Zenks Pirate or the Religious Shrimp against Ossric, the Bellwarden**. It has stamina, dodge, parry, lock-on, all eight spells with their evolutions and fused forms, a quick shot, flasks and Ossric's three phases, with his version 18 habits. The browser and Godot versions are separate and are not touched.
+The first slice of the native port of version 17.3: **The Unbroken, the Zenks Pirate, the Religious Shrimp or the Curseborn against Ossric, the Bellwarden**. It has stamina, dodge, parry, lock-on, all eight spells with their evolutions and fused forms, a quick shot, flasks and Ossric's three phases, with his version 18 habits. The browser and Godot versions are separate and are not touched.
 
 **Status:** with the new dodging switched off, the fight rules match the browser game frame for frame, every spell and evolution included. The Unreal side has not yet been compiled or played on a Mac.
 
@@ -63,6 +63,7 @@ The setup step puts these in `/Game/BellOfAsh`, and never replaces one that alre
 - **Zenks Pirate** (Wind): a fast rapier that is deadly from behind or after a parry, quicker feet, cheaper rolls, and Gale Step, an untouchable dash that cuts.
 
 - **Religious Shrimp** (Water): a long crozier that breaks posture, more focus than anyone, flasks that heal more, and Tidewell, a pool that heals you and drags on foes. Free from the start, like the other two.
+- **The Curseborn** (Anger): a hooded fighter with a ruby signet ring and a rope dart. Long, quick swings, a side kick to end the combo and a spinning kick for the heavy, but little health to hide behind. Red Toll spends health on a shockwave. Every movement comes from a filmed performance. Leave them standing for eight seconds and they go through the whole routine.
 
 A build adds 10 points to a class. Strength raises weapon damage. Intelligence raises magic damage, and each point above 10 also adds focus, a longer Held Breath and stronger blows while it is held. **Fresh** adds nothing. The numbers are in `DT_BoaClasses`, `DT_BoaWeapons` and `DT_BoaBuilds`.
 
@@ -81,6 +82,9 @@ Seven simulated players fight with their own reflexes, nerve and habits, and lea
 Everything is hand-pressed ash. The game rounds and roughens each model as it loads, dusts it with ash and runs cracks through it. Wounds make fire show through the cracks. Change it with the Clay, Ash and Crack rows in `DT_Look`. The cracks need the `M_Ash` material, which the setup step makes.
 
 The numbers are in `Plugins/BellOfAshEvolution/Data`. The slice uses the `DT_Boa...` tables, plus `DT_Look` and `DT_Palette` for the graphics.
+
+### Turn a video into moves
+`Tools/Motion/track.py` reads one person's movements out of a video, and `Tools/Motion/bake.py` turns them into `Private/EvoMotion.inl`, which the Curseborn plays back. Only the directions of the limbs are kept, never the picture. The moves are cut at the seconds listed in `CLIPS` in `bake.py`: change those, or film again, and bake. `EvoMotion.cpp` stretches each blow to the timing in `DT_BoaMoves`, plants the standing foot and swings the rope. `Tests/motion_test.cpp` checks it without Unreal.
 
 ### Make a gameplay reveal
 `bash Tools/Reveal/make.sh <work folder>` films a trailer without Unreal. It runs the game's own fight rules, animation, effects and camera code with playtesters at the controls, then draws, scores and cuts it. The shots are listed in `Tools/Reveal/edit.py`. The lighting is close to the game's, not the same as Unreal's.

@@ -18,7 +18,7 @@ out('gen_funcs.h',cut(h,'	void ShedAsh(','	void Restart(')+cut(h,'	bool IsGale()
 out('gen_fx.h',cut(v,'void AEvoFighterVisual::Animate','void AEvoFighterVisual::SetBlade')+cut(v,'void AEvoFighterVisual::GetBlade','// ---------- Effects')+cut(v,'EvoScene::FPart& AEvoFx::Batch','void AEvoFx::Commit'))
 out('gen_pawn.h',cut(g,'void ABoaPawn::ClearEffects()','// ---------- Evolving')+cut(g,'void ABoaPawn::Say(','// ---------- For Blueprints'))
 P
-g++ -std=c++20 -O2 -w -I . -I "$ROOT/Tests/boa_parity" -I "$S/Public" film.cpp "$S/Private/EvoScene.cpp" "$S/Private/BoaRules.cpp" "$S/Private/BoaTesters.cpp" -o film
+g++ -std=c++20 -O2 -w -I . -I "$ROOT/Tests/boa_parity" -I "$S/Public" film.cpp "$S/Private/EvoScene.cpp" "$S/Private/EvoMotion.cpp" "$S/Private/BoaRules.cpp" "$S/Private/BoaTesters.cpp" -o film
 [ -d node_modules/three ] || npm install --silent --no-audit --no-fund three@0.170 esbuild@0.28
 for F in imfellenglishsc/IMFeENsc28P.ttf imfellenglish/IMFeENit28P.ttf alegreyasans/AlegreyaSans-Medium.ttf; do [ -f "fonts/${F#*/}" ] || curl -fsSL -o "fonts/${F#*/}" "https://raw.githubusercontent.com/google/fonts/main/ofl/$F"; done
 node_modules/.bin/esbuild page.js --bundle --outfile=b.js --log-level=error

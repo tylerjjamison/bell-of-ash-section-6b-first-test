@@ -160,6 +160,7 @@ void AEvoFighterVisual::Animate(const FVector& Location, float YawDegrees, float
 	Pose.Run = FMath::Clamp(Speed / 450.f, 0.f, 1.f);
 	Pose.Phase = Phase; Pose.Time = Clock;
 	Pose.Trail = Gust + CloakTrail * FMath::Clamp(Speed / 700.f, 0.f, 1.f);
+	if (Model.bJointed) { Mover.Step(Pose, Cue, DeltaSeconds); }
 	SetActorLocationAndRotation(Location, FRotator(0, YawDegrees, 0));
 	ApplyPose(Pose);
 }
@@ -174,6 +175,14 @@ void AEvoFighterVisual::GetBlade(EvoScene::FV3& Base, EvoScene::FV3& Tip) const
 	EvoScene::FPlace World;
 	World.At = FromWorld(LastLocation);
 	World.Turn.Yaw = FacingYaw;
+	if (Model.bJointed)	// the dart, and a point a little way back along its rope
+	{
+		const EvoScene::FPlace Body = EvoScene::PoseNode(Model.Nodes[0], LastPose);
+		const EvoScene::FV3 Hand = LastPose.Bones[EvoScene::B_Rope].At, Dart = LastPose.Bones[EvoScene::B_Dart].At;
+		Base = World.Apply(Body.Apply(Hand + (Dart - Hand) * 0.86f));
+		Tip = World.Apply(Body.Apply(Dart));
+		return;
+	}
 	for (const EvoScene::FNode& Node : Model.Nodes)
 	{
 		if (Node.Kind != EvoScene::ENode::Arm) { continue; }

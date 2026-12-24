@@ -1,7 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "EvoScene.h"
+#include "EvoMotion.h"
 #include "EvoTables.h"
 #include "GameFramework/Actor.h"
 #include "EvoVisuals.generated.h"
@@ -56,6 +56,9 @@ class BELLOFASHEVOLUTION_API AEvoFighterVisual : public AEvoModelActor
 public:
 	/** SwingYaw turns the weapon side to side, SwingPitch raises it, Lean tips the body. All in degrees. */
 	void Animate(const FVector& Location, float YawDegrees, float SwingYaw, float SwingPitch, float Lean, float Spin, float CloakTrail, float DeltaSeconds, float Reach = 0.f, float Gust = 0.f);
+	/** What a jointed fighter performs. Set it before Animate. Other fighters ignore it. */
+	EvoScene::FCue Cue;
+	bool IsJointed() const { return Model.bJointed; }
 	void SetBlade(const FLinearColor& Color, float Glow);
 	/** World positions of the two ends of the blade, for the trail. */
 	void GetBlade(EvoScene::FV3& Base, EvoScene::FV3& Tip) const;
@@ -64,6 +67,7 @@ private:
 	FVector LastLocation = FVector::ZeroVector;
 	bool bPlaced = false;
 	float Speed = 0.f, Phase = 0.f, Clock = 0.f, FacingYaw = 0.f;
+	EvoScene::FMover Mover;
 };
 
 /** Everything that changes shape every frame: ground marks, flames, trails, auras, sparks and drifting embers. */

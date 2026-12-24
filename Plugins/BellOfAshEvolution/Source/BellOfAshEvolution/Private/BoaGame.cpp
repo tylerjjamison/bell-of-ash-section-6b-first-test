@@ -578,6 +578,32 @@ void ABoaPawn::ShowHero(float Dt)
 	const float Face = BoaLook::Deg(P.Face);
 	const FVector Forward(FMath::Cos(P.Face), FMath::Sin(P.Face), 0.0);
 	const bool bWind = Sim.Has(Boa::EPrinciple::Wind);
+	if (Hero->IsJointed())
+	{
+		EvoScene::FCue& Cue = Hero->Cue;
+		Cue = EvoScene::FCue(); Cue.T = T;
+		switch (P.State)
+		{
+		case Boa::EPlayer::Light: case Boa::EPlayer::Heavy:
+		{
+			static const char* const Names[] = { "Light1", "Light2", "Light3", "Heavy" };
+			const int32 Which = P.State == Boa::EPlayer::Heavy ? 3 : P.Chain;
+			const FBoaMovesRow& M = Tables->Moves[Which];
+			Cue.Clip = Names[Which]; Cue.WindUp = static_cast<float>(M.WindUp); Cue.Active = static_cast<float>(M.Active); Cue.Recover = static_cast<float>(M.Recover);
+			Cue.Reach = static_cast<float>(Sim.Move().Reach * BoaLook::Scale); Cue.bRope = true;
+			break;
+		}
+		case Boa::EPlayer::Cast: Cue.Clip = "Cast"; Cue.WindUp = FMath::Max(0.05f, static_cast<float>(Sim.CastAt())); Cue.Active = 0.12f; Cue.Recover = 0.3f; Cue.Reach = 150.f; Cue.bRope = true; break;
+		case Boa::EPlayer::Block: case Boa::EPlayer::Roll: Cue.Clip = "Guard"; break;
+		case Boa::EPlayer::Heal: Cue.Clip = "Drink"; break;
+		case Boa::EPlayer::Hurt: case Boa::EPlayer::GuardBreak: case Boa::EPlayer::Dead: Cue.Clip = "Hurt"; Cue.bRope = P.State == Boa::EPlayer::Dead; break;
+		default: Cue.T = 0.f; break;
+		}
+		// Left alone for a while, they go through the whole filmed routine
+		StillFor = P.State == Boa::EPlayer::Idle && !P.bMoving ? StillFor + Dt : 0.f;
+		const float Routine = StillFor - 8.f;
+		if (Routine > 0.f) { Cue.Clip = "Routine"; Cue.T = FMath::Fmod(Routine, 91.f); }
+	}
 	// The wind never lets go of whoever carries it, even when they stand still
 	Hero->Animate(HeroAt + Forward * Thrust, Face, HeroYaw, HeroPitch, HeroLean, Spin, Tables->Look.CloakTrail, Dt, 0.f, bWind ? 17.f + 9.f * FMath::Sin(Clock * 1.9f) + 5.f * FMath::Sin(Clock * 5.3f) : 0.f);
 	if (bWind && Dt > 0.f && P.State != Boa::EPlayer::Dead && FMath::FRandRange(0.f, 1.f) < Dt * (IsGale() ? 90.f : 7.f + static_cast<float>(FVector2D(P.VX, P.VY).Size()) * 0.05f))

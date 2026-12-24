@@ -21,7 +21,7 @@ class UCameraComponent;
 class UPointLightComponent;
 
 /**
- * The 17.3 vertical slice: The Unbroken, the Zenks Pirate or the Religious Shrimp against Ossric, the Bellwarden.
+ * The 17.3 vertical slice: The Unbroken, the Zenks Pirate, the Religious Shrimp or the Curseborn against Ossric, the Bellwarden.
  * The fight itself is BoaRules. This class reads the controls and shows the result.
  * To customize it, make a Blueprint from it and set the looks, or react to On Combat Moment.
  */
@@ -35,7 +35,7 @@ public:
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaSeconds) override;
 
-	/** Row of DT_BoaClasses: Unbroken, Zenks or Shrimp */
+	/** Row of DT_BoaClasses: Unbroken, Zenks, Shrimp or Curseborn */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Bell of Ash")
 	FName StartingClass = TEXT("Unbroken");
 	/** Row of DT_BoaDifficulty: Easy, Normal or Hard */
@@ -137,7 +137,7 @@ private:
 	FVector HeroAt = FVector::ZeroVector, BossAt = FVector::ZeroVector, HeroWas = FVector::ZeroVector, BossWas = FVector::ZeroVector;
 	FVector CameraFocus = FVector::ZeroVector, CameraLook = FVector::ZeroVector;
 	float Accumulator = 0.f, Clock = 0.f, Shake = 0.f, Kick = 0.f, Zoom = 0.f, Flash = 0.f, Dread = 0.f, Calm = 0.f, FieldOfView = 55.f;
-	float Yaw = 0.f, Pitch = 0.36f, CameraDistance = 4.4f, HeroFlash = 0.f, BossFlash = 0.f, BossYaw = 0.f, BossPitch = 0.f, BossLean = 0.f, BossReach = 120.f, HeroYaw = 51.f, HeroPitch = -31.f, HeroLean = 0.f, BossDeadFor = 0.f, Aspect = 1.7778f;
+	float Yaw = 0.f, Pitch = 0.36f, CameraDistance = 4.4f, HeroFlash = 0.f, BossFlash = 0.f, BossYaw = 0.f, BossPitch = 0.f, BossLean = 0.f, BossReach = 120.f, HeroYaw = 51.f, HeroPitch = -31.f, HeroLean = 0.f, StillFor = 0.f, BossDeadFor = 0.f, Aspect = 1.7778f;
 	bool bBossFlashHeavy = false, bCameraPlaced = false, bAutoplay = false, bSwapped = false, bFingers = false, bFingerWasDown = false;
 	FLinearColor Magic = FLinearColor::White;
 	int32 AutoShots = 0;

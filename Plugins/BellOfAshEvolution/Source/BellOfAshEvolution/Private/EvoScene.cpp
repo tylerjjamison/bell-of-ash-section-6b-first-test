@@ -154,6 +154,7 @@ namespace EvoScene
 			break;
 		case ENode::Banner: O.Turn.Pitch += P.Trail * std::sin(P.Time * 1.1f + I * 1.7f) + P.Trail * .4f * std::sin(P.Time * 2.7f + I); break;
 		case ENode::Link: O.At = { P.Reach * I / 8, 0, 0 }; if (N.Index == 8) O.Turn.Pitch -= P.SwingPitch; break;	// a chain, with the bell at its end
+		case ENode::Bone: O = P.Bones[N.Index]; break;
 		case ENode::BigBell: O.Turn.Pitch += std::sin(P.Time * .8f) * P.Trail * .5f; break;
 		}
 		return O;
@@ -622,7 +623,165 @@ namespace EvoScene
 		return M;
 	}
 
-	FModel BuildHero(const std::string& Class) { return Class == "Zenks" ? BuildZenks() : Class == "Shrimp" ? BuildShrimp() : BuildUnbroken(); }
+	// A place whose Z runs along a line
+	static FPlace Toward(FV3 At, FV3 Way) { Way = Unit(Way); FPlace P; P.At = At; P.Turn.Pitch = -std::acos(std::min(1.f, std::max(-1.f, Way.Z))) * 57.29578f; P.Turn.Yaw = std::atan2(Way.Y, Way.X) * 57.29578f; return P; }
+	// A heavy signet ring. The finger runs along Z and the stone faces X. Every size is a share of the finger's radius.
+	static void SignetRing(FPart* Q, const FPlace& P)
+	{
+		const auto On = [&](float A, float Z, float Lift) { return P.Apply({ std::cos(ToRad(A)) * (1.2f + Lift), std::sin(ToRad(A)) * (1.2f + Lift), Z }); };
+		const auto Half = [](float A) { return .34f + .62f * std::pow(std::max(0.f, std::cos(ToRad(A))), .8f); };	// narrow under the finger, broad at the shoulders
+		const int Around = 28; const FV3 Middle = P.Apply({});
+		for (int I = 0; I < Around; ++I)
+		{
+			const float A = 360.f * float(I) / Around, C = 360.f * float(I + 1) / Around; const FV3 Out = On((A + C) * .5f, 0, 0) - Middle;
+			for (const bool bIn : { false, true }) { const float L = bIn ? -.2f : 0.f; Q[S_Gold].Face({ On(A, -Half(A), L), On(C, -Half(C), L), On(C, Half(C), L), On(A, Half(A), L) }, bIn ? Out * -1.f : Out); }
+			for (float S : { -1.f, 1.f })
+			{
+				Q[S_Gold].Face({ On(A, S * Half(A), -.2f), On(C, S * Half(C), -.2f), On(C, S * Half(C), .07f), On(A, S * Half(A), .07f) }, P.Apply({ 0, 0, S }) - Middle);
+				Q[S_Gold].Face({ On(A, S * Half(A), .07f), On(C, S * Half(C), .07f), On(C, S * (Half(C) - .08f), .07f), On(A, S * (Half(A) - .08f), .07f) }, Out);	// a raised rim
+			}
+		}
+		for (float S : { -1.f, 1.f })
+		{
+			// Each shoulder: dark enamel, two spread wings, a shield with a ruby in it, chevrons below
+			const auto Mark = [&](int Slot, std::vector<FV3> Loop) { for (FV3& V : Loop) V = On(S * V.X, V.Y, V.Z); Q[Slot].Sheet(Loop); };
+			for (int I = 0; I < 5; ++I) { const float A = 42 + float(I) * 14, C = A + 14; Mark(S_Dark, { { A, -Half(A) + .1f, .012f }, { C, -Half(C) + .1f, .012f }, { C, Half(C) - .1f, .012f }, { A, Half(A) - .1f, .012f } }); }
+			for (float W : { -1.f, 1.f })
+			{
+				for (int F = 0; F < 4; ++F) { const float K = float(F); Mark(S_Gold, { { 50 + K * 4.5f, W * .1f, .05f }, { 46 + K * 6, W * (.64f - K * .08f), .05f }, { 49 + K * 6, W * (.66f - K * .08f), .05f }, { 53.5f + K * 4.5f, W * .1f, .05f } }); }
+				for (int F = 0; F < 3; ++F) { const float K = float(F); Mark(S_Gold, { { 94 + K * 6, 0, .05f }, { 90 + K * 6, W * .3f, .05f }, { 93 + K * 6, W * .3f, .05f }, { 97 + K * 6, 0, .05f } }); }
+			}
+			Mark(S_Gold, { { 66, -.2f, .08f }, { 66, .2f, .08f }, { 78, .19f, .08f }, { 88, 0, .08f }, { 78, -.19f, .08f } });
+			Q[S_Ruby].Gem(On(S * 74, 0, .12f), { .13f, .13f, .16f }, P.Turn);
+			for (float W : { -1.f, 1.f }) Q[S_Ruby].Gem(On(S * 86, W * .27f, .06f), { .08f, .08f, .08f }, P.Turn);
+		}
+		// The crown: a stepped bezel, a dark channel set with rubies and gold, and one clear stone cut in facets
+		const FTurn Up{ P.Turn.Pitch, P.Turn.Yaw, P.Turn.Roll }; const auto Top = [&](float X, float Y, float Z) { return P.Apply({ X, Y, Z }); };
+		const auto Band = [&](int Slot, float X0, float R0, float X1, float R1, int N, bool bCap)
+		{
+			std::vector<FV3> Cap;
+			for (int I = 0; I < N; ++I)
+			{
+				const float A = ToRad(360.f * float(I) / float(N)), C = ToRad(360.f * float(I + 1) / float(N)); const FV3 V = Top(X0, std::cos(A) * R0, std::sin(A) * R0), W = Top(X0, std::cos(C) * R0, std::sin(C) * R0), X = Top(X1, std::cos(C) * R1, std::sin(C) * R1), Y = Top(X1, std::cos(A) * R1, std::sin(A) * R1);
+				Q[Slot].Face({ V, W, X, Y }, R0 == R1 || X1 > X0 ? (V + W + X + Y) * .25f - Top((X0 + X1) * .5f - .3f, 0, 0) : Top(1, 0, 0) - Top(0, 0, 0)); Cap.push_back(Y);
+			}
+			if (bCap) Q[Slot].Face(Cap, Top(1, 0, 0) - Top(0, 0, 0));
+		};
+		Band(S_Gold, .85f, .84f, 1.2f, 1.06f, 24, false); Band(S_Gold, 1.2f, 1.06f, 1.28f, 1.1f, 24, false); Band(S_Gold, 1.28f, 1.1f, 1.33f, 1.02f, 24, false);
+		Band(S_Dark, 1.33f, 1.02f, 1.45f, .82f, 24, false); Band(S_Gold, 1.45f, .82f, 1.6f, .8f, 24, false); Band(S_Gold, 1.6f, .8f, 1.62f, .68f, 24, false);
+		Band(S_Bone, 1.56f, .7f, 1.74f, .58f, 8, false); Band(S_Bone, 1.74f, .58f, 1.86f, .36f, 8, false); Band(S_Shard, 1.86f, .36f, 1.87f, .34f, 8, true);
+		for (int I = 0; I < 18; ++I) { const float A = ToRad(float(I) * 20); Q[I % 3 ? S_Gold : S_Ruby].Gem(Top(1.43f, std::cos(A) * .93f, std::sin(A) * .93f), I % 3 ? FV3{ .05f, .06f, .09f } : FV3{ .12f, .12f, .12f }, Up); }
+	}
+	// The Curseborn: a hooded street fighter with a signet ring and a rope dart. Every movement is filmed, so the body is made of joints.
+	FModel BuildCurseborn()
+	{
+		FModel M; M.BladeLength = 150; M.Grain = 3300; M.bJointed = true;
+		Node(M, ENode::Fixed, -1, {}, 1);
+		const auto Joint = [&](int Index) -> FPart* { return Node(M, ENode::Bone, 0, {}, Index).Parts; };
+		{
+			FPart* Q = Joint(B_Pelvis);
+			Shell(Q[S_Trouser], Put(0, 0, -9), 12, { { 0, 10.5f, 15, 0 }, { 8, 12, 17, 0 }, { 20, 11, 15.5f, 0 } });
+			// The rest of the rope, wound round the waist, with a bell knotted into it
+			for (int I = 0; I < 3; ++I) Shell(Q[S_Wax], Put(0, 0, 3.5f + float(I) * 2.3f, 0, 0, float(I) * 3 - 3), 16, { { 0, 14, 18.4f, 0 }, { 1.2f, 14.8f, 19.2f, 0 }, { 2.4f, 14, 18.4f, 0 } });
+			Shell(Q[S_Bell], Put(11, -13, -5), 10, { { 0, 3.8f, 3.8f, 0 }, { 1.8f, 3, 3, 0 }, { 5, 2.4f, 2.4f, 0 }, { 7, .6f, .6f, 0 } }); Q[S_Dark].Gem({ 11, -13, -5.4f }, { 1.1f, 1.1f, 1.1f }, {}); Q[S_Wax].Prism(Put(11, -13, 1.5f, 8), 5, .7f, .7f, .7f, .7f, 5);
+		}
+		{
+			// A loose hoodie: heavy hem, a pouch, and folds that hang over the belt
+			FPart* Q = Joint(B_Chest);
+			Shell(Q[S_Hoodie], Put(0, 0, -41), 16, { { 0, 14, 18.6f, 0 }, { 5, 16.6f, 21.4f, .6f }, { 14, 15.6f, 20.6f, .8f }, { 26, 15.4f, 20.6f, .6f }, { 36, 14.4f, 20, 0 }, { 43, 11, 15.6f, -1 }, { 48, 7, 8.6f, -1 } });
+			Shell(Q[S_HoodieDark], Put(0, 0, -44), 16, { { 0, 13.4f, 17.9f, 0 }, { 2, 14.6f, 19.2f, 0 }, { 4.6f, 14.2f, 18.8f, 0 } });
+			Shell(Q[S_HoodieDark], Put(0, 0, -34), 7, { { 0, 17.8f, 20.6f, .8f }, { 9, 17.4f, 20, .8f }, { 14, 16.6f, 18.6f, .8f } }, -36, 36);
+			for (int I = 0; I < 4; ++I) { const float K = float(I), Y = -13 + K * 8.4f; Q[S_HoodieDark].Sheet({ { 16.2f, Y, -17 + K }, { 16.5f, Y + 1.2f, -17 + K }, { 15.2f, Y * .75f + 1, -2 - K }, { 15, Y * .75f, -2 - K } }); }
+			for (float Side : { -1.f, 1.f }) { Shell(Q[S_Hoodie], Put(0, Side * 14.4f, -3.5f, 0, 0, Side * -34), 10, { { -9, 7.4f, 7, 0 }, { -2, 8.6f, 8.2f, 0 }, { 4, 7, 6.6f, 0 }, { 7.4f, 2, 2, 0 } }); }
+			// Drawstrings with gold tips, and the throat of the dark shirt
+			for (float Side : { -1.f, 1.f }) { Q[S_Bone].Prism(Put(12.4f, Side * 4.4f, 1.5f, -170, Side * 6), 5, .6f, .6f, .6f, .6f, Side > 0 ? 19.f : 15.f); Q[S_Gold].Prism(Put(15.9f, Side * 4.8f, Side > 0 ? -17.f : -13.f, 180), 5, .8f, .8f, .7f, .7f, 3); }
+			Shell(Q[S_Trouser], Put(1, 0, 1), 10, { { 0, 9, 9, 0 }, { 6, 6.4f, 6.6f, 0 } });
+			// Loops of rope across the chest, pinned by a small bell
+			for (int I = 0; I < 2; ++I) { FV3 Last{}; for (int J = 0; J <= 10; ++J) { const float K = float(J) / 10, Y = 15 - 30 * K; const FV3 V{ 16.6f + 2.2f * std::sin(K * 3.14159f), Y, 1 - 27 * K - float(I) * 2.6f }; if (J) { const FV3 W = V - Last; const float L = std::sqrt(Dot(W, W)); Q[S_Wax].Prism(Toward(Last, W), 5, 1.1f, 1.1f, 1.1f, 1.1f, L + .6f); } Last = V; } }
+		}
+		{
+			FPart* Q = Joint(B_Head);
+			// The face: tired, awake, and mostly in shadow
+			Shell(Q[S_Skin], Put(.5f, 0, -5), 10, { { 0, 5, 5.2f, -2 }, { 7, 5, 5.2f, -1 } });
+			Shell(Q[S_Skin], Put(1, 0, 1), 12, { { 0, 3.6f, 3.6f, 3.4f }, { 3, 6.4f, 5.6f, 1.8f }, { 8, 8.2f, 7, .6f }, { 14, 8.6f, 7.6f, .2f }, { 19, 8.2f, 7.2f, -.3f }, { 23.5f, 5.4f, 5, -1 } });
+			Q[S_Skin].Face({ { 9.2f, 0, 15.4f }, { 12.6f, 0, 9.6f }, { 9.2f, 1.7f, 9 } }, { 0, 1, .2f }); Q[S_Skin].Face({ { 9.2f, 0, 15.4f }, { 12.6f, 0, 9.6f }, { 9.2f, -1.7f, 9 } }, { 0, -1, .2f }); Q[S_Skin].Face({ { 12.6f, 0, 9.6f }, { 9.2f, 1.7f, 9 }, { 9.2f, -1.7f, 9 } }, { 0, 0, -1 });
+			Q[S_HoodieDark].Sheet({ { 9.4f, -2.3f, 6.1f }, { 9.4f, 2.3f, 6.1f }, { 9, 1.7f, 5.3f }, { 9, -1.7f, 5.3f } });	// mouth
+			for (float Side : { -1.f, 1.f })
+			{
+				Q[S_Dark].Prism(Put(8.9f, Side * 1.5f, 15.9f, 0, 0, Side * -98), 4, .8f, .75f, .5f, .4f, 5);								// brow
+				Q[S_Dark].Gem({ 8.4f, Side * 3.4f, 13.5f }, { .9f, 1.7f, 1 }, {}); Q[S_Shard].Gem({ 9.1f, Side * 3.3f, 13.5f }, { .5f, .7f, .55f }, {});
+			}
+			Shell(Q[S_Bark], Put(0, 0, 17.4f), 9, { { 0, 9.4f, 8.2f, 0 }, { 4, 9, 7.8f, -.4f }, { 7.4f, 5, 4.8f, -1.4f } }, -80, 80);	// hair under the hood's edge
+			// The hood: wide, soft, a little peaked, folded at the neck
+			Shell(Q[S_Hoodie], Put(-2, 0, -7), 18, { { 0, 12.4f, 14.6f, -.5f }, { 6, 12.8f, 13.6f, -1 }, { 14, 12.6f, 12.2f, -1 }, { 23, 12.6f, 12, -.6f }, { 29, 10.8f, 10.2f, -.8f }, { 34, 6.6f, 6, -2.6f }, { 37, 1, 1, -5 } }, 48, 312);
+			Shell(Q[S_Hoodie], Put(-2, 0, 15.5f), 10, { { 4.6f, 13.8f, 12.2f, .2f }, { 8, 12.6f, 11.4f, -.2f }, { 12, 9.4f, 8.6f, -1.6f }, { 14.5f, 1, 1, -5 } }, -50, 50);
+			for (float Side : { -1.f, 1.f }) { FV3 L[6] = { { 6.4f, Side * 10.4f, -6 }, { 6.4f, Side * 10.4f, 2 }, { 6.6f, Side * 9.6f, 10 }, { 7.6f, Side * 9.2f, 17 }, { 10.2f, Side * 5.6f, 20.6f }, { 11.8f, 0, 21.2f } }; for (int I = 0; I < 5; ++I) { const FV3 W = L[I + 1] - L[I]; const float Len = std::sqrt(Dot(W, W)); Q[S_HoodieDark].Prism(Toward(L[I], W), 6, 1.3f, 1.3f, 1.3f, 1.3f, Len + .8f); } }
+			Shell(Q[S_Hoodie], Put(-2, 0, -9), 14, { { 0, 12.8f, 15.6f, -1 }, { 3, 14.6f, 17, -1.4f }, { 7, 13, 14.6f, -1.6f } }, 62, 298);
+		}
+		FPlace Ring;
+		for (int I = 0; I < 2; ++I)
+		{
+			const float Side = I ? 1.f : -1.f;
+			{
+				FPart* Q = Joint(I ? B_UpperArmR : B_UpperArmL);
+				Shell(Q[S_Hoodie], Put(0, 0, -6), 10, { { 0, 3.4f, 3.4f, 0 }, { 2.6f, 6.6f, 6.4f, 0 }, { 6, 7.9f, 7.7f, 0 }, { 12, 7.8f, 7.6f, 0 }, { 24, 7, 7, 0 }, { 35, 6.4f, 6.4f, 0 } });
+			}
+			{
+				FPart* Q = Joint(I ? B_ForearmR : B_ForearmL);
+				Shell(Q[S_Hoodie], Put(0, 0, -3), 10, { { 0, 5.6f, 5.6f, 0 }, { 5, 7, 6.8f, 0 }, { 15, 6.6f, 6.4f, 0 }, { 23, 6.8f, 6.4f, 0 }, { 25, 5, 4.8f, 0 } });
+				Shell(Q[S_HoodieDark], Put(0, 0, 21), 10, { { 0, 5, 4.8f, 0 }, { 2, 5.3f, 5, 0 }, { 5, 4.7f, 4.4f, 0 } });
+				if (!I) { Shell(Q[S_Dark], Put(0, 0, 25), 10, { { 0, 3.6f, 3.4f, 0 }, { 2.4f, 3.6f, 3.4f, 0 } }); Q[S_Dark].Box(Put(3, 0, 26.2f, -90), { 3.6f, 3.4f, 1.6f }, .85f); }	// the watch
+				// A hand with four fingers and a thumb, half closed round the rope
+				Shell(Q[S_Skin], Put(0, 0, 24), 10, { { 0, 2.3f, 2.8f, 0 }, { 3, 2.4f, 3.3f, 0 }, { 6.5f, 2.3f, 4.5f, .2f }, { 9.4f, 1.6f, 4.3f, .5f } });
+				for (int F = 0; F < 4; ++F)
+				{
+					const float Y = (float(F) - 1.5f) * -Side * 2.1f, L = F == 0 || F == 2 ? 4.4f : F == 1 ? 4.8f : 3.6f; const FV3 A{ .5f, Y, 32.4f }; const FTurn T1{ 28, 0, 0 }, T2{ 96, 0, 0 }, T3{ 158, 0, 0 };
+					const FV3 C = A + Rotate(T1, { 0, 0, L }), E = C + Rotate(T2, { 0, 0, L * .8f });
+					Shell(Q[S_Skin], { A, T1, 1 }, 8, { { -1.4f, 1, 1, 0 }, { 0, 1.35f, 1.25f, 0 }, { L, 1.25f, 1.2f, 0 }, { L + .9f, .7f, .7f, 0 } }); Shell(Q[S_Skin], { C, T2, 1 }, 8, { { -.6f, .9f, .9f, 0 }, { .3f, 1.25f, 1.2f, 0 }, { L * .8f, 1.12f, 1.1f, 0 }, { L * .8f + .7f, .6f, .6f, 0 } }); Shell(Q[S_Skin], { E, T3, 1 }, 8, { { -.4f, .9f, .9f, 0 }, { .3f, 1.12f, 1.1f, 0 }, { L * .5f, .95f, .95f, 0 }, { L * .62f, .3f, .3f, 0 } });
+					if (I && F == 2) Ring = { A + Rotate(T1, { 0, 0, L * .52f }), T1, 1.6f };
+				}
+				Q[S_Skin].Prism(Put(-.6f, Side * -3, 27.5f, 26, 0, Side * 42), 6, 1.3f, 1.3f, 1.1f, 1.1f, 4.6f); Q[S_Skin].Prism(Put(-2.6f, Side * -5.8f, 30.6f, 40, 0, Side * -8), 6, 1.1f, 1.1f, .8f, .8f, 4);
+				if (I) for (int K = 0; K < 3; ++K) Shell(Q[S_Wax], Put(0, 0, 12.5f + float(K) * 2.2f, float(K) * 4 - 4), 10, { { 0, 6.6f, 6.4f, 0 }, { 1.1f, 7.5f, 7.3f, 0 }, { 2.2f, 6.6f, 6.4f, 0 } });	// rope wound on the sleeve
+			}
+			{
+				FPart* Q = Joint(I ? B_ThighR : B_ThighL);
+				Shell(Q[S_Trouser], Put(0, 0, -4), 10, { { 0, 8.6f, 8.4f, 0 }, { 10, 9.8f, 9.2f, 0 }, { 30, 8.6f, 8.2f, 0 }, { 49, 7.6f, 7.4f, 0 } });
+			}
+			{
+				FPart* Q = Joint(I ? B_ShinR : B_ShinL);
+				Shell(Q[S_Trouser], Put(0, 0, -4), 10, { { 0, 6, 6, 0 }, { 6, 7.8f, 7.6f, 0 }, { 24, 7.8f, 7.6f, -.6f }, { 35, 8.2f, 7.8f, -.6f }, { 38, 7, 6.8f, 0 } });
+				Shell(Q[S_Bone], Put(0, 0, 31), 8, { { 0, 4.4f, 4.2f, 0 }, { 8, 4.6f, 4.6f, .4f } });
+				for (int K = 0; K < 3; ++K) Shell(Q[S_Wax], Put(0, 0, 32.5f + float(K) * 1.9f, float(K) * 6 - 6), 8, { { 0, 4.6f, 4.4f, 0 }, { .8f, 5.1f, 4.9f, 0 }, { 1.6f, 4.6f, 4.4f, 0 } });
+				// Bare-knuckle feet: wrapped, no boots
+				Shell(Q[S_Bone], Put(-5.5f, 0, 43.4f, -90), 8, { { 0, 3.4f, 3.6f, 0 }, { 4, 4.4f, 4.4f, 0 }, { 12, 3.8f, 4.6f, -.8f }, { 19, 2.6f, 4.8f, -1.8f }, { 23.5f, 1.2f, 3.4f, -2.8f } });
+			}
+		}
+		{ FPart* Q = Joint(B_ForearmR); M.Nodes.back().bCrisp = true; SignetRing(Q, Ring); }
+		// A torn red sash and the hoodie's burnt back hem
+		int Pelvis = 1, Chest = 2;
+		for (int I = 0; I < 2; ++I) Rag(Node(M, ENode::Strip, Pelvis, { -3 + float(I) * 7, 17.5f, 5 }, I + 3, { -4, 70 + float(I) * 28, 0 }).Parts[S_Banner], 8, 46 + float(I) * 9, float(I) + 210);
+		for (int I = 0; I < 5; ++I) { const float K = float(I) - 2; Rag(Node(M, ENode::Strip, Chest, { -13.5f + std::fabs(K) * 1.4f, K * 7, -39 }, I + 10, { -3, K * 13, 0 }).Parts[I % 2 ? S_HoodieDark : S_Hoodie], 9, 15 + 9 * Hash(float(I) + 71), float(I) + 230); }
+		// Twenty-eight pieces of rope, then the dart: a gold head with the ring's own rubies, and a clear point
+		for (int I = 0; I < NumRope; ++I)
+		{
+			FPart* Q = Joint(B_Rope + I); M.Nodes.back().bCrisp = true; Q[S_Bark].Prism(Put(0, 0, -.3f), 6, .55f, .55f, .55f, .55f, 9.6f);
+			for (int K = 0; K < 6; ++K) for (int S = 0; S < 2; ++S)
+			{
+				const auto On = [&](float U) { const float A = (float(K) + U) * 1.0472f + float(S) * 3.14159f; return FV3{ std::cos(A) * .5f, std::sin(A) * .5f, (float(K) + U) * 1.5f }; };
+				const FV3 A = On(-.1f), W = On(1.1f) - A; Q[S ? S_Wax : S_Bone].Prism(Toward(A, W), 5, .55f, .55f, .55f, .55f, std::sqrt(Dot(W, W)));	// the twist
+			}
+		}
+		{
+			FPart* Q = Joint(B_Dart); M.Nodes.back().bCrisp = true;
+			Shell(Q[S_Gold], Put(0, 0, -2), 8, { { 0, 1.4f, 1.4f, 0 }, { 2, 2.4f, 2.4f, 0 }, { 4, 1.6f, 1.6f, 0 }, { 7, 2.8f, 2.8f, 0 }, { 9, 2.2f, 2.2f, 0 } });
+			for (int I = 0; I < 4; ++I) { const FV3 O = Rotate({ 0, float(I) * 90, 0 }, { 1, 0, 0 }); Q[S_Ruby].Gem(FV3{ 0, 0, 5 } + O * 2.7f, { .8f, .8f, 1.1f }, {}); Q[S_Gold].Sheet({ O * 1.6f + FV3{ 0, 0, 2 }, O * 5.4f + FV3{ 0, 0, -3 }, O * 4.4f + FV3{ 0, 0, 2.6f }, O * 2 + FV3{ 0, 0, 6 } }); }
+			Q[S_Shard].Prism(Put(0, 0, 6.5f), 4, 2.6f, 1.6f, 3.4f, 1.9f, 4); Q[S_Shard].Prism(Put(0, 0, 10.5f), 4, 3.4f, 1.9f, 0, 0, 15);
+			for (int I = 0; I < 5; ++I) Q[S_Banner].Sheet({ { 0, float(I) - 2.5f, -1 }, { 0, float(I) - 1.5f, -1 }, { float(I % 2) * 3 - 1.5f, (float(I) - 2) * 2.4f, -13 - float(I % 3) * 3 } });	// a tassel
+		}
+		return M;
+	}
+
+	FModel BuildHero(const std::string& Class) { return Class == "Zenks" ? BuildZenks() : Class == "Shrimp" ? BuildShrimp() : Class == "Curseborn" ? BuildCurseborn() : BuildUnbroken(); }
 	FModel BuildOssric()
 	{
 		FModel M; M.BladeLength = 200;
@@ -748,7 +907,7 @@ namespace EvoScene
 		{
 		case S_Gold: case S_Bell: return { .22f, .5f, 0 };				// the bell's own metal never burned
 		case S_Shard: return { .25f, .25f, .25f };
-		case S_Banner: case S_Cape: case S_FoeCloth: case S_Coat: case S_CoatDark: return { .5f, .7f, .2f };	// color is what is still remembered
+		case S_Banner: case S_Cape: case S_FoeCloth: case S_Coat: case S_CoatDark: case S_Hoodie: case S_HoodieDark: case S_Trouser: return { .5f, .7f, .2f };	// color is what is still remembered
 		case S_Stone: case S_StoneLight: case S_StoneDark: return { .7f, 1, 0 };
 		case S_Dark: case S_Bark: return { .45f, .8f, .8f };
 		case S_Robe: case S_RobeTrim: return { .5f, 1, 1 };
@@ -767,7 +926,8 @@ namespace EvoScene
 		for (size_t NodeIndex = 0; NodeIndex < Model.Nodes.size(); ++NodeIndex) for (int Slot = 0; Slot < NumSlots; ++Slot)
 		{
 			FPart& Part = Model.Nodes[NodeIndex].Parts[Slot];
-			switch (Slot) { case S_Shadow: case S_Flame: case S_FlameCore: case S_Window: case S_Eclipse: case S_EclipseDisc: case S_FoeEye: case S_RedEye: continue; default: break; }
+			if (Model.Nodes[NodeIndex].bCrisp) continue;
+			switch (Slot) { case S_Shadow: case S_Flame: case S_FlameCore: case S_Window: case S_Eclipse: case S_EclipseDisc: case S_FoeEye: case S_RedEye: case S_Ruby: continue; default: break; }
 			if (Part.Tris.empty()) continue;
 			const FAshNature Nature = NatureOf(Slot);
 			const FV3 Seed{ float(NodeIndex) * 37.3f, float(NodeIndex) * 11.9f, Model.Grain };
