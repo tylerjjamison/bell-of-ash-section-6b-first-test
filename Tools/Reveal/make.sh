@@ -6,18 +6,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"; ROOT="$HERE/../.."; P="$ROOT/Plugins/Bell
 [ -n "$1" ] || { sed -n 2,3p "$0"; exit 1; }
 mkdir -p "$1/s" "$1/fonts"; cd "$1"; RES=${2:-1920x1080}; STEP=${3:-1}; export BOA_DATA="$P/Data"
 cp "$HERE"/*.js "$HERE"/*.py "$HERE"/*.cpp "$HERE"/*.h .
-python3 - "$S" <<'P'
-import sys
-S=sys.argv[1]; g,h,v=(open(S+f).read() for f in('/Private/BoaGame.cpp','/Public/BoaGame.h','/Private/EvoVisuals.cpp'))
-def cut(t,a,b): i=t.index(a); return t[i:t.index(b,i)]
-def out(n,t): open(n,'w').write(t)
-out('gen_look.h',cut(g,'namespace BoaLook','ABoaPawn::ABoaPawn()'))
-out('gen_members.h',cut(h,'	struct FSpike','	UPROPERTY()\n	TObjectPtr<UCameraComponent>'))
-out('gen_state.h',cut(h,'	FVector HeroAt =','	int32 AutoShots'))
-out('gen_funcs.h',cut(h,'	void ShedAsh(','	void Restart(')+cut(h,'	bool IsGale()','};'))
-out('gen_fx.h',cut(v,'void AEvoFighterVisual::Animate','void AEvoFighterVisual::SetBlade')+cut(v,'bool AEvoFighterVisual::GetLamp','// ---------- Effects')+cut(v,'EvoScene::FPart& AEvoFx::Batch','void AEvoFx::Commit'))
-out('gen_pawn.h',cut(g,'void ABoaPawn::ClearEffects()','// ---------- Evolving')+cut(g,'void ABoaPawn::Say(','// ---------- For Blueprints'))
-P
+python3 cut.py "$S"
 g++ -std=c++20 -O2 -w -I . -I "$ROOT/Tests/boa_parity" -I "$S/Public" film.cpp "$S/Private/EvoScene.cpp" "$S/Private/EvoMotion.cpp" "$S/Private/BoaRules.cpp" "$S/Private/BoaTesters.cpp" -o film
 [ -d node_modules/three ] || npm install --silent --no-audit --no-fund three@0.170 esbuild@0.28
 for F in imfellenglishsc/IMFeENsc28P.ttf imfellenglish/IMFeENit28P.ttf alegreyasans/AlegreyaSans-Medium.ttf; do [ -f "fonts/${F#*/}" ] || curl -fsSL -o "fonts/${F#*/}" "https://raw.githubusercontent.com/google/fonts/main/ofl/$F"; done

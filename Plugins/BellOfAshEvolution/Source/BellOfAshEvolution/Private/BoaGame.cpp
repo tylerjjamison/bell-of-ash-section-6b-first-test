@@ -1118,6 +1118,7 @@ void ABoaPawn::UpdateCamera(float Dt)
 	CameraDistance = FMath::Lerp(CameraDistance, Room, BoaLook::Near(Room < CameraDistance ? 40.f : 3.7f, Dt));
 	FVector WantLook = HeroAt + FVector(0, 0, 140);
 	if (Sim.bLock) { WantLook = FMath::Lerp(WantLook, BossAt + FVector(0, 0, Sim.C.Foe == Boa::EFoe::Vesna ? 140 : 230), 0.35); }
+	else { WantLook = WantLook - Back * ((Full - CameraDistance) * 120.f); }	// with a wall behind, look ahead and not at the floor
 	if (!bCameraPlaced) { bCameraPlaced = true; CameraFocus = HeroAt; CameraLook = WantLook; }
 	CameraFocus = FMath::Lerp(CameraFocus, HeroAt, BoaLook::Near(11.f, Dt));
 	CameraLook = FMath::Lerp(CameraLook, WantLook, BoaLook::Near(9.f, Dt));

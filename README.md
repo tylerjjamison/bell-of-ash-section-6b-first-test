@@ -6,6 +6,9 @@ The first slice of the native port of version 17.3: **The Unbroken, the Zenks Pi
 
 **Status:** with the new dodging switched off, the fight rules match the browser game frame for frame, every spell and evolution included. The Unreal side has not yet been compiled or played on a Mac.
 
+## Play it in a browser
+Open `Play.html` on a computer. No Unreal and no internet needed. It runs this game's own fight, animation, effects and camera code, with all four fighters and both bosses, by keyboard and mouse, controller or touch. `bash Tools/Web/build.sh <work folder>` makes it again after a change to the code or the tables. The lighting and sound are the browser's own, so Unreal will look different.
+
 ## Run it on a Mac
 1. Install Unreal Engine 5.9 and Xcode, and open Xcode once.
 2. Open Terminal and type `bash ` with a space after it.
