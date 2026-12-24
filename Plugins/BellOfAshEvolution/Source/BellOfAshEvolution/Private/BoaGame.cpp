@@ -1009,7 +1009,7 @@ void ABoaHUD::DrawHUD()
 	if (!Pawn->bShowHelp) { Text(TEXT("H  Keys"), Wide - 160.f, 50, 22, Dim); return; }
 	const FString Magic = Sim.Stage() > 0 ? FString::Printf(TEXT("X  %s     C  %s     R  Shoot"), *Pawn->Tables->ArtName(Sim, Sim.Chosen), *Pawn->Tables->ArtName(Sim, Sim.Next())) : FString::Printf(TEXT("X  %s        R  Shoot"), *Pawn->Tables->ArtName(Sim, Sim.Chosen));
 	const TCHAR* Lines[] = {
-		TEXT("WASD  Move        Mouse  Camera"), TEXT("Left click  Attack (three-hit chain)"), TEXT("Right click  Strong attack"), TEXT("Shift  Guard. Just in time: parry"),
+		TEXT("WASD  Move        Mouse  Camera"), TEXT("Left click / J  Attack (three-hit chain)"), TEXT("Right click / K  Strong attack"), TEXT("Shift  Guard. Just in time: parry"),
 		TEXT("Space  Dodge. Hold: sprint"), TEXT("Q / middle click  Lock on"), *Magic, TEXT("F  Flask        E  Rest at the lantern"), TEXT("At the lantern:  C  Class   V  Build   T  Evolve"), TEXT("T  Switch powers"), TEXT("P  Watch a playtester"), TEXT(""),
 		TEXT("Gold edge: parry it"), TEXT("Red edge: roll through it"), TEXT("H  Hide this") };
 	const float Left = Wide - 480.f;

@@ -19,7 +19,7 @@ On Windows, open the `.uproject`, say **Yes** to rebuilding, and press **Play**.
 | | Keyboard and mouse | Controller |
 |---|---|---|
 | Move, camera | WASD, mouse | Sticks |
-| Attack, strong attack | Left click, right click | RB, RT |
+| Attack, strong attack | Left click or J, right click or K | RB, RT |
 | Guard, parry if timed | Shift | LB |
 | Dodge, hold to sprint | Space | B |
 | Lock on | Q or middle click | Click right stick |
