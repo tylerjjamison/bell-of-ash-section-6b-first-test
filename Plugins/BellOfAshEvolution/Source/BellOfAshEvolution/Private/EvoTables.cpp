@@ -71,13 +71,27 @@ bool UEvoTables::Load(FName ClassRow)
 	LoadTable(TEXT("Enemies"), FEvoEnemiesRow::StaticStruct());
 	LoadTable(TEXT("Tuning"), FEvoTuningRow::StaticStruct());
 	LoadTable(TEXT("Messages"), FEvoMessagesRow::StaticStruct());
-	if (Tables.Num() < 8) { return false; }
+	LoadTable(TEXT("Look"), FEvoLookRow::StaticStruct());
+	LoadTable(TEXT("Palette"), FEvoPaletteRow::StaticStruct());
+	if (Tables.Num() < 10) { return false; }
 
 	for (const std::string& Key : Evo::FTuning::Names())
 	{
 		Tuning.Set(Key, Row<FEvoTuningRow>(TEXT("Tuning"), FName(UTF8_TO_TCHAR(Key.c_str()))).Value);
 	}
 	Config.T = Tuning;
+
+	Look = EvoScene::FLook(); Palette = FEvoPalette();
+	for (const std::string& Key : EvoScene::FLook::Names())
+	{
+		Look.Set(Key, Row<FEvoLookRow>(TEXT("Look"), FName(UTF8_TO_TCHAR(Key.c_str()))).Value);
+	}
+	for (int32 Slot = 0; Slot < EvoScene::NumSlots; ++Slot)
+	{
+		const FEvoPaletteRow Entry = Row<FEvoPaletteRow>(TEXT("Palette"), FName(UTF8_TO_TCHAR(EvoScene::SlotName(Slot))));
+		Palette.Colors.Add(FLinearColor(FColor::FromHex(Entry.ColorHex)));
+		Palette.Glow.Add(Entry.Glow);
+	}
 
 	ClassInfo = Row<FEvoClassRow>(TEXT("Class"), ClassRow);
 	Config.Class.Vitality = ClassInfo.Vitality; Config.Class.Stamina = ClassInfo.Stamina; Config.Class.Power = ClassInfo.Power;

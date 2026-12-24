@@ -1,0 +1,503 @@
+#include "BoaRules.h"
+#include <algorithm>
+#include <cmath>
+
+namespace Boa
+{
+	static double Wrap(double A) { return std::atan2(std::sin(A), std::cos(A)); }
+	static double TurnTo(double A, double To, double Most) { const double D = Wrap(To - A); return A + std::max(-Most, std::min(Most, D)); }
+	static double Len(double X, double Y) { return std::hypot(X, Y); }
+	double AngleBetween(double From, double To) { return Wrap(To - From); }
+
+	bool FTuning::Set(const std::string& Key, double Value)
+	{
+#define X(Name) if (Key == #Name) { Name = Value; return true; }
+		BOA_TUNING(X)
+#undef X
+		return false;
+	}
+	std::vector<std::string> FTuning::Names()
+	{
+		std::vector<std::string> Out;
+#define X(Name) Out.push_back(#Name);
+		BOA_TUNING(X)
+#undef X
+		return Out;
+	}
+	int FConfig::FindStrike(const std::string& Name) const
+	{
+		for (size_t I = 0; I < Strikes.size(); ++I) if (Strikes[I].Name == Name) return int(I);
+		return -1;
+	}
+
+	double FSim::Rand() { Seed_ = unsigned((static_cast<unsigned long long>(Seed_) * 16807ull) % 2147483647ull); return double(Seed_) / 2147483647.0; }
+
+	void FSim::Reset(unsigned Seed)
+	{
+		Seed_ = Seed ? Seed : 1; Now = 0; Stop = 0; RollHabit = 0; bLock = false; Want = EAct::None; WantAt = GuardAt = GuardPressed = DodgeAt = -9;
+		bGuard = bDodge = bDodgeWait = bWinded = false;
+		P = FPlayer(); P.Focus = C.T.FocusStart;
+		Events.clear(); Shots.clear();
+		Respawn(); Events.clear();
+	}
+	void FSim::ResetBoss()
+	{
+		B = FBoss(); B.X = Room.X + 170; B.Y = Room.Y; B.Face = 3.14159265358979323846; B.HP = B.MaxHP = B.HPShown = C.T.BossHealth * C.Level.EnemyHealth; B.Wait = 1.5;
+		Waves.clear();
+	}
+	void FSim::Respawn()
+	{
+		P.X = C.T.StartX; P.Y = Room.Y; P.Face = 0; bLock = false;
+		P.HP = P.HPShown = MaxHP(); P.Stamina = MaxStamina(); P.Flasks = C.Level.Flasks; Start(EPlayer::Idle);
+		if (B.bAlive) ResetBoss();
+		Waves.clear(); Shots.clear(); P.Breath = 0; P.Riposte = 0; P.Focus = std::max(C.T.FocusStart, P.Focus);
+		Say(EEvent::Respawn, P.X, P.Y);
+	}
+	bool FSim::NearLantern() const { return P.State != EPlayer::Dead && !B.bActive && Len(P.X - (C.T.StartX - 45), P.Y - Room.Y) < 90; }
+	bool FSim::Rest()
+	{
+		if (!NearLantern()) return false;
+		if (!B.bAlive) { B.bAlive = true; }
+		const double Focus = P.Focus; Respawn(); P.Focus = std::max(Focus, C.T.FocusStart);
+		return true;
+	}
+
+	// ---------- Buttons ----------
+	void FSim::Guard(bool bOn)
+	{
+		if (!bOn) { bGuard = false; return; }
+		if (bGuard) return;
+		bGuard = true;
+		// A fresh press opens the parry window. Mashing only blocks.
+		GuardAt = Now - GuardPressed < C.T.MashTime ? -9 : Now;
+		GuardPressed = Now;
+	}
+	void FSim::Dodge(bool bOn)
+	{
+		if (!bOn) { const bool bTap = bDodgeWait; bDodge = bDodgeWait = bWinded = false; if (bTap) Press(EAct::Roll); return; }
+		if (bDodge) return;
+		bDodge = true; DodgeAt = Now;
+		if (P.State == EPlayer::Idle && P.bMoving) bDodgeWait = true; else Press(EAct::Roll);
+	}
+	void FSim::ToggleLock() { bLock = !bLock && B.bAlive && B.bActive && Len(B.X - P.X, B.Y - P.Y) < 520; }
+
+	// ---------- Player ----------
+	void FSim::Start(EPlayer State) { P.State = State; P.T = 0; P.bHitBoss = false; P.GuardPush = 0; P.bLanded = false; }
+	bool FSim::WalkP(double X, double Y) const
+	{
+		const double R = C.T.BodyRadius;
+		const auto In = [&](double X0, double Y0, double X1, double Y1) { return X - R >= X0 && X + R <= X1 && Y - R >= Y0 && Y + R <= Y1; };
+		if (!(Len(X - Room.X, Y - Room.Y) + R <= Room.R || In(1500, 420, 1760, 580) || In(2500, 440, 2900, 560))) return false;
+		if (X + R > 2592 && X - R < 2608) return false;		// the grate past the boss
+		return !(B.bActive && B.bAlive && X - R < 1720);		// the gate behind you
+	}
+	void FSim::MoveP(double DX, double DY) { if (WalkP(P.X + DX, P.Y)) P.X += DX; if (WalkP(P.X, P.Y + DY)) P.Y += DY; }
+	bool FSim::InArc(double X, double Y, double R, double Face, double TX, double TY, double TR, double Reach, double Arc) const
+	{
+		const double D = Len(X - TX, Y - TY);
+		if (D > Reach + TR) return false;
+		if (D < R + TR + 4) return true;
+		return std::fabs(Wrap(std::atan2(TY - Y, TX - X) - Face)) < Arc;
+	}
+	bool FSim::Cast(bool bShot, double IX, double IY, bool bMoving)
+	{
+		const double Cost = bShot ? C.T.ShotCost : C.T.BreathCost;
+		if (P.Focus < Cost) { Say(EEvent::NoFocus, P.X, P.Y); return true; }
+		if (bLock) P.Face = std::atan2(B.Y - P.Y, B.X - P.X); else if (bMoving) P.Face = std::atan2(IY, IX);
+		P.Focus -= Cost; P.bShot = bShot; P.bCastDone = false; Start(EPlayer::Cast); P.StaminaWait = C.T.StaminaDelay;
+		Say(EEvent::Cast, P.X, P.Y, P.Face);
+		return true;
+	}
+	bool FSim::Try(EAct Act, double IX, double IY, bool bMoving)
+	{
+		if (Act == EAct::Roll)
+		{
+			if (P.Stamina <= 0) return false;
+			P.Stamina -= C.T.RollCost; P.StaminaWait = C.T.StaminaDelay; P.RollDir = bMoving ? std::atan2(IY, IX) : P.Face;
+			Start(EPlayer::Roll); RollHabit += 1; Say(EEvent::Roll, P.X, P.Y, P.RollDir);
+			return true;
+		}
+		if (Act == EAct::Light || Act == EAct::Heavy)
+		{
+			if (P.Stamina <= 0) return false;
+			if (Act == EAct::Light) P.Chain = P.State == EPlayer::Light ? (P.Chain + 1) % 3 : 0;
+			const FMove& M = Act == EAct::Heavy ? C.Heavy : C.Light[P.Chain];
+			P.Stamina -= M.Stamina; P.StaminaWait = C.T.StaminaDelay;
+			if (bLock) P.Face = std::atan2(B.Y - P.Y, B.X - P.X); else if (bMoving) P.Face = std::atan2(IY, IX);
+			Start(Act == EAct::Heavy ? EPlayer::Heavy : EPlayer::Light); Say(EEvent::Swing, P.X, P.Y, P.Face, M.bBig);
+			return true;
+		}
+		if (Act == EAct::Magic || Act == EAct::Shot) return Cast(Act == EAct::Shot, IX, IY, bMoving);
+		if (Act == EAct::Flask)
+		{
+			if (P.Flasks <= 0) { Say(EEvent::NoFlask, P.X, P.Y); return true; }
+			--P.Flasks; if (B.bActive && B.bAlive) ++B.FlasksUsed;
+			P.bHealed = false; Start(EPlayer::Heal); Say(EEvent::Drink, P.X, P.Y);
+		}
+		return true;
+	}
+	void FSim::Parried()
+	{
+		Stop = C.T.ParryStop; Start(EPlayer::Idle); P.Riposte = C.T.RiposteTime;
+		Say(EEvent::Parry, (P.X + B.X) / 2, (P.Y + B.Y) / 2, P.Face, true);
+		++B.Parries; Interrupt(C.T.ParryPosture);
+	}
+	void FSim::HurtP(double D, double FX, double FY, bool bFromBoss, bool bParryable)
+	{
+		if (P.State == EPlayer::Dead || P.bSafe) return;
+		D *= C.Level.DamageTaken;
+		const bool bFront = std::fabs(Wrap(std::atan2(FY - P.Y, FX - P.X) - P.Face)) < C.T.FrontAngle;
+		const double A = std::atan2(P.Y - FY, P.X - FX);
+		if (P.State == EPlayer::Block && bFront)
+		{
+			if (bParryable && bFromBoss && Now - GuardAt < C.Level.ParryWindow + C.T.ParryStillness) { GuardAt = -9; Parried(); return; }
+			P.Stamina -= D * C.T.GuardStamina; P.StaminaWait = C.T.GuardDelay;
+			if (P.Stamina < 0)
+			{
+				P.Stamina = 0; P.HP -= D * C.T.GuardBreakShare; Stop = .08; P.KX = std::cos(A) * C.T.GuardBreakPush; P.KY = std::sin(A) * C.T.GuardBreakPush;
+				Start(EPlayer::GuardBreak); Say(EEvent::GuardBreak, P.X, P.Y, A, true);
+			}
+			else
+			{
+				P.HP -= D * C.T.GuardChip; Stop = .04; P.GuardPush = C.T.GuardPushTime; P.KX = std::cos(A) * C.T.GuardPush; P.KY = std::sin(A) * C.T.GuardPush;
+				Say(EEvent::Block, P.X, P.Y, P.Face);
+			}
+			if (P.HP <= 0) { P.HP = 0; Die(); }
+			return;
+		}
+		if (B.bActive && B.bAlive) ++B.HitsTaken;
+		P.HP -= D; Stop = C.T.HurtStop; P.KX = std::cos(A) * C.T.HurtPush; P.KY = std::sin(A) * C.T.HurtPush;
+		Say(EEvent::Hurt, P.X, P.Y, A, D > 25);
+		if (P.HP <= 0) { P.HP = 0; Die(); } else Start(EPlayer::Hurt);
+	}
+	void FSim::Die() { Start(EPlayer::Dead); bLock = false; Say(EEvent::Died, P.X, P.Y); }
+
+	void FSim::UpdateCast()
+	{
+		const double At = P.bShot ? C.T.ShotAt : C.T.CastAt;
+		if (P.T < At) { if (bLock) P.Face = TurnTo(P.Face, std::atan2(B.Y - P.Y, B.X - P.X), 6 * Step); }
+		else if (!P.bCastDone)
+		{
+			P.bCastDone = true;
+			const double FX = std::cos(P.Face), FY = std::sin(P.Face);
+			if (P.bShot) { Shots.push_back({ P.X + FX * 20, P.Y + FY * 20, FX * C.T.ShotSpeed, FY * C.T.ShotSpeed, C.T.ShotLife, false }); Say(EEvent::Shot, P.X, P.Y, P.Face); }
+			else { P.Breath = C.T.BreathTime; Say(EEvent::Breath, P.X, P.Y); }
+		}
+		if (P.State == EPlayer::Cast && P.T > (P.bShot ? C.T.ShotTime : C.T.CastTime)) Start(EPlayer::Idle);
+	}
+	void FSim::UpdatePlayer()
+	{
+		const FTuning& T = C.T; const double Dt = Step, R = T.BodyRadius;
+		P.T += Dt; P.bSafe = false;
+		double IX = MoveX, IY = MoveY; const double IL = Len(IX, IY); if (IL > 1) { IX /= IL; IY /= IL; }
+		const bool bMoving = IL > .15;
+		const auto Aim = [&] { return std::atan2(B.Y - P.Y, B.X - P.X); };
+		if (bLock && (!B.bAlive || !B.bActive || Len(B.X - P.X, B.Y - P.Y) > 700)) bLock = false;
+		P.bMoving = bMoving;
+		if (bDodgeWait && Now - DodgeAt >= T.SprintDelay) bDodgeWait = false;
+		if (P.Stamina <= 0 && P.bSprint) bWinded = true;
+		P.bSprint = bDodge && !bDodgeWait && !bWinded && bMoving && P.Stamina > 0 && P.State == EPlayer::Idle && Now - DodgeAt >= T.SprintDelay;
+		const EAct Now_ = Want != EAct::None && Now - WantAt < T.BufferTime ? Want : EAct::None;
+		const bool bHold = bGuard || Now - GuardPressed < T.GuardMinimum;
+		if (P.Riposte > 0) P.Riposte = std::max(0.0, P.Riposte - Dt);
+		const double X0 = P.X, Y0 = P.Y; const EPlayer State = P.State;
+		switch (State)
+		{
+		case EPlayer::Idle:
+		{
+			const double Speed = T.WalkSpeed * (P.bSprint ? T.SprintScale : 1);
+			if (P.bSprint) { P.Stamina = std::max(0.0, P.Stamina - T.SprintStamina * Dt); P.StaminaWait = .5; }
+			if (bMoving) MoveP(IX * Speed * Dt, IY * Speed * Dt);
+			if (bLock && !P.bSprint) P.Face = Aim(); else if (bMoving) P.Face = TurnTo(P.Face, std::atan2(IY, IX), T.TurnRate * Dt);
+			if (Now_ != EAct::None && Try(Now_, IX, IY, bMoving)) Want = EAct::None;
+			else if (bHold && P.Stamina > 0) Start(EPlayer::Block);
+			break;
+		}
+		case EPlayer::Block:
+			if (P.GuardPush > 0) { P.GuardPush -= Dt; MoveP(P.KX * Dt, P.KY * Dt); P.KX *= .85; P.KY *= .85; }
+			else
+			{
+				if (bMoving) MoveP(IX * T.GuardSpeed * Dt, IY * T.GuardSpeed * Dt);
+				if (bLock) P.Face = Aim(); else if (bMoving) P.Face = TurnTo(P.Face, std::atan2(IY, IX), T.GuardTurnRate * Dt);
+				if (Now_ != EAct::None && Try(Now_, IX, IY, bMoving)) Want = EAct::None; else if (!bHold) Start(EPlayer::Idle);
+			}
+			break;
+		case EPlayer::Cast: UpdateCast(); break;
+		case EPlayer::GuardBreak: MoveP(P.KX * Dt, P.KY * Dt); P.KX *= .88; P.KY *= .88; if (P.T > T.GuardBreakTime) Start(EPlayer::Idle); break;
+		case EPlayer::Roll:
+		{
+			P.bSafe = P.T > T.RollSafeFrom && P.T < T.RollSafeTo;
+			const double Speed = P.T < T.RollFastTime ? T.RollFast : T.RollSlow;
+			MoveP(std::cos(P.RollDir) * Speed * Dt, std::sin(P.RollDir) * Speed * Dt); P.Face = P.RollDir;
+			if (P.T > T.RollTime) Start(EPlayer::Idle);
+			break;
+		}
+		case EPlayer::Light: case EPlayer::Heavy:
+		{
+			const FMove& M = Move(); const bool bLight = State == EPlayer::Light;
+			const double Damage = (bLight ? T.LightBase + (C.Strength - 10) * T.LightPerStrength : T.HeavyBase + (C.Strength - 10) * T.HeavyPerStrength) * M.Damage;
+			if (M.bHop && !P.bLanded && P.T >= M.WindUp + .03) { P.bLanded = true; Say(EEvent::Land, P.X + std::cos(P.Face) * 30, P.Y + std::sin(P.Face) * 30); }
+			if (P.T < M.WindUp && bLock) P.Face = TurnTo(P.Face, Aim(), T.SwingTurnRate * Dt);
+			if (P.Recoil > 0) { P.Recoil -= Dt; MoveP(-std::cos(P.Face) * T.RecoilSpeed * Dt, -std::sin(P.Face) * T.RecoilSpeed * Dt); }
+			if (P.T > M.WindUp - .05 && P.T < M.WindUp + M.Active) MoveP(std::cos(P.Face) * M.Lunge * Dt, std::sin(P.Face) * M.Lunge * Dt);
+			if (P.T >= M.WindUp && P.T < M.WindUp + M.Active && B.bAlive && B.bActive && !P.bHitBoss && InArc(P.X, P.Y, R, P.Face, B.X, B.Y, T.BossRadius, M.Reach, M.Arc))
+			{
+				P.bHitBoss = true; HitBoss(Damage, M.bBig, false, 0);
+			}
+			if (P.State == State)
+			{
+				const double Share = bLight && Now_ == EAct::Light ? T.ChainCancel : T.RollCancel;
+				if (P.T > M.WindUp + M.Active + M.Recover * Share && Now_ != EAct::None && Now_ != EAct::Flask) { if (Try(Now_, IX, IY, bMoving)) Want = EAct::None; }
+				else if (P.T > M.WindUp + M.Active + M.Recover) Start(EPlayer::Idle);
+			}
+			break;
+		}
+		case EPlayer::Heal:
+			if (bMoving) MoveP(IX * T.HealSpeed * Dt, IY * T.HealSpeed * Dt);
+			if (P.T > T.HealAt && !P.bHealed) { P.bHealed = true; P.HP = std::min(MaxHP(), P.HP + std::max(T.HealFlat, MaxHP() * T.HealShare)); Say(EEvent::Heal, P.X, P.Y); }
+			if (P.T > T.HealTime) Start(EPlayer::Idle);
+			break;
+		case EPlayer::Hurt: MoveP(P.KX * Dt, P.KY * Dt); P.KX *= .86; P.KY *= .86; if (P.T > T.HurtTime) Start(EPlayer::Idle); break;
+		case EPlayer::Dead: if (P.T > T.DeadTime) Respawn(); break;
+		}
+		if (P.State == EPlayer::Idle || P.State == EPlayer::Block || P.State == EPlayer::Heal || P.State == EPlayer::Hurt)
+		{
+			P.StaminaWait -= Dt;
+			if (P.StaminaWait <= 0) P.Stamina = std::min(MaxStamina(), P.Stamina + (P.State == EPlayer::Heal || P.State == EPlayer::Block ? T.StaminaRegenBusy : T.StaminaRegen) * Dt);
+		}
+		P.VX = (P.X - X0) / Dt; P.VY = (P.Y - Y0) / Dt;
+		P.HPShown = P.HPShown > P.HP ? std::max(P.HP, P.HPShown - 40 * Dt) : P.HP;
+		if (B.bAlive && B.bActive)
+		{
+			const double D = Len(P.X - B.X, P.Y - B.Y), M = R + T.BossRadius;
+			if (D < M && D > 0) { const double A = std::atan2(P.Y - B.Y, P.X - B.X); MoveP(std::cos(A) * (M - D), std::sin(A) * (M - D)); }
+		}
+		if (P.State != EPlayer::Dead && B.bAlive && !B.bActive && P.X > T.WakeX && P.X < 2500) { B.bActive = true; B.Wait = T.BossFirstWait; Say(EEvent::Wake, B.X, B.Y); }
+	}
+	void FSim::UpdateArts()
+	{
+		P.Breath = std::max(0.0, P.Breath - Step);
+		for (FShot& S : Shots)
+		{
+			S.X += S.VX * Step; S.Y += S.VY * Step; S.Life -= Step;
+			const bool bOpen = Len(S.X - Room.X, S.Y - Room.Y) <= Room.R || (S.X >= 1500 && S.X <= 1760 && S.Y >= 420 && S.Y <= 580) || (S.X >= 2500 && S.X <= 2900 && S.Y >= 440 && S.Y <= 560);
+			if (!bOpen) { S.Life = 0; Say(EEvent::ShotGone, S.X, S.Y); }
+			else if (B.bAlive && B.bActive && Len(B.X - S.X, B.Y - S.Y) < C.T.BossRadius + C.T.ShotReach)
+			{
+				HitBoss(C.T.ShotDamage * (1 + (C.Strength - 10) * C.T.ArtPerStrength), false, true, C.T.ShotPosture); S.Life = 0;
+			}
+		}
+		Shots.erase(std::remove_if(Shots.begin(), Shots.end(), [](const FShot& S) { return S.Life <= 0; }), Shots.end());
+	}
+
+	// ---------- Ossric ----------
+	void FSim::Go(EBoss State) { B.State = State; B.T = 0; B.bHit = B.bSwung = false; B.Did = 0; B.Held = 0; }
+	void FSim::RestBoss(double Time) { Go(EBoss::Rest); B.Rest = Time * (C.Level.BossRest * .5 + .5); }
+	void FSim::BeginStrike()
+	{
+		// Some blows can be held back, more often against a player who rolls early
+		const FStrike& S = C.Strikes[B.String[B.Index]];
+		B.Held = S.Delay > 0 && Rand() < C.T.BossDelayChance + std::min(C.T.BossDelayMost, RollHabit * C.T.BossDelayPerRoll) ? S.Delay : 0;
+	}
+	double FSim::StrikeWindUp() const { return C.Strikes[B.String[B.Index]].WindUp * (B.Phase == 1 ? 1 : B.Phase == 2 ? C.T.BossTempo2 : C.T.BossTempo3) + B.Held; }
+	double FSim::Tolls(int Beat) const
+	{
+		const double One[] = { C.T.Toll1A }, Two[] = { C.T.Toll2A, C.T.Toll2B, C.T.Toll2C }, Three[] = { C.T.Toll3A, C.T.Toll3B, C.T.Toll3C, C.T.Toll3D };
+		const int N = B.Phase == 1 ? 1 : B.Phase == 2 ? 3 : 4;
+		return Beat >= N ? -1 : B.Phase == 1 ? One[Beat] : B.Phase == 2 ? Two[Beat] : Three[Beat];
+	}
+	bool FSim::MoveBoss(double DX, double DY)
+	{
+		double X = B.X + DX, Y = B.Y + DY; const double D = Len(X - Room.X, Y - Room.Y), M = Room.R - C.T.BossRadius; const bool bWall = D > M;
+		if (bWall) { X = Room.X + (X - Room.X) / D * M; Y = Room.Y + (Y - Room.Y) / D * M; }
+		B.X = X; B.Y = Y;
+		return bWall;
+	}
+	void FSim::RingBell(double Strength) { Waves.push_back({ B.X, B.Y, C.T.BossRadius, C.T.WaveDamage * Strength, C.T.WaveSpeed, 0, Room.R * 2, false }); Say(EEvent::Toll, B.X, B.Y, 0, Strength >= 1); }
+	void FSim::Interrupt(double Posture)
+	{
+		B.Posture += Posture; B.bEnded = false;
+		if (B.Posture >= 100) { B.Posture = 0; Go(EBoss::Broken); P.Riposte = C.T.BrokenRiposte; Say(EEvent::PostureBreak, B.X, B.Y, 0, true); }
+		else Go(EBoss::Reel);
+	}
+	void FSim::HitBoss(double D, bool bHeavy, bool bArt, double Posture)
+	{
+		const double A = std::atan2(B.Y - P.Y, B.X - P.X);
+		if (B.State == EBoss::Shift) { Say(EEvent::Block, B.X, B.Y, A); return; }
+		if (!bArt)
+		{
+			if (P.Riposte > 0) { D *= C.T.RiposteScale; P.Riposte = 0; bHeavy = true; Say(EEvent::Riposte, B.X, B.Y, A, true); }
+			P.Focus = std::min(C.T.FocusMax, P.Focus + (bHeavy ? C.T.FocusHeavy : C.T.FocusLight));
+			P.Recoil = bHeavy ? C.T.RecoilHeavy : C.T.RecoilLight;
+		}
+		Stop = bHeavy ? C.T.StopHeavy : C.T.StopLight;
+		Say(EEvent::Hit, B.X - std::cos(A) * C.T.BossRadius * .8, B.Y - std::sin(A) * C.T.BossRadius * .8, A, bHeavy);
+		// A heavy blow before the first toll hushes the bell
+		if (B.State == EBoss::Toll && bHeavy && !B.Did && !bArt)
+		{
+			HurtBoss(D, 0);
+			if (B.bAlive && B.State == EBoss::Toll) { Interrupt(C.T.PostureHush); Say(EEvent::Hush, B.X, B.Y); }
+			return;
+		}
+		HurtBoss(D, bArt ? Posture : bHeavy ? C.T.PostureHeavy : C.T.PostureLight);
+	}
+	void FSim::HurtBoss(double D, double Posture)
+	{
+		if (B.State == EBoss::Shift || !B.bAlive) return;
+		B.HP -= D * (B.State == EBoss::Broken ? C.T.BrokenDamage : 1); B.Posture += Posture * (B.State == EBoss::Rest ? C.T.PostureRestScale : 1);
+		if (B.State != EBoss::Broken && B.State != EBoss::Reel && B.Posture >= 100) { B.Posture = 0; Go(EBoss::Broken); P.Riposte = C.T.BrokenRiposte; Say(EEvent::PostureBreak, B.X, B.Y, 0, true); }
+		if (B.Phase < 3 && B.HP < B.MaxHP * (B.Phase == 1 ? C.T.Phase2At : C.T.Phase3At)) { ++B.Phase; B.bPending = true; B.HP = std::max(B.HP, B.MaxHP * (B.Phase == 2 ? C.T.Phase2Floor : C.T.Phase3Floor)); }
+		if (B.HP <= 0) { B.HP = 0; B.bAlive = false; B.State = EBoss::Dead; B.T = 0; Waves.clear(); bLock = false; P.Riposte = 0; Say(EEvent::Won, B.X, B.Y, 0, true); }
+	}
+	void FSim::UpdateString(double Dt, double D, double A)
+	{
+		const FStrike& S = C.Strikes[B.String[B.Index]]; const double WindUp = StrikeWindUp(), FX = std::cos(B.Face), FY = std::sin(B.Face);
+		if (B.T < WindUp)
+		{
+			if (B.T < WindUp - S.AimLock) B.Face = TurnTo(B.Face, A, S.TurnRate * Dt);
+			if (S.Shape == EShape::Arc && D > S.Reach * .62 && B.T < WindUp - .12) MoveBoss(FX * C.T.BossStep * Dt, FY * C.T.BossStep * Dt);
+			if (S.Shape == EShape::Leap)
+			{
+				const double H = WindUp - .45;
+				if (B.T < H)
+				{
+					B.TX = P.X + P.VX * .3; B.TY = P.Y + P.VY * .3;
+					const double DD = Len(B.TX - Room.X, B.TY - Room.Y), M = Room.R - C.T.BossRadius;
+					if (DD > M) { B.TX = Room.X + (B.TX - Room.X) / DD * M; B.TY = Room.Y + (B.TY - Room.Y) / DD * M; }
+					B.SX = B.X; B.SY = B.Y;
+				}
+				else { const double K = std::max(0.0, std::min(1.0, (B.T - H) / .45)), E = K * K * (3 - 2 * K); B.X = B.SX + (B.TX - B.SX) * E; B.Y = B.SY + (B.TY - B.SY) * E; }
+			}
+			if (S.Shape == EShape::Circle) { B.TX = B.X + FX * S.Offset; B.TY = B.Y + FY * S.Offset; }
+			return;
+		}
+		if (B.T < WindUp + S.Active)
+		{
+			if (!B.bSwung) { B.bSwung = true; Say(EEvent::BossSwing, B.X, B.Y, B.Face, true); }
+			if (S.Lunge > 0)
+			{
+				const double Speed = S.Lunge * (S.Shape == EShape::Dash ? BossPace() : 1) * Dt;
+				if (MoveBoss(FX * Speed, FY * Speed) && S.Shape == EShape::Dash && !B.Did) { B.Did = 1; Say(EEvent::Slam, B.X, B.Y); }
+			}
+			if (!B.bHit)
+			{
+				if (S.Shape == EShape::Circle || S.Shape == EShape::Leap)
+				{
+					B.bHit = true; Say(EEvent::Slam, B.TX, B.TY, 0, true);
+					if (Len(P.X - B.TX, P.Y - B.TY) < S.Radius + C.T.BodyRadius * .4) HurtP(S.Damage, B.TX, B.TY, false, false);
+				}
+				else if (S.Reach > 0 && InArc(B.X, B.Y, C.T.BossRadius, B.Face, P.X, P.Y, C.T.BodyRadius, S.Reach, S.Arc)) { B.bHit = true; HurtP(S.Damage, B.X, B.Y, true, S.bParryable); }
+			}
+			return;
+		}
+		if (S.BellPhase > 0 && !B.bEnded) { B.bEnded = true; if (B.Phase >= S.BellPhase) RingBell(C.T.WaveQuiet); }
+		if (B.T >= WindUp + S.Active + S.Gap)
+		{
+			if (B.Index < int(B.String.size()) - 1 && P.State != EPlayer::Dead) { ++B.Index; B.T = 0; B.bHit = B.bSwung = B.bEnded = false; B.Did = 0; BeginStrike(); }
+			else { B.bEnded = false; RestBoss(S.Recover + C.T.BossStringRest * double(B.String.size() - 1)); }
+		}
+	}
+	void FSim::UpdateBoss(double Dt)
+	{
+		const FTuning& T = C.T;
+		B.HPShown = B.HPShown > B.HP ? std::max(B.HP, B.HPShown - 90 * Dt) : B.HP;
+		if (!B.bAlive) { B.T += Dt; return; }
+		if (!B.bActive) return;
+		B.T += Dt; B.FightTime += Dt;
+		if (B.State != EBoss::Rest) B.Posture = std::max(0.0, B.Posture - T.PostureDecay * Dt);
+		if (P.State == EPlayer::Heal && !B.bSawHeal) { B.bSawHeal = true; if (B.PunishAfter < Now) { B.Wait = std::min(B.Wait, T.BossPunish); B.PunishAfter = Now + T.BossPunishEvery; } }
+		if (P.State != EPlayer::Heal) B.bSawHeal = false;
+		const auto Shift = [&] { B.bPending = false; Go(EBoss::Shift); Say(EEvent::Phase, B.X, B.Y, 0, true); };
+		switch (B.State)
+		{
+		case EBoss::Rest:
+			if (B.bPending && B.T > .25) { Shift(); return; }
+			if (B.T >= B.Rest) { Go(EBoss::Idle); B.Wait = (T.BossWaitBase + Rand() * T.BossWaitExtra) * C.Level.BossRest / BossPace(); }
+			return;
+		case EBoss::Reel: if (B.T > T.ReelTime) { Go(EBoss::Idle); B.Wait = .5; } return;
+		case EBoss::Broken: if (B.T > T.BrokenTime) { Go(EBoss::Idle); B.Wait = .5; } return;
+		case EBoss::Idle: if (B.bPending) { Shift(); return; } break;
+		default: break;
+		}
+		const double D = Len(B.X - P.X, B.Y - P.Y), A = std::atan2(P.Y - B.Y, P.X - B.X);
+		if (B.State == EBoss::String) { UpdateString(Dt, D, A); return; }
+		if (B.State == EBoss::Shift)
+		{
+			if (B.T > .7 && !B.Did) { B.Did = 1; RingBell(1); }
+			if (B.T > 1.35 && B.Did == 1) { B.Did = 2; RingBell(1); }
+			if (B.T > 2.1) RestBoss(.5);
+			return;
+		}
+		if (B.State == EBoss::Toll)
+		{
+			B.Face = TurnTo(B.Face, A, 1.5 * Dt);
+			const double Next = Tolls(B.Did);
+			if (Next >= 0 && B.T >= Next)
+			{
+				++B.Did; RingBell(1);
+				// Once the bell cracks, the two braziers farthest from you answer it
+				if (B.Phase >= 2 && B.Did == 1)
+				{
+					std::vector<std::pair<double, double>> Fires;
+					for (double Q : Braziers) Fires.push_back({ Room.X + std::cos(Q) * (Room.R - BrazierInset), Room.Y + std::sin(Q) * (Room.R - BrazierInset) });
+					std::stable_sort(Fires.begin(), Fires.end(), [&](const auto& M, const auto& N) { return Len(M.first - P.X, M.second - P.Y) > Len(N.first - P.X, N.second - P.Y); });
+					for (int I = 0; I < 2; ++I) Waves.push_back({ Fires[I].first, Fires[I].second, 4, T.EchoDamage, T.EchoSpeed, T.EchoWait, T.EchoReach, false });
+				}
+			}
+			int Last = 0; while (Tolls(Last + 1) >= 0) ++Last;
+			if (B.T > Tolls(Last) + .35) RestBoss(T.TollRest);
+			return;
+		}
+		B.Face = TurnTo(B.Face, A, T.BossTurnRate * Dt);
+		if (D > T.BossRadius + T.BodyRadius + 28) MoveBoss(std::cos(B.Face) * T.BossSpeed * BossPace() * Dt, std::sin(B.Face) * T.BossSpeed * BossPace() * Dt);
+		B.Wait -= Dt;
+		if (B.Wait > 0 || P.State == EPlayer::Dead) return;
+		// Choose what to do next, avoiding the last choice when there are others
+		const bool bNear = D < T.BossNear, bBehind = std::fabs(Wrap(A - B.Face)) > 1.6 && D < T.BossElbowReach, bHeal = P.State == EPlayer::Heal;
+		std::vector<std::pair<int, double>> Options;
+		for (size_t I = 0; I < C.Strings.size(); ++I)
+		{
+			const FCombo& S = C.Strings[I];
+			if (S.bPunishHeal != bHeal || B.Phase < S.MinPhase || B.Phase > S.MaxPhase) continue;
+			const double Weight = (bNear ? S.Near : S.Far) + (bBehind ? S.Behind : 0);
+			if (Weight > 0) Options.push_back({ int(I), Weight });
+		}
+		if (Options.size() > 2 && !B.Last.empty())
+		{
+			const std::string Last = B.Last.back();
+			Options.erase(std::remove_if(Options.begin(), Options.end(), [&](const auto& O) { return C.Strings[O.first].Memory == Last; }), Options.end());
+		}
+		double Sum = 0; for (const auto& O : Options) Sum += O.second;
+		double Roll = Rand() * Sum;
+		if (Options.empty()) return;
+		int Chosen = Options[0].first;
+		for (const auto& O : Options) if ((Roll -= O.second) < 0) { Chosen = O.first; break; }
+		const FCombo& S = C.Strings[Chosen];
+		B.Last.push_back(S.Memory); if (B.Last.size() > 3) B.Last.erase(B.Last.begin());
+		if (S.Strikes.empty()) Go(EBoss::Toll);
+		else { Go(EBoss::String); B.String = S.Strikes; B.Index = 0; BeginStrike(); }
+	}
+	void FSim::UpdateWaves(double Dt)
+	{
+		for (size_t I = 0; I < Waves.size(); ++I)
+		{
+			FWave& W = Waves[I];
+			if (W.Wait > 0) { W.Wait -= Dt; continue; }
+			W.R += W.Speed * Dt;
+			if (!W.bHit && P.State != EPlayer::Dead && std::fabs(Len(P.X - W.X, P.Y - W.Y) - W.R) < C.T.WaveWidth && !P.bSafe) { W.bHit = true; HurtP(W.Damage, W.X, W.Y, false, false); }
+		}
+		Waves.erase(std::remove_if(Waves.begin(), Waves.end(), [](const FWave& W) { return W.R >= W.Most; }), Waves.end());
+	}
+
+	void FSim::Tick()
+	{
+		Now += Step;
+		if (Stop > 0) { Stop -= Step; return; }
+		RollHabit *= std::exp(-Step / 10);
+		UpdatePlayer();
+		UpdateArts();
+		const double World = Step * (P.Breath > 0 ? C.T.BreathSlow : 1);
+		UpdateBoss(World);
+		UpdateWaves(World);
+	}
+}

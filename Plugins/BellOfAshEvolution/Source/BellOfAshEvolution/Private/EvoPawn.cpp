@@ -1,15 +1,12 @@
 #include "EvoPawn.h"
 #include "Camera/CameraComponent.h"
-#include "Components/AudioComponent.h"
-#include "DrawDebugHelpers.h"
+#include "Components/PointLightComponent.h"
 #include "Engine/World.h"
 #include "EvoTables.h"
 #include "EvoVisuals.h"
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
-#include "Kismet/GameplayStatics.h"
 #include "ResonanceComponent.h"
-#include "Sound/SoundWaveProcedural.h"
 
 namespace EvoLook
 {
@@ -18,6 +15,7 @@ namespace EvoLook
 	static const FLinearColor Gold(0.87f, 0.392f, 0.03f);
 	static const FLinearColor Cyan(0.159f, 0.807f, 0.578f);
 	static FVector At(const Evo::FV2& V, double Z = 0.0) { return FVector(V.X, V.Y, Z); }
+	static EvoScene::FV3 Scene(const Evo::FV2& V, float Z = 0.f) { EvoScene::FV3 Out; Out.X = V.X; Out.Y = V.Y; Out.Z = Z; return Out; }
 	static float Ease(float K) { K = FMath::Clamp(K, 0.f, 1.f); return K * K * (3.f - 2.f * K); }
 }
 
@@ -32,6 +30,22 @@ AEvoPawn::AEvoPawn()
 	Camera->PostProcessSettings.bOverride_AutoExposureMaxBrightness = true;
 	Camera->PostProcessSettings.AutoExposureMinBrightness = 1.f;
 	Camera->PostProcessSettings.AutoExposureMaxBrightness = 1.f;
+	Camera->PostProcessSettings.bOverride_BloomIntensity = true;
+	Camera->PostProcessSettings.bOverride_VignetteIntensity = true;
+	Camera->PostProcessSettings.bOverride_FilmGrainIntensity = true;
+	Camera->PostProcessSettings.bOverride_SceneFringeIntensity = true;
+	Camera->PostProcessSettings.bOverride_ColorSaturation = true;
+	Camera->PostProcessSettings.bOverride_ColorContrast = true;
+	Camera->PostProcessSettings.bOverride_MotionBlurAmount = true;
+	Camera->PostProcessSettings.MotionBlurAmount = 0.f;
+	AuraLight = CreateDefaultSubobject<UPointLightComponent>(TEXT("AuraLight"));
+	AuraLight->SetupAttachment(RootComponent);
+	// Low, so it lights the floor and the hem of the cloak rather than burning out the hood
+	AuraLight->SetRelativeLocation(FVector(0, 0, 28));
+	AuraLight->IntensityUnits = ELightUnits::Candelas;
+	AuraLight->Intensity = 0.f;
+	AuraLight->CastShadows = false;
+	AuraLight->VolumetricScatteringIntensity = 4.f;
 	Resonance = CreateDefaultSubobject<UResonanceComponent>(TEXT("Resonance"));
 	bUseControllerRotationYaw = false;
 }
@@ -51,15 +65,23 @@ void AEvoPawn::BeginPlay()
 	CameraPitch = Sim.C.T.CameraPitch;
 
 	UWorld* World = GetWorld();
-	Arena = World->SpawnActor<AEvoArena>();
-	Arena->Build(Sim.C.T.ArenaRadius, FVector(Sim.C.T.EmberX, Sim.C.T.EmberY, 0));
+	Fx = World->SpawnActor<AEvoFx>();
+	BuildArena();
 	Body = World->SpawnActor<AEvoFighterVisual>();
-	Body->BuildNameless();
+	Body->Show(EvoScene::BuildNameless(), Tables->Palette);
 	if (APlayerController* PC = Cast<APlayerController>(GetController()))
 	{
 		PC->SetInputMode(FInputModeGameOnly());
 		PC->SetShowMouseCursor(false);
 	}
+}
+
+void AEvoPawn::BuildArena()
+{
+	if (Arena) { Arena->Destroy(); }
+	Arena = GetWorld()->SpawnActor<AEvoArena>();
+	Arena->Build(Sim.C.T.ArenaRadius, FVector(Sim.C.T.EmberX, Sim.C.T.EmberY, 0), *Tables);
+	AuraLight->SetAttenuationRadius(FMath::Max(50.f, Tables->Look.AuraReach));
 }
 
 void AEvoPawn::Tick(float DeltaSeconds)
@@ -84,8 +106,16 @@ void AEvoPawn::Tick(float DeltaSeconds)
 		Input.Move = Held.Move; Input.bSprint = Held.bSprint; Input.bGuard = Held.bGuard;
 	}
 	HandleEvents();
-	UpdateBodies();
+	Clock += Dt;
+	UpdateMood(Dt);
+	UpdateBodies(Dt);
+	UpdateTrail(Dt);
+	UpdateAura(Dt);
 	DrawTells();
+	Arena->Breathe(*Fx, Tables->Look, Mood, MoodAmount * Tables->Look.MoodShift, Clock);
+	Fx->DrawMotes(EvoLook::At(Sim.P.Pos), Tables->Look, FMath::Lerp(EvoLook::Torch, Mood, MoodAmount * Tables->Look.MoodShift), 5.f, Clock);
+	Fx->StepSparks(Dt);
+	Fx->Commit();
 	UpdateCamera(Dt);
 }
 
@@ -153,6 +183,7 @@ void AEvoPawn::PlaytestKeys()
 			Sim.P.MaxHP = Sim.C.Class.Vitality; Sim.P.MaxStamina = Sim.C.Class.Stamina; Sim.P.MaxMagic = Sim.C.Class.Magic;
 			Sim.P.HP = FMath::Min(Sim.P.HP, Sim.P.MaxHP);
 			Camera->SetFieldOfView(Sim.C.T.CameraFOV);
+			BuildArena();
 			ShowMessage(TEXT("Playtest: tables reloaded"));
 		}
 		else { ShowMessage(TEXT("Playtest: tables have an error, kept the old numbers")); }
@@ -163,12 +194,9 @@ void AEvoPawn::PlaytestKeys()
 // ---------- What happened this frame ----------
 void AEvoPawn::ShowMessage(const FString& Text) { MessageText = Text; MessageAge = 0.f; }
 
-void AEvoPawn::Burst(const FVector& Location, const Evo::FV2& Direction, int32 Count, float Speed, float Spread, float Size, float Life, const FLinearColor& Color)
+void AEvoPawn::Burst(const FVector& Location, const Evo::FV2& Direction, int32 Count, float Speed, float Spread, float Size, float Life, const FLinearColor& Color, float Glow)
 {
-	if (AEvoBurst* Made = GetWorld()->SpawnActor<AEvoBurst>(Location, FRotator::ZeroRotator))
-	{
-		Made->Launch(Count, EvoLook::At(Direction), Speed, Spread, Size, Life, Color);
-	}
+	Fx->Burst(Location, EvoLook::At(Direction), Count, Speed, Spread, Size, Life, Color, Glow);
 }
 
 void AEvoPawn::HandleEvents()
@@ -182,38 +210,39 @@ void AEvoPawn::HandleEvents()
 		switch (E.Type)
 		{
 		case Evo::EEv::Hit:
-			Burst(Chest, E.Dir, FMath::RoundToInt32(T.SparksLight), 520.f, 0.6f, 5.f, 0.45f, EvoLook::Gold);
+			Burst(Chest, E.Dir, FMath::RoundToInt32(T.SparksLight), 520.f, 0.6f, 5.f, 0.45f, EvoLook::Gold, 7.f);
 			Shake = FMath::Max(Shake, T.ShakeLight);
 			PlayTone(EEvoSound::Whack, 0.8f);
 			break;
 		case Evo::EEv::HeavyHit:
-			Burst(Chest, E.Dir, FMath::RoundToInt32(T.SparksHeavy), 760.f, 0.7f, 7.f, 0.55f, EvoLook::Torch);
+			Burst(Chest, E.Dir, FMath::RoundToInt32(T.SparksHeavy), 760.f, 0.7f, 7.f, 0.55f, EvoLook::Torch, 7.f);
 			Shake = FMath::Max(Shake, T.ShakeHeavy);
 			PlayTone(EEvoSound::Whack, 1.f);
 			break;
 		case Evo::EEv::FoeDied:
 			++Kills;
-			Burst(EvoLook::At(E.Pos, 90.0), E.Dir, FMath::RoundToInt32(T.DeathPieces), 480.f, 0.9f, 20.f, 1.4f, FLinearColor(0.095f, 0.072f, 0.117f));
+			Burst(EvoLook::At(E.Pos, 90.0), E.Dir, FMath::RoundToInt32(T.DeathPieces), 480.f, 0.9f, 20.f, 1.4f, FLinearColor(0.095f, 0.072f, 0.117f), 0.f);
+			Burst(EvoLook::At(E.Pos, 100.0), E.Dir, FMath::RoundToInt32(T.DeathPieces), 300.f, 1.2f, 6.f, 1.6f, EvoLook::Torch, 9.f);
 			break;
 		case Evo::EEv::Parry:
-			Burst(Chest, E.Dir, FMath::RoundToInt32(T.SparksHeavy), 640.f, 1.2f, 4.f, 0.4f, FLinearColor::White);
+			Burst(Chest, E.Dir, FMath::RoundToInt32(T.SparksHeavy), 640.f, 1.2f, 4.f, 0.4f, FLinearColor::White, 7.f);
 			Rings.Add({ EvoLook::At(E.Pos, 3.0), 220.f, FLinearColor::White, 0.f, 0.35f });
 			Shake = FMath::Max(Shake, T.ShakeLight);
 			PlayTone(EEvoSound::Clang, 1.f);
 			break;
 		case Evo::EEv::Block:
-			Burst(Chest, E.Dir, FMath::RoundToInt32(T.SparksLight * 0.5f), 420.f, 1.f, 4.f, 0.3f, EvoLook::Gold);
+			Burst(Chest, E.Dir, FMath::RoundToInt32(T.SparksLight * 0.5f), 420.f, 1.f, 4.f, 0.3f, EvoLook::Gold, 7.f);
 			PlayTone(EEvoSound::Clang, 0.5f);
 			break;
 		case Evo::EEv::GuardBreak:
 		case Evo::EEv::Hurt:
-			Burst(Chest, E.Dir, FMath::RoundToInt32(T.SparksLight), 480.f, 0.7f, 5.f, 0.4f, FLinearColor(0.27f, 0.014f, 0.012f));
+			Burst(Chest, E.Dir, FMath::RoundToInt32(T.SparksLight), 480.f, 0.7f, 5.f, 0.4f, FLinearColor(0.27f, 0.014f, 0.012f), 7.f);
 			Shake = FMath::Max(Shake, T.ShakeHeavy);
 			PlayTone(EEvoSound::Whack, 1.f);
 			break;
 		case Evo::EEv::Burst:
 			Rings.Add({ EvoLook::At(E.Pos, 4.0), E.Value, EvoLook::Torch, 0.f, 0.4f });
-			Burst(EvoLook::At(E.Pos, 60.0), E.Dir, FMath::RoundToInt32(T.SparksHeavy), 700.f, 1.4f, 9.f, 0.6f, EvoLook::Torch);
+			Burst(EvoLook::At(E.Pos, 60.0), E.Dir, FMath::RoundToInt32(T.SparksHeavy), 700.f, 1.4f, 9.f, 0.6f, EvoLook::Torch, 7.f);
 			break;
 		case Evo::EEv::Reave:
 			Rings.Add({ EvoLook::At(E.Pos, 4.0), E.Value, EvoLook::Cyan, 0.f, 0.45f });
@@ -256,40 +285,18 @@ void AEvoPawn::HandleEvents()
 void AEvoPawn::PlayTone(EEvoSound Kind, float Volume)
 {
 	const Evo::FTuning& T = Sim.C.T;
-	const float Pitch = 1.f + FMath::FRandRange(-T.WhackPitchVary, T.WhackPitchVary);
-	const float Length = Kind == EEvoSound::Whack ? 0.18f : Kind == EEvoSound::Clang ? 0.5f : 2.2f;
-	constexpr int32 SampleRate = 32000;
-	TArray<int16> Samples;
-	Samples.SetNumZeroed(FMath::RoundToInt32(Length * SampleRate));
-	for (int32 I = 0; I < Samples.Num(); ++I)
-	{
-		const float Time = static_cast<float>(I) / SampleRate;
-		const auto Partial = [Time, Pitch](float Hz, float Decay) { return FMath::Sin(UE_TWO_PI * Hz * Pitch * Time) * FMath::Exp(-Decay * Time); };
-		float Value = 0.f;
-		if (Kind == EEvoSound::Whack) { Value = Partial(95.f, 22.f) * 0.8f + FMath::FRandRange(-1.f, 1.f) * FMath::Exp(-55.f * Time) * 0.6f; }
-		else if (Kind == EEvoSound::Clang) { Value = Partial(1320.f, 12.f) * 0.35f + Partial(2110.f, 16.f) * 0.25f + Partial(3370.f, 24.f) * 0.2f; }
-		else { Value = Partial(110.f, 1.6f) * 0.4f + Partial(220.f, 2.f) * 0.3f + Partial(262.f, 2.6f) * 0.2f + Partial(440.f, 4.f) * 0.12f; }
-		const float FadeOut = FMath::Min(1.f, (Length - Time) * 40.f);
-		Samples[I] = static_cast<int16>(FMath::Clamp(Value * FadeOut, -1.f, 1.f) * 30000.f);
-	}
-	USoundWaveProcedural* Wave = NewObject<USoundWaveProcedural>(this);
-	Wave->SetSampleRate(SampleRate);
-	Wave->NumChannels = 1;
-	Wave->Duration = INDEFINITELY_LOOPING_DURATION;
-	Wave->bLooping = false;
-	Wave->QueueAudio(reinterpret_cast<const uint8*>(Samples.GetData()), Samples.Num() * sizeof(int16));
-	if (UAudioComponent* Audio = UGameplayStatics::SpawnSound2D(this, Wave, Volume * T.WhackVolume)) { Audio->StopDelayed(Length + 0.1f); }
+	EvoAudio::Play(this, Kind, Volume * T.WhackVolume, 1.f + FMath::FRandRange(-T.WhackPitchVary, T.WhackPitchVary));
 }
 
 // ---------- Bodies ----------
-void AEvoPawn::UpdateBodies()
+void AEvoPawn::UpdateBodies(float DeltaSeconds)
 {
 	using namespace Evo;
 	const FPlayer& Me = Sim.P;
 	const FTuning& T = Sim.C.T;
 	SetActorLocation(EvoLook::At(Me.Pos));
 
-	float Yaw = 25.f, Pitch = -28.f, Lean = FMath::Min(1.f, Me.Vel.Len() / FMath::Max(1.f, T.SprintSpeed)) * -9.f, Spin = 0.f;
+	float Yaw = 25.f, Pitch = -28.f, Lean = FMath::Min(1.f, Me.Vel.Len() / FMath::Max(1.f, T.SprintSpeed)) * -14.f, Spin = 0.f;
 	if (Me.State == EPS::Attack)
 	{
 		const FAttackNums& A = Me.bHeavy ? Sim.C.Heavy : Sim.C.Light;
@@ -310,18 +317,29 @@ void AEvoPawn::UpdateBodies()
 	else if (Me.State == EPS::Roll) { Spin = -1.f - 358.f * FMath::Clamp(Me.T / T.RollTime, 0.f, 1.f); }
 	else if (Me.State == EPS::Gone) { Lean = -40.f; }
 	else if (Me.bGuard) { Yaw = -70.f; Pitch = 40.f; }
-	Body->Pose(EvoLook::At(Me.Pos), FMath::RadiansToDegrees(Me.Face), Yaw, Pitch, Lean, Spin);
+	Body->Animate(EvoLook::At(Me.Pos), FMath::RadiansToDegrees(Me.Face), Yaw, Pitch, Lean, Spin, Tables->Look.CloakTrail, Me.Freeze > 0.f ? 0.f : DeltaSeconds);
 	if (Me.Flash > 0.f) { Body->SetTint(FLinearColor(0.6f, 0.02f, 0.02f), 0.8f); }
 	else if (Me.State == EPS::Gone) { Body->SetTint(FLinearColor(0.27f, 0.87f, 0.53f), 0.85f); }
 	else { Body->SetTint(FLinearColor::Black, 0.f); }
-	Body->SetBlade(Me.KindleT > 0.f ? EvoLook::Torch : Sim.BreathReady() ? FLinearColor::White : EvoLook::Shard);
+	const bool bKindled = Me.KindleT > 0.f;
+	TrailColor = bKindled ? EvoLook::Torch : Sim.BreathReady() || Me.bBreathStrike ? FLinearColor::White : FMath::Lerp(EvoLook::Shard, Mood, MoodAmount * 0.8f);
+	Body->SetBlade(bKindled ? EvoLook::Torch : EvoLook::Shard, bKindled ? 9.f : Sim.BreathReady() ? 5.f : Tables->Palette.Glow[EvoScene::S_Shard]);
+	if (bKindled)
+	{
+		// Fire crawls along the kindled blade
+		EvoScene::FV3 Base, Tip;
+		Body->GetBlade(Base, Tip);
+		EvoScene::FPart Outer, Core;
+		for (int32 I = 0; I < 5; ++I) { EvoScene::AddFlame(Outer, Core, Base + (Tip - Base) * (I / 4.f), 15.f, Clock, I * 2.f); }
+		Fx->Batch(EvoLook::Torch, 8.f) = Outer;
+	}
 
 	TSet<int32> Alive;
 	for (const FFoe& F : Sim.Foes)
 	{
 		Alive.Add(F.Id);
 		TObjectPtr<AEvoFighterVisual>& Foe = FoeBodies.FindOrAdd(F.Id);
-		if (!Foe) { Foe = GetWorld()->SpawnActor<AEvoFighterVisual>(); Foe->BuildHollow(); }
+		if (!Foe) { Foe = GetWorld()->SpawnActor<AEvoFighterVisual>(); Foe->Show(EvoScene::BuildHollow(), Tables->Palette); }
 		const FAttackNums& A = Sim.FoeAttack(F);
 		float FoeYaw = 20.f, FoePitch = -35.f, FoeLean = F.State == EFS::Approach ? -5.f : 0.f;
 		if (F.State == EFS::WindUp)
@@ -339,9 +357,13 @@ void AEvoPawn::UpdateBodies()
 			FoeLean = -16.f;
 		}
 		else if (F.State == EFS::Stagger) { FoeLean = 18.f; FoeYaw = 60.f; FoePitch = -60.f; }
-		Foe->Pose(EvoLook::At(F.Pos), FMath::RadiansToDegrees(F.Face), FoeYaw, FoePitch, FoeLean, 0.f);
+		Foe->Animate(EvoLook::At(F.Pos), FMath::RadiansToDegrees(F.Face), FoeYaw, FoePitch, FoeLean, 0.f, Tables->Look.CloakTrail, F.Freeze > 0.f ? 0.f : DeltaSeconds);
 		if (F.Flash > 0.f) { Foe->SetTint(FLinearColor::White, 1.f); }
-		else if (F.BurnT > 0.f) { Foe->SetTint(EvoLook::Torch, 0.45f); }
+		else if (F.BurnT > 0.f)
+		{
+			Foe->SetTint(EvoLook::Torch, 0.3f);
+			EvoScene::AddAura(Fx->Batch(EvoLook::Torch, 9.f), 2, EvoLook::Scene(F.Pos), 16, Clock + F.Id);
+		}
 		else { Foe->SetTint(FLinearColor::Black, 0.f); }
 	}
 	for (auto It = FoeBodies.CreateIterator(); It; ++It)
@@ -354,38 +376,105 @@ void AEvoPawn::UpdateBodies()
 	}
 }
 
-// ---------- Ground markings (section 5: yellow arcs for swings, orange for wind-ups, cyan for magic) ----------
-void AEvoPawn::DrawArc(const Evo::FV2& Center, float Face, float HalfAngleDegrees, float Radius, const FColor& Color, float Thickness, bool bSides) const
+// ---------- Living light ----------
+void AEvoPawn::UpdateMood(float DeltaSeconds)
 {
-	const FVector Middle = EvoLook::At(Center, 4.0);
-	const float Half = FMath::DegreesToRadians(HalfAngleDegrees);
-	constexpr int32 Segments = 20;
-	FVector Previous = FVector::ZeroVector;
-	for (int32 I = 0; I <= Segments; ++I)
+	const Evo::FResonance& R = Resonance->Core;
+	const FEvoPrincipleInfo* Info = Tables->FindPrinciple(R.Home);
+	const float Blend = 1.f - FMath::Exp(-1.5f * DeltaSeconds);
+	if (Info) { Mood = MoodAmount < 0.01f ? Info->Color : FMath::Lerp(Mood, Info->Color, Blend); }
+	MoodAmount = FMath::Lerp(MoodAmount, Info ? R.Rank[R.Home] / 3.f : 0.f, Blend);
+
+	// The world drains of color as you near death
+	const EvoScene::FLook& Look = Tables->Look;
+	const float Health = Sim.P.HP / FMath::Max(1.f, Sim.P.MaxHP);
+	const float Want = Look.LowHealthShare > 0.f ? FMath::Clamp(1.f - Health / Look.LowHealthShare, 0.f, 1.f) : 0.f;
+	Dread = FMath::Lerp(Dread, Want, 1.f - FMath::Exp(-4.f * DeltaSeconds));
+	const float Beat = Dread * 0.15f * FMath::Sin(Clock * 6.f);
+	FPostProcessSettings& Post = Camera->PostProcessSettings;
+	Post.BloomIntensity = Look.Bloom;
+	Post.VignetteIntensity = Look.Vignette + Dread * 0.6f + Beat;
+	Post.FilmGrainIntensity = Look.Grain + Dread * 0.2f;
+	Post.SceneFringeIntensity = Look.Fringe + Dread * 1.5f;
+	const float Saturation = Look.Saturation * (1.f - 0.75f * Dread);
+	Post.ColorSaturation = FVector4(Saturation, Saturation, Saturation, 1.0);
+	Post.ColorContrast = FVector4(Look.Contrast, Look.Contrast, Look.Contrast, 1.0);
+}
+
+void AEvoPawn::UpdateTrail(float DeltaSeconds)
+{
+	const float Lasts = FMath::Max(0.01f, Tables->Look.TrailTime);
+	for (int32 I = Trail.Num() - 1; I >= 0; --I)
 	{
-		const float A = Face - Half + 2.f * Half * I / Segments;
-		const FVector Point = Middle + FVector(FMath::Cos(A) * Radius, FMath::Sin(A) * Radius, 0);
-		if (I > 0) { DrawDebugLine(GetWorld(), Previous, Point, Color, false, -1.f, 0, Thickness); }
-		if (bSides && (I == 0 || I == Segments)) { DrawDebugLine(GetWorld(), Middle, Point, Color, false, -1.f, 0, Thickness); }
-		Previous = Point;
+		Trail[I].Age += DeltaSeconds;
+		if (Trail[I].Age > Lasts) { Trail.RemoveAt(I); }
+	}
+	const Evo::FAttackNums& A = Sim.P.bHeavy ? Sim.C.Heavy : Sim.C.Light;
+	const bool bSwinging = Sim.P.State == Evo::EPS::Attack && Sim.P.T >= A.WindUp && Sim.P.T < A.Length() - A.Recovery * 0.7f;
+	if (!bSwinging) { if (Sim.P.State != Evo::EPS::Attack) { Trail.Reset(); } }
+	else
+	{
+		FEvoTrailPoint Point;
+		Body->GetBlade(Point.Base, Point.Tip);
+		Trail.Add(Point);
+	}
+	EvoScene::FPart& Part = Fx->Batch(TrailColor, Sim.P.bHeavy ? 6.f : 3.5f);
+	for (int32 I = 1; I < Trail.Num(); ++I)
+	{
+		// The trail thins toward its tail, from the hilt side out
+		const float K0 = Trail[I - 1].Age / Lasts, K1 = Trail[I].Age / Lasts;
+		Part.Ribbon(Trail[I - 1].Base + (Trail[I - 1].Tip - Trail[I - 1].Base) * (0.35f + 0.65f * K0), Trail[I - 1].Tip,
+			Trail[I].Base + (Trail[I].Tip - Trail[I].Base) * (0.35f + 0.65f * K1), Trail[I].Tip);
 	}
 }
 
-void AEvoPawn::DrawRing(const FVector& Center, float Radius, const FColor& Color, float Thickness) const
+void AEvoPawn::UpdateAura(float DeltaSeconds)
 {
-	DrawDebugCircle(GetWorld(), Center, Radius, 48, Color, false, -1.f, 0, Thickness, FVector(1, 0, 0), FVector(0, 1, 0), false);
+	const Evo::FResonance& R = Resonance->Core;
+	const EvoScene::FLook& Look = Tables->Look;
+	const bool bAlive = Sim.P.State != Evo::EPS::Dead;
+	for (const FEvoPrincipleInfo& Info : Tables->Principles)
+	{
+		if (!bAlive || !R.IsActive(Info.Index)) { continue; }
+		const int32 Style = Info.Index == Evo::Stillness ? 0 : Info.Index == Evo::Wind ? 1 : 2;
+		const float Share = Info.Index == R.Home ? 1.f : 0.5f;	// the equipped principle shows more quietly
+		EvoScene::AddAura(Fx->Batch(Info.Color, 5.f), Style, EvoLook::Scene(Sim.P.Pos), FMath::RoundToInt32(Look.AuraPieces * R.Rank[Info.Index] * Look.AuraScale * Share), Clock);
+	}
+	const float Want = bAlive ? Look.AuraLight * Look.AuraScale * MoodAmount * (1.f + 0.2f * FMath::Sin(Clock * 2.6f)) : 0.f;
+	AuraLight->SetIntensity(FMath::Lerp(AuraLight->Intensity, Want, 1.f - FMath::Exp(-6.f * DeltaSeconds)));
+	AuraLight->SetLightColor(Mood);
+}
+
+// ---------- Ground markings (section 5: yellow arcs for swings, orange for wind-ups, cyan for magic) ----------
+void AEvoPawn::DrawArc(const Evo::FV2& Center, float Face, float HalfAngleDegrees, float Radius, const FLinearColor& Color, float Thickness, bool bSides) const
+{
+	EvoScene::FPart& Part = Fx->Batch(Color, 2.5f);
+	const float Half = FMath::DegreesToRadians(HalfAngleDegrees);
+	const EvoScene::FV3 Middle = EvoLook::Scene(Center, 2.5f);
+	Part.Ring(Middle, FMath::Max(0.f, Radius - Thickness), Radius, Face - Half, Face + Half, 20);
+	if (!bSides) { return; }
+	const float Width = Thickness * 0.5f / FMath::Max(1.f, Radius);
+	Part.Ring(Middle, Radius * 0.25f, Radius, Face - Half - Width, Face - Half + Width, 1);
+	Part.Ring(Middle, Radius * 0.25f, Radius, Face + Half - Width, Face + Half + Width, 1);
+}
+
+void AEvoPawn::DrawRing(const FVector& Center, float Radius, const FLinearColor& Color, float Thickness) const
+{
+	Evo::FV2 At;
+	At.X = static_cast<float>(Center.X); At.Y = static_cast<float>(Center.Y);
+	Fx->Batch(Color, 2.5f).Ring(EvoLook::Scene(At, 3.f), FMath::Max(0.f, Radius - Thickness), Radius, 0.f, UE_TWO_PI, 48);
 }
 
 void AEvoPawn::DrawTells()
 {
-	const FColor Yellow(255, 214, 70), Orange(255, 120, 30), Early(191, 216, 255);
+	const FLinearColor Yellow(1.f, 0.67f, 0.06f), Orange(1.f, 0.19f, 0.013f), Early(0.52f, 0.69f, 1.f);
 	for (const Evo::FFoe& F : Sim.Foes)
 	{
-		if (F.Id == Sim.P.LockId) { DrawRing(EvoLook::At(F.Pos, 3.0), F.Radius + 22.f, FColor(240, 168, 48), 2.f); }
-		if (F.bParried) { DrawRing(EvoLook::At(F.Pos, 3.0), F.Radius + 40.f, FColor::White, 5.f); }
+		if (F.Id == Sim.P.LockId) { DrawRing(EvoLook::At(F.Pos, 3.0), F.Radius + 22.f, EvoLook::Gold, 2.5f); }
+		if (F.bParried) { DrawRing(EvoLook::At(F.Pos, 3.0), F.Radius + 40.f, FLinearColor::White, 5.f); }
 		if (!Sim.TellVisible(F)) { continue; }
 		const Evo::FAttackNums& A = Sim.FoeAttack(F);
-		const FColor Color = F.State == Evo::EFS::Intent ? Early : F.bOverhead ? Orange : Yellow;
+		const FLinearColor Color = F.State == Evo::EFS::Intent ? Early : F.bOverhead ? Orange : Yellow;
 		DrawArc(F.Pos, F.Face, A.HalfAngle, A.Reach, Color, F.State == Evo::EFS::Active ? 9.f : 4.f, true);
 		const float Fill = Sim.TellFill(F);
 		if (Fill > 0.f) { DrawArc(F.Pos, F.Face, A.HalfAngle, A.Reach * Fill, Color, 5.f, false); }
@@ -399,7 +488,7 @@ void AEvoPawn::DrawTells()
 		Ring.Age += Dt;
 		if (Ring.Age >= Ring.Life) { Rings.RemoveAt(I); continue; }
 		const float K = Ring.Age / Ring.Life;
-		DrawRing(Ring.Center, Ring.Radius * FMath::Sqrt(K), Ring.Color.ToFColor(true), 10.f * (1.f - K) + 1.f);
+		DrawRing(Ring.Center, Ring.Radius * FMath::Sqrt(K), Ring.Color, 16.f * (1.f - K) + 1.f);
 	}
 }
 
@@ -416,6 +505,9 @@ void AEvoPawn::UpdateCamera(float DeltaSeconds)
 	Shake *= FMath::Exp(-T.ShakeDecay * DeltaSeconds);
 	const FRotator Look(CameraPitch, CameraYaw, 0);
 	FVector Eye = Focus - Look.Vector() * T.CameraDistance;
+	// Stay inside the arches, so stone never blocks the view
+	const double Limit = Tables->Look.CameraLimit;
+	for (int32 I = 0; I < 12 && FVector2D(Eye.X, Eye.Y).Size() > Limit; ++I) { Eye = FMath::Lerp(Eye, Focus, 0.12); }
 	Eye.Z = FMath::Max(Eye.Z, 25.0);
 	Eye += FMath::VRand() * (Shake * T.ShakeScale);
 	Camera->SetWorldLocationAndRotation(Eye, Look);

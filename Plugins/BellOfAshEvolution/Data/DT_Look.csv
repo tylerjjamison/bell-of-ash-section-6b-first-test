@@ -1,0 +1,36 @@
+---,Value,Note
+SunIntensity,3.2,Dusk light
+SunPitch,-13,Degrees below level. Closer to 0 gives longer shadows
+SunYaw,205,
+SkyIntensity,1.1,Soft light from the sky
+FogDensity,0.035,
+FogFalloff,0.12,Lower lets the fog climb higher
+VolumetricFog,1,0 turns off light shafts and glow in the air (faster)
+FogThickness,1.6,How strongly the air catches light
+Bloom,0.9,
+Vignette,0.55,
+Grain,0.12,
+Fringe,0.25,Color fringe at the screen edges
+Saturation,1.08,
+Contrast,1.1,
+LowHealthShare,0.35,Below this share of health the world drains of color
+TorchLight,70,Candela
+TorchReach,1500,cm
+TorchFlicker,0.22,
+EmberLight,90,Candela
+MoodShift,0.45,How far the torches lean toward your active principle's color
+MoteCount,150,Embers drifting in the air
+MoteRange,1100,cm around the player
+MoteRise,38,cm per second
+MoteSize,2.4,cm
+BannerSway,7,Degrees
+CloakTrail,42,Degrees at full sprint
+TrailTime,0.16,Seconds the sword trail lasts
+AuraScale,1,0 turns the aura off
+AuraPieces,9,Pieces per rank
+AuraLight,9,Candela at rank 3
+AuraReach,420,cm
+SpireCount,16,Towers on the horizon
+EclipseSize,2600,cm
+EclipseDistance,17000,cm
+CameraLimit,1590,Keeps the camera inside the arches

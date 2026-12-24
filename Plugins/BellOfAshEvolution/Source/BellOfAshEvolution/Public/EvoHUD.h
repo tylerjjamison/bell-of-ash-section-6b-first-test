@@ -15,11 +15,13 @@ class BELLOFASHEVOLUTION_API AEvoHUD : public AHUD
 public:
 	virtual void DrawHUD() override;
 
-private:
+protected:
 	float U = 1.f;	// one pixel at 1080p
 
 	void Bar(float X, float Y, float W, float H, float Share, const FLinearColor& Color);
 	void Text(const FString& Words, float X, float Y, float Size, const FLinearColor& Color, bool bCentered = false);
+
+private:
 	void DrawPrinciples(const AEvoPawn& Pawn);
 	void DrawFoeBars(const AEvoPawn& Pawn);
 	void DrawHelp();

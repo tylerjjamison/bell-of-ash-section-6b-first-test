@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "EvoRules.h"
 #include "EvoRows.h"
+#include "EvoScene.h"
 #include "EvoTables.generated.h"
 
 struct FEvoPrincipleInfo
@@ -11,6 +12,12 @@ struct FEvoPrincipleInfo
 	FEvoPrinciplesRow Row;
 	FLinearColor Color = FLinearColor::White;
 	FString RankNames[Evo::MaxRank + 1];
+};
+
+struct FEvoPalette
+{
+	TArray<FLinearColor> Colors;
+	TArray<float> Glow;
 };
 
 /**
@@ -32,9 +39,11 @@ public:
 	TArray<FEvoPrincipleInfo> Principles;
 	TArray<FString> Problems;
 	Evo::FTuning Tuning;
+	EvoScene::FLook Look;
+	FEvoPalette Palette;
 	FEvoClassRow ClassInfo;
 
-private:
+protected:
 	UPROPERTY()
 	TMap<FName, TObjectPtr<UDataTable>> Tables;
 
@@ -50,6 +59,7 @@ private:
 		return T();
 	}
 
+private:
 	Evo::FConfig Config;
 	Evo::FResonance Resonance;
 };

@@ -1,0 +1,29 @@
+---,ColorHex,Glow,Note
+Stone,574C60,0,Bible: stone
+StoneLight,6F6278,0,
+StoneDark,3B3244,0,
+Shadow,1D1626,0,Bible: deep shadow
+Gold,F0A830,0,Bible: trim gold
+Banner,8F1F1C,0,Bible: banner red
+Bell,B8862E,0,
+Bark,2A2028,0,
+Flame,FF6A1C,9,Bible: torch orange. Glow above 0 makes a color shine
+FlameCore,FFD48A,16,
+Window,F0A830,3.5,
+Eclipse,FF8A3C,7,Rim of the eclipse
+EclipseDisc,0A0610,0.02,
+Bone,D8CFBC,0,Nameless: bone-white hood
+Cloth,A79C88,0,
+Dark,1A1420,0,
+Shard,C6D4E6,0.5,Nameless: floating shards
+FoeSkin,6A5C6E,0,
+FoeIron,3A3444,0,
+FoeCloth,5A1C22,0,
+FoeEye,FF6A1C,8,
+Steel,6A6670,0,The Unbroken: plate
+Mail,8A8690,0,
+Cape,7A1A26,0,
+Robe,2A2030,0,Ossric
+RobeTrim,3A2E3E,0,
+Wax,D8CCB0,0,
+RedEye,FF4A52,10,

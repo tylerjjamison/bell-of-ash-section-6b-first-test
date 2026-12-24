@@ -1,0 +1,97 @@
+#pragma once
+// Low-poly models in plain C++ with no Unreal types. Every face is flat, to match the faceted look in section 12.
+// Colors come from DT_Palette and settings from DT_Look. Only the shapes themselves are here.
+#include <string>
+#include <vector>
+
+#define EVO_PALETTE(X) \
+	X(Stone) X(StoneLight) X(StoneDark) X(Shadow) X(Gold) X(Banner) X(Bell) X(Bark) X(Flame) X(FlameCore) X(Window) \
+	X(Eclipse) X(EclipseDisc) X(Bone) X(Cloth) X(Dark) X(Shard) X(FoeSkin) X(FoeIron) X(FoeCloth) X(FoeEye) \
+	X(Steel) X(Mail) X(Cape) X(Robe) X(RobeTrim) X(Wax) X(RedEye)
+
+#define EVO_LOOK(X) \
+	X(SunIntensity) X(SunPitch) X(SunYaw) X(SkyIntensity) X(FogDensity) X(FogFalloff) X(VolumetricFog) X(FogThickness) \
+	X(Bloom) X(Vignette) X(Grain) X(Fringe) X(Saturation) X(Contrast) X(LowHealthShare) X(TorchLight) X(TorchReach) \
+	X(TorchFlicker) X(EmberLight) X(MoodShift) X(MoteCount) X(MoteRange) X(MoteRise) X(MoteSize) X(BannerSway) \
+	X(CloakTrail) X(TrailTime) X(AuraScale) X(AuraPieces) X(AuraLight) X(AuraReach) X(SpireCount) X(EclipseSize) \
+	X(EclipseDistance) X(CameraLimit)
+
+namespace EvoScene
+{
+	enum ESlot
+	{
+#define X(Name) S_##Name,
+		EVO_PALETTE(X)
+#undef X
+		NumSlots
+	};
+	const char* SlotName(int Slot);
+
+	struct FLook
+	{
+#define X(Name) float Name = 0.f;
+		EVO_LOOK(X)
+#undef X
+		bool Set(const std::string& Key, float Value);
+		static std::vector<std::string> Names();
+	};
+
+	struct FV3
+	{
+		float X = 0, Y = 0, Z = 0;
+		FV3 operator+(FV3 O) const { return { X + O.X, Y + O.Y, Z + O.Z }; }
+		FV3 operator-(FV3 O) const { return { X - O.X, Y - O.Y, Z - O.Z }; }
+		FV3 operator*(float K) const { return { X * K, Y * K, Z * K }; }
+	};
+	float Dot(FV3 A, FV3 B);
+	FV3 Cross(FV3 A, FV3 B);
+	FV3 Unit(FV3 A);
+
+	// Same convention as Unreal's FRotator, in degrees
+	struct FTurn { float Pitch = 0, Yaw = 0, Roll = 0; };
+	FV3 Rotate(FTurn R, FV3 V);
+	struct FPlace { FV3 At; FTurn Turn; float Scale = 1; FV3 Apply(FV3 V) const { return Rotate(Turn, V * Scale) + At; } };
+
+	// Triangles of one color. Winding is the one Unreal draws as the front.
+	struct FPart
+	{
+		std::vector<FV3> Pos, Normal;
+		std::vector<int> Tris;
+		void Clear() { Pos.clear(); Normal.clear(); Tris.clear(); }
+		void Tri(FV3 A, FV3 B, FV3 C, FV3 Outward);
+		void Face(const std::vector<FV3>& Loop, FV3 Outward);
+		// A closed column. Bottom and top radii may differ, or be 0 for a point.
+		void Prism(const FPlace& P, int Sides, float X0, float Y0, float X1, float Y1, float Height, float Spin = 0);
+		void Box(const FPlace& P, FV3 Size, float TopScale = 1);	// base at the origin, rising along Z
+		void Gem(FV3 At, FV3 Half, FTurn Turn);
+		void Sheet(const std::vector<FV3>& Loop);					// thin, seen from both sides
+		void Ring(FV3 Center, float Inner, float Outer, float From, float To, int Segments);	// flat, facing up. Angles in radians
+		void Ribbon(FV3 A0, FV3 A1, FV3 B0, FV3 B1);				// one piece of a sword trail, both sides
+	};
+
+	enum class ENode { Fixed, Head, Leg, Strip, Arm, Shard, Banner, BigBell, Link };
+	struct FNode
+	{
+		ENode Kind = ENode::Fixed;
+		int Parent = -1, Index = 0;
+		FV3 Pivot; FTurn Rest;
+		FPart Parts[NumSlots];
+	};
+	struct FModel { std::vector<FNode> Nodes; float BladeLength = 0; };
+
+	struct FPose { float SwingYaw = 0, SwingPitch = 0, Lean = 0, Spin = 0, Run = 0, Phase = 0, Time = 0, Trail = 0, Reach = 0; };
+	FPlace PoseNode(const FNode& N, const FPose& P);
+
+	FModel BuildNameless();
+	FModel BuildHollow();
+	FModel BuildUnbroken();
+	FModel BuildOssric();
+	FModel BuildBellRoom(float Radius, FV3 Lantern, const std::vector<FV3>& Braziers);	// what the first boss room adds to the arena
+
+	struct FArena { FModel Model; std::vector<FV3> Torches; FV3 Ember; };
+	FArena BuildArena(float Radius, FV3 Ember, const FLook& Look);
+	FTurn SunTurn(const FLook& Look);
+	void AddFlame(FPart& Outer, FPart& Core, FV3 At, float Size, float Time, float Seed);
+	// Orbiting pieces around a fighter. Style: 0 calm rings (Stillness), 1 fast slivers (Wind), 2 rising embers (Fire)
+	void AddAura(FPart& Out, int Style, FV3 Feet, int Pieces, float Time);
+}

@@ -290,6 +290,35 @@ struct BELLOFASHEVOLUTION_API FEvoTuningRow : public FTableRowBase
 
 };
 
+// A visual setting. Table: DT_Look
+USTRUCT(BlueprintType)
+struct BELLOFASHEVOLUTION_API FEvoLookRow : public FTableRowBase
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Bell of Ash")
+	float Value = 0.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Bell of Ash")
+	FString Note;
+};
+
+// A color. Glow above 0 makes it shine. Table: DT_Palette
+USTRUCT(BlueprintType)
+struct BELLOFASHEVOLUTION_API FEvoPaletteRow : public FTableRowBase
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Bell of Ash")
+	FString ColorHex;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Bell of Ash")
+	float Glow = 0.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Bell of Ash")
+	FString Note;
+};
+
 // A line of on-screen text. Table: DT_Messages
 USTRUCT(BlueprintType)
 struct BELLOFASHEVOLUTION_API FEvoMessagesRow : public FTableRowBase

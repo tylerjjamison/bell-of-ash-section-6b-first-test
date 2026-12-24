@@ -1,11 +1,12 @@
 {
 	"FileVersion": 3,
 	"Version": 1,
-	"VersionName": "0.1",
+	"VersionName": "0.2",
 	"FriendlyName": "Bell of Ash Evolution",
-	"Description": "Resonance and the Eight Tolls. First test: Nameless with Stillness, Wind and Fire, up to rank 3.",
+	"Description": "Vertical slice of Bell of Ash 17.3: The Unbroken against Ossric. Also holds the section 6B evolution test.",
 	"Category": "Bell of Ash",
 	"CreatedBy": "VelocityDemon Games",
 	"CanContainContent": true,
-	"Modules": [ { "Name": "BellOfAshEvolution", "Type": "Runtime", "LoadingPhase": "Default" } ]
+	"Modules": [ { "Name": "BellOfAshEvolution", "Type": "Runtime", "LoadingPhase": "Default" } ],
+	"Plugins": [ { "Name": "ProceduralMeshComponent", "Enabled": true } ]
 }

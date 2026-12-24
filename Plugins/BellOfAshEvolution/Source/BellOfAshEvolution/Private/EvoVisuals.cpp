@@ -2,18 +2,25 @@
 #include "Components/DirectionalLightComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
 #include "Components/PointLightComponent.h"
-#include "Components/StaticMeshComponent.h"
-#include "Engine/StaticMesh.h"
+#include "Components/SkyAtmosphereComponent.h"
+#include "Components/SkyLightComponent.h"
+#include "Engine/Engine.h"
+#include "Materials/Material.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
+#include "ProceduralMeshComponent.h"
 
-// Approximate colors from section 12 of the Game Bible
-namespace EvoColor
+static FVector ToWorld(const EvoScene::FV3& V) { return FVector(V.X, V.Y, V.Z); }
+static EvoScene::FV3 FromWorld(const FVector& V)
 {
-	static FLinearColor Hex(const TCHAR* Code) { return FLinearColor(FColor::FromHex(Code)); }
+	EvoScene::FV3 Out;
+	Out.X = static_cast<float>(V.X); Out.Y = static_cast<float>(V.Y); Out.Z = static_cast<float>(V.Z);
+	return Out;
 }
+static FRotator ToRotator(const EvoScene::FTurn& T) { return FRotator(T.Pitch, T.Yaw, T.Roll); }
 
-AEvoShapeActor::AEvoShapeActor()
+// ---------- Models ----------
+AEvoModelActor::AEvoModelActor()
 {
 	PrimaryActorTick.bCanEverTick = false;
 	Root = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
@@ -21,196 +28,337 @@ AEvoShapeActor::AEvoShapeActor()
 	RootComponent = Root;
 }
 
-USceneComponent* AEvoShapeActor::AddPivot(USceneComponent* Parent, const FVector& Location)
+UMaterialInstanceDynamic* AEvoModelActor::MakeMaterial(UObject* Owner, bool bGlow)
 {
-	USceneComponent* Pivot = NewObject<USceneComponent>(this);
-	Pivot->SetMobility(EComponentMobility::Movable);
-	Pivot->SetupAttachment(Parent);
-	Pivot->SetRelativeLocation(Location);
-	Pivot->RegisterComponent();
-	return Pivot;
+	// Two materials that ship with every Unreal install: a plain lit one, and the unlit one used for arrows
+	UMaterialInterface* Base = nullptr;
+	if (bGlow && GEngine) { Base = GEngine->ArrowMaterial; }
+	if (!Base) { Base = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial")); }
+	return UMaterialInstanceDynamic::Create(Base, Owner);
 }
 
-UStaticMeshComponent* AEvoShapeActor::AddShape(USceneComponent* Parent, const TCHAR* Shape, const FVector& Location, const FRotator& Rotation, const FVector& SizeCm, const FLinearColor& Color)
+void AEvoModelActor::Paint(UMaterialInstanceDynamic* Material, const FLinearColor& Color, float Glow)
 {
-	UStaticMeshComponent* Mesh = NewObject<UStaticMeshComponent>(this);
-	Mesh->SetMobility(EComponentMobility::Movable);
-	Mesh->SetupAttachment(Parent);
-	Mesh->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Engine/BasicShapes/%s.%s"), Shape, Shape)));
-	Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-	Mesh->SetRelativeLocationAndRotation(Location, Rotation);
-	Mesh->SetRelativeScale3D(SizeCm / 100.0);	// the basic shapes are 100 cm across
-	Mesh->RegisterComponent();
-	UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
-	UMaterialInstanceDynamic* Material = UMaterialInstanceDynamic::Create(Base, this);
-	Material->SetVectorParameterValue(TEXT("Color"), Color);
-	Mesh->SetMaterial(0, Material);
-	Materials.Add(Material);
-	Colors.Add(Color);
-	return Mesh;
+	if (!Material) { return; }
+	const float Strength = Glow > 0.f ? Glow : 1.f;
+	const FLinearColor Final(Color.R * Strength, Color.G * Strength, Color.B * Strength, 1.f);
+	Material->SetVectorParameterValue(TEXT("Color"), Final);
+	Material->SetVectorParameterValue(TEXT("GizmoColor"), Final);
 }
 
-void AEvoShapeActor::SetTint(const FLinearColor& Tint, float Amount)
+void AEvoModelActor::Upload(UProceduralMeshComponent* Mesh, int32 Section, const EvoScene::FPart& Part)
+{
+	const int32 Count = static_cast<int32>(Part.Pos.size());
+	TArray<FVector> Vertices, Normals;
+	TArray<FVector2D> UVs;
+	TArray<int32> Triangles;
+	Vertices.Reserve(Count); Normals.Reserve(Count); UVs.Reserve(Count);
+	for (int32 I = 0; I < Count; ++I)
+	{
+		Vertices.Add(ToWorld(Part.Pos[I]));
+		Normals.Add(ToWorld(Part.Normal[I]));
+		UVs.Add(FVector2D(Part.Pos[I].X * 0.01, Part.Pos[I].Y * 0.01));
+	}
+	Triangles.Reserve(static_cast<int32>(Part.Tris.size()));
+	for (const int Index : Part.Tris) { Triangles.Add(Index); }
+	Mesh->CreateMeshSection_LinearColor(Section, Vertices, Triangles, Normals, UVs, TArray<FLinearColor>(), TArray<FProcMeshTangent>(), false);
+}
+
+void AEvoModelActor::Show(const EvoScene::FModel& InModel, const FEvoPalette& Palette)
+{
+	Model = InModel;
+	Colors = Palette;
+	SlotMaterials.SetNum(EvoScene::NumSlots);
+	for (const EvoScene::FNode& Node : Model.Nodes)
+	{
+		UProceduralMeshComponent* Mesh = NewObject<UProceduralMeshComponent>(this);
+		Mesh->SetMobility(EComponentMobility::Movable);
+		USceneComponent* Parent = Root;
+		if (Node.Parent >= 0) { Parent = Pieces[Node.Parent]; }
+		Mesh->SetupAttachment(Parent);
+		Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Mesh->RegisterComponent();
+		int32 Section = 0;
+		for (int32 Slot = 0; Slot < EvoScene::NumSlots; ++Slot)
+		{
+			if (Node.Parts[Slot].Tris.empty()) { continue; }
+			if (!SlotMaterials[Slot])
+			{
+				SlotMaterials[Slot] = MakeMaterial(this, Palette.Glow[Slot] > 0.f);
+				Paint(SlotMaterials[Slot], Palette.Colors[Slot], Palette.Glow[Slot]);
+			}
+			Upload(Mesh, Section, Node.Parts[Slot]);
+			Mesh->SetMaterial(Section, SlotMaterials[Slot]);
+			++Section;
+		}
+		Pieces.Add(Mesh);
+	}
+	ApplyPose(EvoScene::FPose());
+}
+
+void AEvoModelActor::ApplyPose(const EvoScene::FPose& Pose)
+{
+	LastPose = Pose;
+	for (int32 I = 0; I < Pieces.Num(); ++I)
+	{
+		const EvoScene::FPlace Place = EvoScene::PoseNode(Model.Nodes[I], Pose);
+		Pieces[I]->SetRelativeLocationAndRotation(ToWorld(Place.At), ToRotator(Place.Turn));
+		if (Model.Nodes[I].Parent < 0) { Pieces[I]->SetRelativeScale3D(FVector(Place.Scale)); }
+	}
+}
+
+void AEvoModelActor::SetTint(const FLinearColor& Tint, float Amount)
 {
 	if (Amount == LastAmount && Tint == LastTint) { return; }
 	LastAmount = Amount; LastTint = Tint;
-	for (int32 I = 0; I < Materials.Num(); ++I)
+	for (int32 I = 0; I < SlotMaterials.Num(); ++I)
 	{
-		Materials[I]->SetVectorParameterValue(TEXT("Color"), FMath::Lerp(Colors[I], Tint, Amount));
+		if (SlotMaterials[I]) { Paint(SlotMaterials[I], FMath::Lerp(Colors.Colors[I], Tint, Amount), Colors.Glow[I]); }
 	}
 }
 
 // ---------- Fighters ----------
-void AEvoFighterVisual::BuildNameless()
+void AEvoFighterVisual::Animate(const FVector& Location, float YawDegrees, float SwingYaw, float SwingPitch, float Lean, float Spin, float CloakTrail, float DeltaSeconds, float Reach)
 {
-	const FLinearColor Bone = EvoColor::Hex(TEXT("D8CFBC")), Cloth = EvoColor::Hex(TEXT("A79C88")), Dark = EvoColor::Hex(TEXT("1D1626")), Shard = EvoColor::Hex(TEXT("C6D4E6"));
-	Body = AddPivot(Root, FVector::ZeroVector);
-	AddShape(Body, TEXT("Cone"), FVector(0, 0, 62), FRotator::ZeroRotator, FVector(78, 70, 125), Cloth);
-	AddShape(Body, TEXT("Cylinder"), FVector(0, 0, 105), FRotator::ZeroRotator, FVector(36, 46, 56), Bone);
-	AddShape(Body, TEXT("Sphere"), FVector(0, 0, 152), FRotator::ZeroRotator, FVector(40, 38, 46), Bone);
-	AddShape(Body, TEXT("Cone"), FVector(-10, 0, 176), FRotator(28, 0, 0), FVector(30, 30, 36), Bone);
-	AddShape(Body, TEXT("Sphere"), FVector(11, 0, 150), FRotator::ZeroRotator, FVector(24, 26, 32), Dark);
-	// Strips of shredded cloak
-	for (int32 I = 0; I < 5; ++I)
+	if (DeltaSeconds > 0.f)
 	{
-		AddShape(Body, TEXT("Cube"), FVector(-24, (I - 2) * 13, 78 - (I % 2) * 12), FRotator(-14, 0, (I - 2) * 4), FVector(4, 11, 105 - (I % 3) * 16), Bone);
+		const float Now = bPlaced ? static_cast<float>((Location - LastLocation).Size()) / DeltaSeconds : 0.f;
+		Speed = FMath::Lerp(Speed, FMath::Min(Now, 1000.f), 1.f - FMath::Exp(-12.f * DeltaSeconds));
 	}
-	// A sword of floating shards
-	Arm = AddPivot(Body, FVector(14, 30, 108));
-	AddShape(Arm, TEXT("Cylinder"), FVector(28, 0, 0), FRotator(90, 0, 0), FVector(5, 5, 24), Dark);
-	for (int32 I = 0; I < 6; ++I)
-	{
-		UStaticMeshComponent* Piece = AddShape(Arm, TEXT("Cube"), FVector(50 + I * 19, (I % 2) * 4 - 2, (I % 3) * 3 - 3), FRotator(I * 9 - 20, 0, I * 14), FVector(15, 3, 11 - I), Shard);
-		Blade.Add(Cast<UMaterialInstanceDynamic>(Piece->GetMaterial(0)));
-	}
-}
+	bPlaced = true;
+	LastLocation = Location;
+	FacingYaw = YawDegrees;
+	Clock += DeltaSeconds;
+	Phase = FMath::Fmod(Phase + Speed * 0.03f * DeltaSeconds, UE_TWO_PI);
 
-void AEvoFighterVisual::BuildHollow()
-{
-	const FLinearColor Skin = EvoColor::Hex(TEXT("574C60")), Iron = EvoColor::Hex(TEXT("3A3040")), Red = EvoColor::Hex(TEXT("8F1F1C")), Eye = EvoColor::Hex(TEXT("FF6A1C"));
-	Body = AddPivot(Root, FVector::ZeroVector);
-	AddShape(Body, TEXT("Cylinder"), FVector(0, -13, 40), FRotator::ZeroRotator, FVector(18, 18, 80), Iron);
-	AddShape(Body, TEXT("Cylinder"), FVector(0, 13, 40), FRotator::ZeroRotator, FVector(18, 18, 80), Iron);
-	AddShape(Body, TEXT("Cube"), FVector(0, 0, 112), FRotator(-8, 0, 0), FVector(34, 56, 66), Skin);
-	AddShape(Body, TEXT("Cube"), FVector(18, 0, 82), FRotator::ZeroRotator, FVector(4, 26, 50), Red);
-	AddShape(Body, TEXT("Sphere"), FVector(8, 0, 164), FRotator::ZeroRotator, FVector(36, 34, 42), Skin);
-	AddShape(Body, TEXT("Cube"), FVector(25, 0, 168), FRotator::ZeroRotator, FVector(5, 22, 5), Eye);
-	Arm = AddPivot(Body, FVector(16, 34, 118));
-	UStaticMeshComponent* Sword = AddShape(Arm, TEXT("Cube"), FVector(88, 0, 0), FRotator::ZeroRotator, FVector(130, 4, 13), Iron);
-	Blade.Add(Cast<UMaterialInstanceDynamic>(Sword->GetMaterial(0)));
-}
-
-void AEvoFighterVisual::Pose(const FVector& Location, float YawDegrees, float SwingYaw, float SwingPitch, float Lean, float Spin)
-{
+	EvoScene::FPose Pose;
+	Pose.SwingYaw = SwingYaw; Pose.SwingPitch = SwingPitch; Pose.Lean = Lean; Pose.Spin = Spin; Pose.Reach = Reach;
+	Pose.Run = FMath::Clamp(Speed / 450.f, 0.f, 1.f);
+	Pose.Phase = Phase; Pose.Time = Clock;
+	Pose.Trail = CloakTrail * FMath::Clamp(Speed / 700.f, 0.f, 1.f);
 	SetActorLocationAndRotation(Location, FRotator(0, YawDegrees, 0));
-	const bool bTucked = Spin != 0.f;
-	const FRotator Tip(Lean + Spin, 0, 0);
-	// A roll is drawn as a half-size tuck turning about its middle, so it never clips the floor
-	Body->SetRelativeScale3D(FVector(bTucked ? 0.5 : 1.0));
-	Body->SetRelativeLocationAndRotation(bTucked ? FVector(0, 0, 48) - Tip.RotateVector(FVector(0, 0, 48)) : FVector::ZeroVector, Tip);
-	Arm->SetRelativeRotation(FRotator(SwingPitch, SwingYaw, 0));
+	ApplyPose(Pose);
 }
 
-void AEvoFighterVisual::SetBlade(const FLinearColor& Color)
+void AEvoFighterVisual::SetBlade(const FLinearColor& Color, float Glow)
 {
-	for (UMaterialInstanceDynamic* Material : Blade)
+	Paint(SlotMaterials[EvoScene::S_Shard], Color, Glow);
+}
+
+void AEvoFighterVisual::GetBlade(EvoScene::FV3& Base, EvoScene::FV3& Tip) const
+{
+	EvoScene::FPlace World;
+	World.At = FromWorld(LastLocation);
+	World.Turn.Yaw = FacingYaw;
+	for (const EvoScene::FNode& Node : Model.Nodes)
 	{
-		if (Material) { Material->SetVectorParameterValue(TEXT("Color"), Color); }
+		if (Node.Kind != EvoScene::ENode::Arm) { continue; }
+		const EvoScene::FPlace Arm = EvoScene::PoseNode(Node, LastPose), Body = EvoScene::PoseNode(Model.Nodes[Node.Parent], LastPose);
+		EvoScene::FV3 Near, Far;
+		Near.X = Model.BladeLength * 0.42f; Far.X = Model.BladeLength;
+		Base = World.Apply(Body.Apply(Arm.Apply(Near)));
+		Tip = World.Apply(Body.Apply(Arm.Apply(Far)));
 	}
 }
 
-// ---------- Bursts ----------
-AEvoBurst::AEvoBurst() { PrimaryActorTick.bCanEverTick = true; }
-
-void AEvoBurst::Launch(int32 Count, const FVector& Direction, float Speed, float Spread, float PieceSize, float Life, const FLinearColor& Color)
+// ---------- Effects ----------
+AEvoFx::AEvoFx()
 {
-	Size = PieceSize; LifeTime = Life;
+	PrimaryActorTick.bCanEverTick = false;
+	Mesh = CreateDefaultSubobject<UProceduralMeshComponent>(TEXT("Mesh"));
+	Mesh->SetMobility(EComponentMobility::Movable);
+	Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Mesh->SetCastShadow(false);
+	RootComponent = Mesh;
+}
+
+EvoScene::FPart& AEvoFx::Batch(const FLinearColor& Color, float Glow)
+{
+	for (int32 I = 0; I < Used; ++I)
+	{
+		if (Batches[I].Color == Color && Batches[I].Glow == Glow) { return Batches[I].Part; }
+	}
+	if (Used == Batches.Num()) { Batches.Add(FBatch()); }
+	FBatch& New = Batches[Used++];
+	New.Color = Color; New.Glow = Glow;
+	New.Part.Clear();
+	return New.Part;
+}
+
+void AEvoFx::Burst(const FVector& Location, const FVector& Direction, int32 Count, float Speed, float Spread, float Size, float Life, const FLinearColor& Color, float Glow)
+{
 	for (int32 I = 0; I < Count; ++I)
 	{
-		const FVector Start = FMath::VRand() * PieceSize;
-		UStaticMeshComponent* Piece = AddShape(Root, TEXT("Cube"), Start, FRotator(FMath::FRandRange(0.f, 360.f), FMath::FRandRange(0.f, 360.f), 0), FVector(PieceSize), Color);
-		Piece->SetCastShadow(false);
-		Pieces.Add(Piece);
-		Velocities.Add((Direction + FMath::VRand() * Spread + FVector(0, 0, 0.35)) * Speed * FMath::FRandRange(0.4f, 1.2f));
+		FSpark Spark;
+		Spark.At = FromWorld(Location + FMath::VRand() * Size);
+		Spark.Velocity = FromWorld((Direction + FMath::VRand() * Spread + FVector(0, 0, 0.35)) * (Speed * FMath::FRandRange(0.4f, 1.2f)));
+		Spark.Life = Life * FMath::FRandRange(0.6f, 1.f);
+		Spark.Size = Size * FMath::FRandRange(0.6f, 1.2f);
+		Spark.Glow = Glow; Spark.Color = Color;
+		Spark.Turn = FMath::FRandRange(0.f, 360.f);
+		Sparks.Add(Spark);
 	}
 }
 
-void AEvoBurst::Tick(float DeltaSeconds)
+void AEvoFx::StepSparks(float DeltaSeconds)
 {
-	Super::Tick(DeltaSeconds);
-	Age += DeltaSeconds;
-	if (Age >= LifeTime) { Destroy(); return; }
-	const double Floor = Size * 0.5 - GetActorLocation().Z;
-	for (int32 I = 0; I < Pieces.Num(); ++I)
+	for (int32 I = Sparks.Num() - 1; I >= 0; --I)
 	{
-		Velocities[I].Z -= 1400.0 * DeltaSeconds;
-		FVector At = Pieces[I]->GetRelativeLocation() + Velocities[I] * DeltaSeconds;
-		if (At.Z < Floor) { At.Z = Floor; Velocities[I] *= FVector(0.6, 0.6, -0.35); }
-		Pieces[I]->SetRelativeLocation(At);
-		Pieces[I]->SetRelativeScale3D(FVector(Size / 100.0 * (1.0 - Age / LifeTime)));
+		FSpark& Spark = Sparks[I];
+		Spark.Age += DeltaSeconds;
+		if (Spark.Age >= Spark.Life) { Sparks.RemoveAt(I); continue; }
+		Spark.Velocity.Z -= 1400.f * DeltaSeconds;
+		Spark.At = Spark.At + Spark.Velocity * DeltaSeconds;
+		if (Spark.At.Z < Spark.Size * 0.5f)
+		{
+			Spark.At.Z = Spark.Size * 0.5f;
+			Spark.Velocity.X *= 0.6f; Spark.Velocity.Y *= 0.6f; Spark.Velocity.Z *= -0.35f;
+		}
+		const float Half = Spark.Size * 0.5f * (1.f - Spark.Age / Spark.Life);
+		// Glowing sparks stretch along their path. Solid pieces tumble.
+		const float Flat = FMath::Sqrt(Spark.Velocity.X * Spark.Velocity.X + Spark.Velocity.Y * Spark.Velocity.Y);
+		EvoScene::FV3 Shape; Shape.X = Half; Shape.Y = Half; Shape.Z = Half;
+		EvoScene::FTurn Turn;
+		if (Spark.Glow > 0.f)
+		{
+			Shape.X = Half * (1.f + Flat * 0.006f); Shape.Y = Shape.Z = Half * 0.6f;
+			Turn.Yaw = FMath::RadiansToDegrees(FMath::Atan2(Spark.Velocity.Y, Spark.Velocity.X));
+			Turn.Pitch = FMath::RadiansToDegrees(FMath::Atan2(Spark.Velocity.Z, FMath::Max(Flat, 1.f)));
+		}
+		else { Turn.Yaw = Spark.Turn + Spark.Age * 300.f; Turn.Pitch = Spark.Turn * 2.f + Spark.Age * 420.f; }
+		Batch(Spark.Color, Spark.Glow).Gem(Spark.At, Shape, Turn);
 	}
+}
+
+void AEvoFx::DrawMotes(const FVector& Around, const EvoScene::FLook& Look, const FLinearColor& Color, float Glow, float Time)
+{
+	EvoScene::FPart& Part = Batch(Color, Glow);
+	const float Range = FMath::Max(100.f, Look.MoteRange), Tall = Range * 0.6f;
+	const FRandomStream Fixed(4711);
+	for (int32 I = 0; I < FMath::RoundToInt32(Look.MoteCount); ++I)
+	{
+		const float A = Fixed.FRand(), B = Fixed.FRand(), C = Fixed.FRand(), D = Fixed.FRand();
+		// Each ember has a fixed path in the world, wrapped so there are always some near the player
+		const auto Wrap = [](float Value, float Center, float Half) { return Center - Half + FMath::Fmod(FMath::Fmod(Value - Center + Half, 2.f * Half) + 2.f * Half, 2.f * Half); };
+		EvoScene::FV3 At;
+		At.X = Wrap(A * 2.f * Range + Time * (20.f + 25.f * D) + 30.f * FMath::Sin(Time * 0.7f + D * 20.f), static_cast<float>(Around.X), Range);
+		At.Y = Wrap(B * 2.f * Range + 40.f * FMath::Sin(Time * 0.5f + A * 20.f), static_cast<float>(Around.Y), Range);
+		At.Z = FMath::Fmod(C * Tall + Time * Look.MoteRise * (0.6f + 0.8f * D), Tall);
+		const float Fade = FMath::Clamp(FMath::Min(At.Z / 60.f, (Tall - At.Z) / 150.f), 0.f, 1.f);
+		const float Half = Look.MoteSize * 0.5f * (0.6f + 0.8f * B) * Fade * (0.7f + 0.3f * FMath::Sin(Time * 5.f + A * 40.f));
+		if (Half < 0.05f) { continue; }
+		EvoScene::FV3 Shape; Shape.X = Half; Shape.Y = Half; Shape.Z = Half * 1.4f;
+		EvoScene::FTurn Turn; Turn.Yaw = Time * 60.f + A * 360.f;
+		Part.Gem(At, Shape, Turn);
+	}
+}
+
+void AEvoFx::Commit()
+{
+	int32 Section = 0;
+	for (int32 I = 0; I < Used; ++I)
+	{
+		const FBatch& From = Batches[I];
+		if (From.Part.Tris.empty()) { continue; }
+		TArray<TObjectPtr<UMaterialInstanceDynamic>>& Pool = From.Glow > 0.f ? Glowing : Lit;
+		while (Pool.Num() <= Section) { Pool.Add(AEvoModelActor::MakeMaterial(this, From.Glow > 0.f)); }
+		AEvoModelActor::Paint(Pool[Section], From.Color, From.Glow);
+		AEvoModelActor::Upload(Mesh, Section, From.Part);
+		Mesh->SetMaterial(Section, Pool[Section]);
+		++Section;
+	}
+	for (int32 I = Section; I < LastSections; ++I) { Mesh->ClearMeshSection(I); }
+	LastSections = Section;
+	Used = 0;
 }
 
 // ---------- Arena ----------
-void AEvoArena::AddLight(const FVector& Location, const FLinearColor& Color, float Candelas, float Radius)
+UPointLightComponent* AEvoArena::AddLight(const FVector& Location, const FLinearColor& Color, float Candela, float Reach, bool bShadows)
 {
 	UPointLightComponent* Light = NewObject<UPointLightComponent>(this);
 	Light->SetMobility(EComponentMobility::Movable);
 	Light->SetupAttachment(Root);
 	Light->SetRelativeLocation(Location);
 	Light->IntensityUnits = ELightUnits::Candelas;
-	Light->Intensity = Candelas;
-	Light->AttenuationRadius = Radius;
+	Light->Intensity = Candela;
+	Light->AttenuationRadius = Reach;
 	Light->LightColor = Color.ToFColor(true);
-	Light->CastShadows = false;
+	Light->CastShadows = bShadows;
+	Light->VolumetricScatteringIntensity = 2.f;
 	Light->RegisterComponent();
+	return Light;
 }
 
-void AEvoArena::Build(float Radius, const FVector& Ember)
+void AEvoArena::Build(float Radius, const FVector& Ember, const UEvoTables& Tables)
 {
-	const FLinearColor Stone = EvoColor::Hex(TEXT("574C60")), Shadow = EvoColor::Hex(TEXT("1D1626")), Gold = EvoColor::Hex(TEXT("F0A830")), Torch = EvoColor::Hex(TEXT("FF6A1C"));
-	const double R = Radius;
-	AddShape(Root, TEXT("Cylinder"), FVector(0, 0, -60), FRotator::ZeroRotator, FVector(R * 8, R * 8, 100), Shadow);
-	AddShape(Root, TEXT("Cylinder"), FVector(0, 0, -25), FRotator::ZeroRotator, FVector(R * 2 + 160, R * 2 + 160, 50), Stone);
-	// Gold lines set into the floor
-	for (int32 I = 0; I < 4; ++I)
+	const EvoScene::FLook& Look = Tables.Look;
+	const EvoScene::FArena Made = EvoScene::BuildArena(Radius, FromWorld(Ember), Look);
+	Show(Made.Model, Tables.Palette);
+	Torches = Made.Torches;
+	EmberAt = Made.Ember;
+
+	const FLinearColor Fire = Tables.Palette.Colors[EvoScene::S_Flame];
+	for (const EvoScene::FV3& Torch : Torches)
 	{
-		AddShape(Root, TEXT("Cube"), FVector(0, 0, 0), FRotator(0, I * 45, 0), FVector(R * 2, 6, 2), Gold);
+		// Slightly inward and up, so the light falls on the pillar and the floor
+		TorchLights.Add(AddLight(ToWorld(Torch) * FVector(0.97, 0.97, 1.0) + FVector(0, 0, 45), Fire, Look.TorchLight, Look.TorchReach, false));
 	}
-	const int32 Pillars = 16;
-	for (int32 I = 0; I < Pillars; ++I)
-	{
-		const double A = UE_DOUBLE_TWO_PI * I / Pillars;
-		const FVector At(FMath::Cos(A) * (R + 40), FMath::Sin(A) * (R + 40), 0);
-		const double Height = 170 + (I * 7 % 5) * 70;
-		const FRotator Turn(0, FMath::RadiansToDegrees(A), 0);
-		AddShape(Root, TEXT("Cube"), At + FVector(0, 0, Height / 2), Turn, FVector(70, 70, Height), Stone);
-		AddShape(Root, TEXT("Cube"), At + FVector(0, 0, Height + 8), Turn, FVector(86, 86, 16), Gold);
-		if (I % 4 == 2)
-		{
-			const FVector Flame = FVector(FMath::Cos(A) * (R - 40), FMath::Sin(A) * (R - 40), 150);
-			AddShape(Root, TEXT("Cylinder"), Flame - FVector(0, 0, 75), FRotator::ZeroRotator, FVector(10, 10, 150), Shadow);
-			AddShape(Root, TEXT("Cone"), Flame + FVector(0, 0, 14), FRotator::ZeroRotator, FVector(24, 24, 40), Torch);
-			AddLight(Flame + FVector(0, 0, 60), Torch, 60.f, 1600.f);
-		}
-	}
-	AddShape(Root, TEXT("Cylinder"), Ember + FVector(0, 0, 8), FRotator::ZeroRotator, FVector(110, 110, 16), Shadow);
-	AddShape(Root, TEXT("Cone"), Ember + FVector(0, 0, 42), FRotator::ZeroRotator, FVector(44, 44, 64), Torch);
-	AddLight(Ember + FVector(0, 0, 110), Gold, 50.f, 1100.f);
-	// Dim fill so shapes stay readable away from the torches
-	AddLight(FVector(0, 0, 1200), EvoColor::Hex(TEXT("8D86C8")), 180.f, 6000.f);
+	EmberLight = AddLight(Ember + FVector(0, 0, 105), Fire, Look.EmberLight, Look.TorchReach, true);
+
+	USkyAtmosphereComponent* Sky = NewObject<USkyAtmosphereComponent>(this);
+	Sky->SetupAttachment(Root);
+	Sky->RegisterComponent();
 
 	UDirectionalLightComponent* Dusk = NewObject<UDirectionalLightComponent>(this);
 	Dusk->SetMobility(EComponentMobility::Movable);
 	Dusk->SetupAttachment(Root);
-	Dusk->SetRelativeRotation(FRotator(-28, 35, 0));
-	Dusk->Intensity = 2.5f;
-	Dusk->LightColor = EvoColor::Hex(TEXT("FFC38A")).ToFColor(true);
+	Dusk->SetRelativeRotation(ToRotator(EvoScene::SunTurn(Look)));
+	Dusk->Intensity = Look.SunIntensity;
+	Dusk->LightColor = FColor(255, 196, 150);
+	Dusk->bAtmosphereSunLight = true;
+	Dusk->VolumetricScatteringIntensity = 1.5f;
 	Dusk->RegisterComponent();
+
+	USkyLightComponent* Ambient = NewObject<USkyLightComponent>(this);
+	Ambient->SetMobility(EComponentMobility::Movable);
+	Ambient->SetupAttachment(Root);
+	Ambient->bRealTimeCapture = true;
+	Ambient->Intensity = Look.SkyIntensity;
+	Ambient->LightColor = FColor(190, 180, 255);
+	Ambient->RegisterComponent();
 
 	UExponentialHeightFogComponent* Fog = NewObject<UExponentialHeightFogComponent>(this);
 	Fog->SetMobility(EComponentMobility::Movable);
 	Fog->SetupAttachment(Root);
 	Fog->RegisterComponent();
-	Fog->SetFogDensity(0.03f);
+	Fog->SetFogDensity(Look.FogDensity);
+	Fog->SetFogHeightFalloff(Look.FogFalloff);
+	Fog->SetFogCutoffDistance(Look.EclipseDistance * 0.9f);	// keeps the eclipse sharp
+	Fog->SetVolumetricFog(Look.VolumetricFog > 0.f);
+	Fog->SetVolumetricFogExtinctionScale(Look.FogThickness);
+}
+
+void AEvoArena::Breathe(AEvoFx& Fx, const EvoScene::FLook& Look, const FLinearColor& Mood, float MoodAmount, float Time)
+{
+	EvoScene::FPose Pose;
+	Pose.Time = Time; Pose.Trail = Look.BannerSway;
+	ApplyPose(Pose);
+
+	const FLinearColor Fire = FMath::Lerp(Colors.Colors[EvoScene::S_Flame], Mood, MoodAmount);
+	// Copies, because asking for a second batch can move the first
+	EvoScene::FPart Outer, Core;
+	for (int32 I = 0; I < TorchLights.Num(); ++I)
+	{
+		const float Seed = I * 3.f;
+		EvoScene::AddFlame(Outer, Core, Torches[I], 34.f, Time, Seed);
+		const float Waver = 1.f + Look.TorchFlicker * (0.6f * FMath::Sin(Time * 9.f + Seed) + 0.4f * FMath::Sin(Time * 23.f + Seed * 2.f));
+		TorchLights[I]->SetIntensity(Look.TorchLight * Waver);
+		TorchLights[I]->SetLightColor(Fire);
+	}
+	EvoScene::FV3 Base = EmberAt;
+	Base.Z += 8.f;
+	EvoScene::AddFlame(Outer, Core, Base, 62.f, Time, 9.f);
+	EmberLight->SetIntensity(Look.EmberLight * (1.f + Look.TorchFlicker * 0.7f * FMath::Sin(Time * 6.f)));
+	Fx.Batch(Fire, Colors.Glow[EvoScene::S_Flame]) = Outer;
+	Fx.Batch(Colors.Colors[EvoScene::S_FlameCore], Colors.Glow[EvoScene::S_FlameCore]) = Core;
 }

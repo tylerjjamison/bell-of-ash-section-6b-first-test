@@ -1,0 +1,47 @@
+#pragma once
+#include "BoaRules.h"
+#include <cstdio>
+#include <cstdlib>
+#include <fstream>
+#include <map>
+#include <set>
+#include <sstream>
+using FRow = std::map<std::string, std::string>;
+inline std::vector<FRow> Csv(const std::string& Path)
+{
+	std::ifstream In(Path); if (!In) { std::printf("missing %s\n", Path.c_str()); std::exit(2); }
+	std::vector<std::vector<std::string>> Cells; std::string Line;
+	while (std::getline(In, Line))
+	{
+		std::vector<std::string> Row(1); bool bQuote = false;
+		for (char Ch : Line) { if (Ch == '"') bQuote = !bQuote; else if (Ch == ',' && !bQuote) Row.emplace_back(); else if (Ch != '\r') Row.back() += Ch; }
+		Cells.push_back(Row);
+	}
+	std::vector<FRow> Out;
+	for (size_t I = 1; I < Cells.size(); ++I) { FRow R; for (size_t J = 0; J < Cells[0].size(); ++J) R[Cells[0][J]] = J < Cells[I].size() ? Cells[I][J] : ""; Out.push_back(R); }
+	return Out;
+}
+inline Boa::FConfig LoadBoa(const std::string& Dir, int Level)
+{
+	Boa::FConfig C; const auto N = [](FRow& R, const char* K) { return std::strtod(R.at(K).c_str(), nullptr); };
+	std::set<std::string> Need; for (auto& K : Boa::FTuning::Names()) Need.insert(K);
+	for (FRow R : Csv(Dir + "/DT_BoaTuning.csv")) { if (!C.T.Set(R["---"], N(R, "Value"))) { std::printf("unused tuning %s\n", R["---"].c_str()); std::exit(2); } Need.erase(R["---"]); }
+	if (!Need.empty()) { std::printf("tuning missing %s\n", Need.begin()->c_str()); std::exit(2); }
+	int I = 0;
+	for (FRow R : Csv(Dir + "/DT_BoaMoves.csv")) { Boa::FMove& M = I < 3 ? C.Light[I] : C.Heavy; ++I; M = { N(R, "WindUp"), N(R, "Active"), N(R, "Recover"), N(R, "Stamina"), N(R, "Reach"), N(R, "Arc"), N(R, "Lunge"), N(R, "Damage"), R["bBig"] == "true", R["bHop"] == "true" }; }
+	for (FRow R : Csv(Dir + "/DT_BoaStrikes.csv"))
+	{
+		Boa::FStrike S; S.Name = R["---"]; S.Pose = R["Pose"]; const std::string Sh = R["Shape"]; S.Shape = Sh == "Arc" ? Boa::EShape::Arc : Sh == "Circle" ? Boa::EShape::Circle : Sh == "Leap" ? Boa::EShape::Leap : Boa::EShape::Dash;
+		S.WindUp = N(R, "WindUp"); S.Active = N(R, "Active"); S.Reach = N(R, "Reach"); S.Arc = N(R, "Arc"); S.Damage = N(R, "Damage"); S.Lunge = N(R, "Lunge"); S.Side = N(R, "Side"); S.Delay = N(R, "Delay"); S.Recover = N(R, "Recover"); S.Gap = N(R, "Gap");
+		S.Offset = N(R, "Offset"); S.Radius = N(R, "Radius"); S.Length = N(R, "Length"); S.Width = N(R, "Width"); S.TurnRate = N(R, "TurnRate"); S.AimLock = N(R, "AimLock"); S.BellPhase = int(N(R, "BellPhase")); S.bParryable = R["bParryable"] == "true"; C.Strikes.push_back(S);
+	}
+	for (FRow R : Csv(Dir + "/DT_BoaStrings.csv"))
+	{
+		Boa::FCombo S; S.Memory = R["Memory"]; std::stringstream W(R["Strikes"]); std::string One;
+		while (W >> One) { const int K = C.FindStrike(One); if (K < 0) { std::printf("no strike %s\n", One.c_str()); std::exit(2); } S.Strikes.push_back(K); }
+		S.Near = N(R, "Near"); S.Far = N(R, "Far"); S.Behind = N(R, "Behind"); S.MinPhase = int(N(R, "MinPhase")); S.MaxPhase = int(N(R, "MaxPhase")); S.bPunishHeal = R["bPunishHeal"] == "true"; C.Strings.push_back(S);
+	}
+	FRow L = Csv(Dir + "/DT_BoaDifficulty.csv").at(size_t(Level)); C.Level = { N(L, "DamageTaken"), N(L, "EnemyHealth"), N(L, "ParryWindow"), N(L, "BossRest"), int(N(L, "Flasks")) };
+	FRow K = Csv(Dir + "/DT_BoaClasses.csv").at(0); C.Vigor = N(K, "Vigor"); C.Endurance = N(K, "Endurance"); C.Strength = N(K, "Strength");
+	return C;
+}
