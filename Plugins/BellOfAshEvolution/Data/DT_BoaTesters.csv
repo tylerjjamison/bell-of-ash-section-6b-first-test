@@ -1,0 +1,7 @@
+---,Title,Habit,Reaction,Timing,Miss,Learns,Nerve,Parry,Hush,HealAt,Magic,Shoot,Heavy,Chain,Reserve,Distance
+Newcomer,The Newcomer,"Slow to react, panics and heals late",0.38,0.13,0.3,0.6,0.3,0.15,0.05,0.35,0.25,0.15,0.2,2,0,95
+Reckless,The Reckless,"Never stops swinging, rarely blocks",0.27,0.09,0.22,0.45,0.9,0.1,0.35,0.25,0.5,0.05,0.4,3,0,70
+Patient,The Patient,"Waits for openings, rolls early, heals often",0.29,0.075,0.12,0.6,0.08,0.05,0.2,0.6,0.35,0.3,0.25,1,30,125
+Duelist,The Duelist,Tries to parry everything that can be parried,0.25,0.07,0.12,0.65,0.35,0.95,0.4,0.4,0.2,0.05,0.35,2,15,85
+Caster,The Caster,Keeps away and spends focus the moment it is there,0.28,0.09,0.17,0.55,0.2,0.1,0.1,0.45,0.95,0.9,0.15,2,20,150
+Veteran,The Veteran,"Has beaten many games like this, uses everything",0.21,0.045,0.05,0.75,0.4,0.6,0.75,0.45,0.6,0.15,0.4,3,15,80

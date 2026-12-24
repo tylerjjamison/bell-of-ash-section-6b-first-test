@@ -1,6 +1,6 @@
 #include "BoaTables.h"
 
-bool UBoaTables::LoadFight(FName ClassRow, FName Difficulty)
+bool UBoaTables::LoadFight(FName ClassRow, FName Difficulty, FName BuildRow)
 {
 	if (!Load(TEXT("Nameless"))) { return false; }
 	LoadTable(TEXT("BoaMoves"), FBoaMovesRow::StaticStruct());
@@ -8,6 +8,9 @@ bool UBoaTables::LoadFight(FName ClassRow, FName Difficulty)
 	LoadTable(TEXT("BoaStrings"), FBoaStringsRow::StaticStruct());
 	LoadTable(TEXT("BoaDifficulty"), FBoaDifficultyRow::StaticStruct());
 	LoadTable(TEXT("BoaClasses"), FBoaClassesRow::StaticStruct());
+	LoadTable(TEXT("BoaBuilds"), FBoaBuildsRow::StaticStruct());
+	LoadTable(TEXT("BoaWeapons"), FBoaWeaponsRow::StaticStruct());
+	LoadTable(TEXT("BoaTesters"), FBoaTestersRow::StaticStruct());
 	LoadTable(TEXT("BoaTuning"), FBoaTuningRow::StaticStruct());
 	LoadTable(TEXT("BoaText"), FBoaTextRow::StaticStruct());
 	if (Problems.Num() > 0) { return false; }
@@ -17,10 +20,19 @@ bool UBoaTables::LoadFight(FName ClassRow, FName Difficulty)
 	{
 		Fight.T.Set(Key, Row<FBoaTuningRow>(TEXT("BoaTuning"), FName(UTF8_TO_TCHAR(Key.c_str()))).Value);
 	}
+	HeroRow = ClassRow;
+	Hero = Row<FBoaClassesRow>(TEXT("BoaClasses"), ClassRow);
+	Build = Row<FBoaBuildsRow>(TEXT("BoaBuilds"), BuildRow);
+	Fight.Vigor = Hero.Vigor + Build.Vigor; Fight.Endurance = Hero.Endurance + Build.Endurance;
+	Fight.Strength = Hero.Strength + Build.Strength; Fight.Intelligence = Hero.Intelligence + Build.Intelligence;
+	Fight.Principle = Hero.Principle == TEXT("Wind") ? Boa::EPrinciple::Wind : Boa::EPrinciple::Stillness;
+	Weapon = Row<FBoaWeaponsRow>(TEXT("BoaWeapons"), FName(*Hero.Weapon));
+	Fight.Weapon.Damage = Weapon.Damage; Fight.Weapon.StrengthShare = Weapon.StrengthShare; Fight.Weapon.Posture = Weapon.Posture;
+	Fight.Weapon.Riposte = Weapon.Riposte; Fight.Weapon.Behind = Weapon.Behind;
 	const TCHAR* MoveNames[] = { TEXT("Light1"), TEXT("Light2"), TEXT("Light3"), TEXT("Heavy") };
 	for (int32 I = 0; I < 4; ++I)
 	{
-		const FBoaMovesRow R = Row<FBoaMovesRow>(TEXT("BoaMoves"), MoveNames[I]);
+		const FBoaMovesRow R = Row<FBoaMovesRow>(TEXT("BoaMoves"), FName(*(Hero.Weapon + MoveNames[I])));
 		Moves[I] = R;
 		Boa::FMove& M = I < 3 ? Fight.Light[I] : Fight.Heavy;
 		M.WindUp = FMath::Max(R.WindUp, 0.01); M.Active = FMath::Max(R.Active, 0.01); M.Recover = R.Recover; M.Stamina = R.Stamina;
@@ -54,8 +66,6 @@ bool UBoaTables::LoadFight(FName ClassRow, FName Difficulty)
 	const FBoaDifficultyRow Level = Row<FBoaDifficultyRow>(TEXT("BoaDifficulty"), Difficulty);
 	Fight.Level.DamageTaken = Level.DamageTaken; Fight.Level.EnemyHealth = Level.EnemyHealth; Fight.Level.ParryWindow = Level.ParryWindow;
 	Fight.Level.BossRest = Level.BossRest; Fight.Level.Flasks = Level.Flasks;
-	Hero = Row<FBoaClassesRow>(TEXT("BoaClasses"), ClassRow);
-	Fight.Vigor = Hero.Vigor; Fight.Endurance = Hero.Endurance; Fight.Strength = Hero.Strength;
 	return Problems.Num() == 0;
 }
 
@@ -64,4 +74,20 @@ FString UBoaTables::Say(const TCHAR* TextRow) const
 	const TObjectPtr<UDataTable>* Found = Tables.Find(TEXT("BoaText"));
 	const FBoaTextRow* Data = Found && *Found ? (*Found)->FindRow<FBoaTextRow>(FName(TextRow), TEXT("Bell of Ash"), false) : nullptr;
 	return Data ? Data->Text : FString(TextRow);
+}
+
+TArray<FName> UBoaTables::RowNames(const TCHAR* Table) const
+{
+	const TObjectPtr<UDataTable>* Found = Tables.Find(Table);
+	return Found && *Found ? (*Found)->GetRowNames() : TArray<FName>();
+}
+
+Boa::FPersona UBoaTables::Persona(FName TesterRow)
+{
+	const FBoaTestersRow R = Row<FBoaTestersRow>(TEXT("BoaTesters"), TesterRow);
+	Boa::FPersona Out;
+#define X(Name) Out.Name = R.Name;
+	BOA_TESTER(X)
+#undef X
+	return Out;
 }

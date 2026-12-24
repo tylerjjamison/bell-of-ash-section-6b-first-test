@@ -1,8 +1,8 @@
 // Plays the original browser build with a scripted player and writes down every frame.
-// Usage: node record.js <path to the 17.3 index.html> <output file> [fights for each difficulty]
+// Usage: node record.js <path to the 17.3 index.html> <output file> [fights for each difficulty] [class: unbroken or zenks]
 const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),os=require('os');
 (async()=>{
-  const [src,out,n]=[process.argv[2],process.argv[3],+(process.argv[4]||30)];
+  const [src,out,n]=[process.argv[2],process.argv[3],+(process.argv[4]||30)],cls=process.argv[5]||'unbroken';
   let h=fs.readFileSync(src,'utf8');
   const cut=(a,b)=>{if(h.split(a).length!==2)throw Error('not found once: '+a);h=h.replace(a,()=>b)};
   // decoration uses the same random numbers as the rules, so switch the decoration off
@@ -11,7 +11,7 @@ const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),os=
   cut("if(Math.random()<.7)mote(P.x","if(false)mote(P.x");
   cut("function frame(t){",`window.__go=${play.toString()};window.__run=(...a)=>__go({
     get P(){return P},get B(){return B},get waves(){return waves},get shots(){return shots},seen:()=>lock===B,
-    start(diff){newJourney('unbroken');save.diff=diff;P.flasks=flMax();resetBoss();foes=[];arrows=[];waves=[];shots=[];running=true;paused=false;lock=null;buf=null;now=0;stop=0;guardOn=false;guardT=guardP=dodgeT=-9;dropDodge();HB.roll=HB.block=0;P.x=1600;P.y=500;P.kx=P.ky=P.vx=P.vy=0;P.rip=null;P.rec=0;P.breath=0;P.mvg=false;P.spr=false;P.face=0;camYaw=0;P.mv='l1';
+    start(diff){newJourney('${cls}');save.diff=diff;P.flasks=flMax();resetBoss();foes=[];arrows=[];waves=[];shots=[];running=true;paused=false;lock=null;buf=null;now=0;stop=0;guardOn=false;guardT=guardP=dodgeT=-9;dropDodge();HB.roll=HB.block=0;P.x=1600;P.y=500;P.kx=P.ky=P.vx=P.vy=0;P.rip=null;P.rec=0;P.breath=0;P.mvg=false;P.spr=false;P.face=0;camYaw=0;P.mv='l1';
       burst=spray=mote=impact=()=>{};for(const k in snd)snd[k]=()=>{}},
     stick,press,guard,dodge,toggleLock,step(){update(1/60)}},...a);
 function frame(t){return;`);

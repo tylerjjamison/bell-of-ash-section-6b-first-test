@@ -1,7 +1,8 @@
 // Replays the recorded fights through the C++ rules and stops at the first frame that differs.
 #include "load.h"
 #include <cmath>
-int main(int, char** Arg)
+// Usage: compare <Data folder> <recording> [class]
+int main(int Args, char** Arg)
 {
 	std::ifstream In(Arg[2]); std::string Word; int Fights = 0, Bad = 0, Won = 0, Lost = 0; long Frames = 0; double Worst = 0;
 	std::map<std::string, int> Seen;
@@ -10,7 +11,7 @@ int main(int, char** Arg)
 	while (In >> Word)
 	{
 		int Level, Count; unsigned Seed; In >> Level >> Seed >> Count; ++Fights;
-		Boa::FSim S; S.C = LoadBoa(Arg[1], Level); S.Reset(Seed); bool bOk = true;
+		Boa::FSim S; S.C = LoadBoa(Arg[1], Level, Args > 3 ? Arg[3] : "Unbroken"); S.Reset(Seed); bool bOk = true;
 		for (int I = 0; I < Count; ++I)
 		{
 			std::string Keys, PState, BState; double WX, WY, V[7], BV[6]; int Flasks, Phase, Waves, Shots; double Random;

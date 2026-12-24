@@ -139,7 +139,7 @@ void AEvoModelActor::SetHeat(float Heat)
 }
 
 // ---------- Fighters ----------
-void AEvoFighterVisual::Animate(const FVector& Location, float YawDegrees, float SwingYaw, float SwingPitch, float Lean, float Spin, float CloakTrail, float DeltaSeconds, float Reach)
+void AEvoFighterVisual::Animate(const FVector& Location, float YawDegrees, float SwingYaw, float SwingPitch, float Lean, float Spin, float CloakTrail, float DeltaSeconds, float Reach, float Gust)
 {
 	if (DeltaSeconds > 0.f)
 	{
@@ -156,7 +156,7 @@ void AEvoFighterVisual::Animate(const FVector& Location, float YawDegrees, float
 	Pose.SwingYaw = SwingYaw; Pose.SwingPitch = SwingPitch; Pose.Lean = Lean; Pose.Spin = Spin; Pose.Reach = Reach;
 	Pose.Run = FMath::Clamp(Speed / 450.f, 0.f, 1.f);
 	Pose.Phase = Phase; Pose.Time = Clock;
-	Pose.Trail = CloakTrail * FMath::Clamp(Speed / 700.f, 0.f, 1.f);
+	Pose.Trail = Gust + CloakTrail * FMath::Clamp(Speed / 700.f, 0.f, 1.f);
 	SetActorLocationAndRotation(Location, FRotator(0, YawDegrees, 0));
 	ApplyPose(Pose);
 }

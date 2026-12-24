@@ -106,7 +106,7 @@ rm -f "$LOGS/Boa-Setup.txt"
 limited "${BOA_LIMIT:-1800}" "$EDITOR" "$PROJECT" "${COMMON[@]}" -EnablePlugins=PythonScriptPlugin,EditorScriptingUtilities "-ExecutePythonScript=$ROOT/Plugins/$NAME/Scripts/boa_setup.py" "-abslog=$LOGS/Boa-Setup.txt"
 grep -q "BELL OF ASH SETUP: DONE" "$LOGS/Boa-Setup.txt" 2>/dev/null || fail "SETUP FAILED" "$LOGS/Boa-Setup.txt"
 
-echo "4/4 Playing by itself for 45 seconds. A game window opens and closes again."
+echo "4/4 Playing by itself for 70 seconds. A game window opens and closes again."
 rm -f "$LOGS/Boa-Play.txt"
 limited "${BOA_LIMIT:-900}" "$EDITOR" "$PROJECT" /Game/BellOfAsh/L_BellOfAsh -game -windowed -ResX=1280 -ResY=720 -nosplash -BoaAutoplay "-abslog=$LOGS/Boa-Play.txt"
 grep -q "BELL OF ASH AUTOPLAY OK" "$LOGS/Boa-Play.txt" 2>/dev/null || fail "THE PLAY TEST FAILED" "$LOGS/Boa-Play.txt"

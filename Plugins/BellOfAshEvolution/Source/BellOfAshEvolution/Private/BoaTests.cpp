@@ -36,6 +36,32 @@ bool FBoaSliceTest::RunTest(const FString& Parameters)
 		bParried = Sim.B.Parries > 0;
 	}
 	TestTrue(TEXT("A well-timed guard parries"), bParried);
+
+	// The pirate: lighter, quicker, and his magic moves him
+	const bool bPirate = Tables->LoadFight(TEXT("Zenks"), TEXT("Normal"));
+	for (const FString& Problem : Tables->Problems) { AddError(Problem); }
+	if (!TestTrue(TEXT("The Zenks Pirate loads"), bPirate)) { return false; }
+	Boa::FSim Wind;
+	Wind.C = Tables->Fight;
+	Wind.Reset(7);
+	const double From = Wind.P.X;
+	Wind.Press(Boa::EAct::Magic); Wind.Tick();
+	TestTrue(TEXT("Nothing can touch him during Gale Step"), Wind.P.bSafe);
+	for (int32 I = 0; I < 30; ++I) { Wind.Tick(); }
+	TestTrue(TEXT("Gale Step carries him about five metres"), Wind.P.X - From > 230.0 && Wind.P.X - From < 280.0);
+
+	// A playtester can finish a fight without getting stuck
+	Boa::FTester Tester;
+	Tester.Begin(Tables->Persona(TEXT("Veteran")), 5);
+	Wind.Reset(9);
+	bool bOver = false;
+	for (int32 I = 0; I < 60 * 600 && !bOver; ++I)
+	{
+		Tester.Play(Wind); Wind.Tick(); Tester.Watch(Wind);
+		for (const Boa::FEvent& E : Wind.Events) { bOver |= E.Kind == Boa::EEvent::Won || E.Kind == Boa::EEvent::Died; }
+		Wind.Events.clear();
+	}
+	TestTrue(TEXT("The Veteran finishes a fight"), bOver);
 	return true;
 }
 

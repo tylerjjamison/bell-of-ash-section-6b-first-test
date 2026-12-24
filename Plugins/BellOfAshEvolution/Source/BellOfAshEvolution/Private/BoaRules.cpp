@@ -101,10 +101,11 @@ namespace Boa
 	}
 	bool FSim::Cast(bool bShot, double IX, double IY, bool bMoving)
 	{
-		const double Cost = bShot ? C.T.ShotCost : C.T.BreathCost;
+		const double Cost = bShot ? C.T.ShotCost : ArtCost();
 		if (P.Focus < Cost) { Say(EEvent::NoFocus, P.X, P.Y); return true; }
 		if (bLock) P.Face = std::atan2(B.Y - P.Y, B.X - P.X); else if (bMoving) P.Face = std::atan2(IY, IX);
 		P.Focus -= Cost; P.bShot = bShot; P.bCastDone = false; Start(EPlayer::Cast); P.StaminaWait = C.T.StaminaDelay;
+		if (!bShot && C.Principle == EPrinciple::Wind) { P.RollDir = bMoving && !bLock ? std::atan2(IY, IX) : P.Face; Say(EEvent::Gale, P.X, P.Y, P.RollDir); return true; }
 		Say(EEvent::Cast, P.X, P.Y, P.Face);
 		return true;
 	}
@@ -113,7 +114,7 @@ namespace Boa
 		if (Act == EAct::Roll)
 		{
 			if (P.Stamina <= 0) return false;
-			P.Stamina -= C.T.RollCost; P.StaminaWait = C.T.StaminaDelay; P.RollDir = bMoving ? std::atan2(IY, IX) : P.Face;
+			P.Stamina -= RollCost(); P.StaminaWait = C.T.StaminaDelay; P.RollDir = bMoving ? std::atan2(IY, IX) : P.Face;
 			Start(EPlayer::Roll); RollHabit += 1; Say(EEvent::Roll, P.X, P.Y, P.RollDir);
 			return true;
 		}
@@ -150,7 +151,7 @@ namespace Boa
 		const double A = std::atan2(P.Y - FY, P.X - FX);
 		if (P.State == EPlayer::Block && bFront)
 		{
-			if (bParryable && bFromBoss && Now - GuardAt < C.Level.ParryWindow + C.T.ParryStillness) { GuardAt = -9; Parried(); return; }
+			if (bParryable && bFromBoss && Now - GuardAt < ParryWindow()) { GuardAt = -9; Parried(); return; }
 			P.Stamina -= D * C.T.GuardStamina; P.StaminaWait = C.T.GuardDelay;
 			if (P.Stamina < 0)
 			{
@@ -174,6 +175,18 @@ namespace Boa
 
 	void FSim::UpdateCast()
 	{
+		if (!P.bShot && C.Principle == EPrinciple::Wind)
+		{
+			// Gale Step: one long dash that nothing can touch, cutting whatever it passes
+			P.bSafe = P.T < C.T.GaleSafe;
+			if (P.T < C.T.GaleDash)
+			{
+				MoveP(std::cos(P.RollDir) * C.T.GaleSpeed * Step, std::sin(P.RollDir) * C.T.GaleSpeed * Step);
+				if (B.bAlive && B.bActive && !P.bHitBoss && Len(B.X - P.X, B.Y - P.Y) < C.T.BossRadius + C.T.GaleReach) { P.bHitBoss = true; HitBoss(C.T.GaleDamage * ArtPower(), true, true, C.T.GalePosture); }
+			}
+			if (P.State == EPlayer::Cast && P.T > C.T.GaleTime) Start(EPlayer::Idle);
+			return;
+		}
 		const double At = P.bShot ? C.T.ShotAt : C.T.CastAt;
 		if (P.T < At) { if (bLock) P.Face = TurnTo(P.Face, std::atan2(B.Y - P.Y, B.X - P.X), 6 * Step); }
 		else if (!P.bCastDone)
@@ -181,7 +194,7 @@ namespace Boa
 			P.bCastDone = true;
 			const double FX = std::cos(P.Face), FY = std::sin(P.Face);
 			if (P.bShot) { Shots.push_back({ P.X + FX * 20, P.Y + FY * 20, FX * C.T.ShotSpeed, FY * C.T.ShotSpeed, C.T.ShotLife, false }); Say(EEvent::Shot, P.X, P.Y, P.Face); }
-			else { P.Breath = C.T.BreathTime; Say(EEvent::Breath, P.X, P.Y); }
+			else { P.Breath = BreathTime(); Say(EEvent::Breath, P.X, P.Y); }
 		}
 		if (P.State == EPlayer::Cast && P.T > (P.bShot ? C.T.ShotTime : C.T.CastTime)) Start(EPlayer::Idle);
 	}
@@ -205,7 +218,7 @@ namespace Boa
 		{
 		case EPlayer::Idle:
 		{
-			const double Speed = T.WalkSpeed * (P.bSprint ? T.SprintScale : 1);
+			const double Speed = T.WalkSpeed * (C.Principle == EPrinciple::Wind ? 1 + T.WindWalk : 1) * (P.bSprint ? T.SprintScale : 1);
 			if (P.bSprint) { P.Stamina = std::max(0.0, P.Stamina - T.SprintStamina * Dt); P.StaminaWait = .5; }
 			if (bMoving) MoveP(IX * Speed * Dt, IY * Speed * Dt);
 			if (bLock && !P.bSprint) P.Face = Aim(); else if (bMoving) P.Face = TurnTo(P.Face, std::atan2(IY, IX), T.TurnRate * Dt);
@@ -235,7 +248,7 @@ namespace Boa
 		case EPlayer::Light: case EPlayer::Heavy:
 		{
 			const FMove& M = Move(); const bool bLight = State == EPlayer::Light;
-			const double Damage = (bLight ? T.LightBase + (C.Strength - 10) * T.LightPerStrength : T.HeavyBase + (C.Strength - 10) * T.HeavyPerStrength) * M.Damage;
+			const double Damage = (bLight ? T.LightBase + (C.Strength - 10) * T.LightPerStrength * C.Weapon.StrengthShare : T.HeavyBase + (C.Strength - 10) * T.HeavyPerStrength * C.Weapon.StrengthShare) * C.Weapon.Damage * M.Damage;
 			if (M.bHop && !P.bLanded && P.T >= M.WindUp + .03) { P.bLanded = true; Say(EEvent::Land, P.X + std::cos(P.Face) * 30, P.Y + std::sin(P.Face) * 30); }
 			if (P.T < M.WindUp && bLock) P.Face = TurnTo(P.Face, Aim(), T.SwingTurnRate * Dt);
 			if (P.Recoil > 0) { P.Recoil -= Dt; MoveP(-std::cos(P.Face) * T.RecoilSpeed * Dt, -std::sin(P.Face) * T.RecoilSpeed * Dt); }
@@ -284,7 +297,7 @@ namespace Boa
 			if (!bOpen) { S.Life = 0; Say(EEvent::ShotGone, S.X, S.Y); }
 			else if (B.bAlive && B.bActive && Len(B.X - S.X, B.Y - S.Y) < C.T.BossRadius + C.T.ShotReach)
 			{
-				HitBoss(C.T.ShotDamage * (1 + (C.Strength - 10) * C.T.ArtPerStrength), false, true, C.T.ShotPosture); S.Life = 0;
+				HitBoss(C.T.ShotDamage * ArtPower(), false, true, C.T.ShotPosture); S.Life = 0;
 			}
 		}
 		Shots.erase(std::remove_if(Shots.begin(), Shots.end(), [](const FShot& S) { return S.Life <= 0; }), Shots.end());
@@ -326,8 +339,10 @@ namespace Boa
 		if (B.State == EBoss::Shift) { Say(EEvent::Block, B.X, B.Y, A); return; }
 		if (!bArt)
 		{
-			if (P.Riposte > 0) { D *= C.T.RiposteScale; P.Riposte = 0; bHeavy = true; Say(EEvent::Riposte, B.X, B.Y, A, true); }
-			P.Focus = std::min(C.T.FocusMax, P.Focus + (bHeavy ? C.T.FocusHeavy : C.T.FocusLight));
+			if (P.Breath > 0 && C.Intelligence > 10) D *= 1 + (C.Intelligence - 10) * C.T.BreathPower;	// he lets go of what he held back
+			if (C.Weapon.Behind != 1 && P.Riposte <= 0 && std::fabs(Wrap(std::atan2(P.Y - B.Y, P.X - B.X) - B.Face)) > 2.1) { D *= C.Weapon.Behind; Say(EEvent::Backstab, B.X, B.Y, A); }
+			if (P.Riposte > 0) { D *= C.Weapon.Riposte; P.Riposte = 0; bHeavy = true; Say(EEvent::Riposte, B.X, B.Y, A, true); }
+			P.Focus = std::min(MaxFocus(), P.Focus + (bHeavy ? C.T.FocusHeavy : C.T.FocusLight));
 			P.Recoil = bHeavy ? C.T.RecoilHeavy : C.T.RecoilLight;
 		}
 		Stop = bHeavy ? C.T.StopHeavy : C.T.StopLight;
@@ -339,7 +354,7 @@ namespace Boa
 			if (B.bAlive && B.State == EBoss::Toll) { Interrupt(C.T.PostureHush); Say(EEvent::Hush, B.X, B.Y); }
 			return;
 		}
-		HurtBoss(D, bArt ? Posture : bHeavy ? C.T.PostureHeavy : C.T.PostureLight);
+		HurtBoss(D, bArt ? Posture : (bHeavy ? C.T.PostureHeavy : C.T.PostureLight) * C.Weapon.Posture);
 	}
 	void FSim::HurtBoss(double D, double Posture)
 	{

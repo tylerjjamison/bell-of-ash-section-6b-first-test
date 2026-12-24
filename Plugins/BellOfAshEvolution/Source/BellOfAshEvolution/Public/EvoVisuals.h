@@ -53,7 +53,7 @@ class BELLOFASHEVOLUTION_API AEvoFighterVisual : public AEvoModelActor
 
 public:
 	/** SwingYaw turns the weapon side to side, SwingPitch raises it, Lean tips the body. All in degrees. */
-	void Animate(const FVector& Location, float YawDegrees, float SwingYaw, float SwingPitch, float Lean, float Spin, float CloakTrail, float DeltaSeconds, float Reach = 0.f);
+	void Animate(const FVector& Location, float YawDegrees, float SwingYaw, float SwingPitch, float Lean, float Spin, float CloakTrail, float DeltaSeconds, float Reach = 0.f, float Gust = 0.f);
 	void SetBlade(const FLinearColor& Color, float Glow);
 	/** World positions of the two ends of the blade, for the trail. */
 	void GetBlade(EvoScene::FV3& Base, EvoScene::FV3& Tip) const;

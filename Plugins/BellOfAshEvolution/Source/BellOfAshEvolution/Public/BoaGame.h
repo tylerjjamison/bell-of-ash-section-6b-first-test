@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "BoaRules.h"
+#include "BoaTesters.h"
 #include "EvoGameMode.h"
 #include "EvoHUD.h"
 #include "EvoScene.h"
@@ -19,7 +20,7 @@ class UCameraComponent;
 class UPointLightComponent;
 
 /**
- * The 17.3 vertical slice: The Unbroken against Ossric, the Bellwarden.
+ * The 17.3 vertical slice: The Unbroken or the Zenks Pirate against Ossric, the Bellwarden.
  * The fight itself is BoaRules. This class reads the controls and shows the result.
  * To customize it, make a Blueprint from it and set the looks, or react to On Combat Moment.
  */
@@ -33,15 +34,24 @@ public:
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaSeconds) override;
 
-	/** Row of DT_BoaClasses */
+	/** Row of DT_BoaClasses: Unbroken or Zenks */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Bell of Ash")
 	FName StartingClass = TEXT("Unbroken");
 	/** Row of DT_BoaDifficulty: Easy, Normal or Hard */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Bell of Ash")
 	FName Difficulty = TEXT("Normal");
-	/** Your own Blueprint for the hero, in place of the built-in model. It is moved and turned for you. */
+	/** Row of DT_BoaBuilds: Fresh, Blade, Mind or Both. V changes it at the lantern. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Bell of Ash")
+	FName Build = TEXT("Fresh");
+	/** Row of DT_BoaTesters. Set it to watch that playtester play instead of you. P changes it while playing. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Bell of Ash")
+	FName Playtester;
+	/** Your own Blueprint for the hero you start as, in place of the built-in model. It is moved and turned for you. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Bell of Ash|Looks")
 	TSubclassOf<AActor> HeroLook;
+	/** The same for each class by name, such as Zenks */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Bell of Ash|Looks")
+	TMap<FName, TSubclassOf<AActor>> ClassLooks;
 	/** Your own Blueprint for Ossric */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Bell of Ash|Looks")
 	TSubclassOf<AActor> BossLook;
@@ -49,7 +59,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Bell of Ash|Looks")
 	bool bBuildArena = true;
 
-	/** Hit, HeavyHit, Parry, Block, GuardBreak, Hurt, Roll, Drink, Breath, Shot, Slam, Toll, PostureBreak, Riposte, Phase, Wake, Died, Respawn, Won */
+	/** Hit, HeavyHit, Parry, Block, GuardBreak, Hurt, Roll, Drink, Breath, Gale, Shot, Slam, Toll, PostureBreak, Riposte, Phase, Wake, Died, Respawn, Won */
 	UFUNCTION(BlueprintImplementableEvent, Category = "Bell of Ash")
 	void OnCombatMoment(FName Moment, FVector Location);
 
@@ -75,6 +85,9 @@ public:
 	FLinearColor BannerColor = FLinearColor::White;
 	float MessageAge = 99.f, BannerAge = 99.f;
 	bool bReady = false, bShowHelp = true;
+	Boa::FTester Tester;
+	FString TesterTitle, TesterHabit;	// empty when a person is playing
+	bool CanSwap() const { return Sim.NearLantern() && TesterTitle.IsEmpty(); }
 
 private:
 	struct FSpike { FVector At; float Yaw, Lean, Height, Width, Age, Life; FLinearColor Color; float Glow; bool bShattered; };
@@ -110,11 +123,18 @@ private:
 	FVector CameraFocus = FVector::ZeroVector, CameraLook = FVector::ZeroVector;
 	float Accumulator = 0.f, Clock = 0.f, Shake = 0.f, Kick = 0.f, Zoom = 0.f, Flash = 0.f, Dread = 0.f, Calm = 0.f, FieldOfView = 55.f;
 	float Yaw = 0.f, Pitch = 0.36f, CameraDistance = 4.4f, HeroFlash = 0.f, BossFlash = 0.f, BossYaw = 0.f, BossPitch = 0.f, BossLean = 0.f, BossReach = 120.f, HeroYaw = 51.f, HeroPitch = -31.f, HeroLean = 0.f, BossDeadFor = 0.f;
-	bool bBossFlashHeavy = false, bCameraPlaced = false, bAutoplay = false;
+	bool bBossFlashHeavy = false, bCameraPlaced = false, bAutoplay = false, bSwapped = false;
+	FLinearColor Magic = FLinearColor::White;
 	int32 AutoShots = 0;
 
 	void ReadInput(float DeltaSeconds);
 	void Autoplay();
+	void SpawnHero();
+	void SwapClass();
+	void SwapBuild();
+	void Restart(FName ClassRow, FName BuildRow);
+	void SetPlaytester(FName Row);
+	bool IsGale() const { return Sim.P.State == Boa::EPlayer::Cast && !Sim.P.bShot && Sim.C.Principle == Boa::EPrinciple::Wind; }
 	void HandleEvents();
 	void ShowHero(float DeltaSeconds);
 	void ShowBoss(float DeltaSeconds);

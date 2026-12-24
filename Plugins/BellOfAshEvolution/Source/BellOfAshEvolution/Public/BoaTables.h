@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "BoaRules.h"
+#include "BoaTesters.h"
 #include "EvoTables.h"
 #include "BoaTables.generated.h"
 
@@ -27,6 +28,8 @@ struct BELLOFASHEVOLUTION_API FBoaMovesRow : public FTableRowBase
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") float LiftStart = 0.f;
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") float LiftEnd = 0.f;
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") float Lean = 0.f;
+	/** How far the body leans into a stab, in cm */
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") float Thrust = 0.f;
 };
 
 // One of Ossric's blows. Table: DT_BoaStrikes
@@ -97,10 +100,72 @@ struct BELLOFASHEVOLUTION_API FBoaClassesRow : public FTableRowBase
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double Vigor = 10.0;
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double Endurance = 10.0;
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double Strength = 10.0;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double Intelligence = 10.0;
+	/** Row of DT_BoaWeapons. Its swings are the rows of DT_BoaMoves that start with the same name */
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Weapon;
+	/** Stillness or Wind */
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Principle;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Art;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString ArtColorHex;
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Lore1;
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Lore2;
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Lore3;
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Lore4;
+};
+
+// Points spent on top of a class. Table: DT_BoaBuilds
+USTRUCT(BlueprintType)
+struct BELLOFASHEVOLUTION_API FBoaBuildsRow : public FTableRowBase
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Title;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Line;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double Vigor = 0.0;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double Endurance = 0.0;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double Strength = 0.0;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double Intelligence = 0.0;
+};
+
+// A playtester's personality. Table: DT_BoaTesters
+USTRUCT(BlueprintType)
+struct BELLOFASHEVOLUTION_API FBoaTestersRow : public FTableRowBase
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Title;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Habit;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double Reaction = 0.0;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double Timing = 0.0;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double Miss = 0.0;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double Learns = 0.0;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double Nerve = 0.0;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double Parry = 0.0;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double Hush = 0.0;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double HealAt = 0.0;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double Magic = 0.0;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double Shoot = 0.0;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double Heavy = 0.0;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double Chain = 0.0;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double Reserve = 0.0;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double Distance = 0.0;
+};
+
+// Table: DT_BoaWeapons
+USTRUCT(BlueprintType)
+struct BELLOFASHEVOLUTION_API FBoaWeaponsRow : public FTableRowBase
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Title;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double Damage = 1.0;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double StrengthShare = 1.0;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double Posture = 1.0;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double Riposte = 2.6;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double Behind = 1.0;
+	// Looks only, in degrees: how the weapon is held at rest
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") float RestYaw = 51.f;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") float RestPitch = -31.f;
 };
 
 // Table: DT_BoaTuning
@@ -129,10 +194,16 @@ class BELLOFASHEVOLUTION_API UBoaTables : public UEvoTables
 	GENERATED_BODY()
 
 public:
-	bool LoadFight(FName ClassRow, FName Difficulty);
+	bool LoadFight(FName ClassRow, FName Difficulty, FName BuildRow = TEXT("Fresh"));
 	FString Say(const TCHAR* TextRow) const;
+	TArray<FName> RowNames(const TCHAR* Table) const;
+	Boa::FPersona Persona(FName TesterRow);
+	FBoaTestersRow TesterInfo(FName TesterRow) { return Row<FBoaTestersRow>(TEXT("BoaTesters"), TesterRow); }
 
 	Boa::FConfig Fight;
 	FBoaClassesRow Hero;
+	FBoaWeaponsRow Weapon;
+	FBoaBuildsRow Build;
+	FName HeroRow;
 	FBoaMovesRow Moves[4];	// three lights, then the heavy
 };

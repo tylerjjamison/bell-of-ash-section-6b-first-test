@@ -1,0 +1,118 @@
+#include "BoaTesters.h"
+#include <algorithm>
+#include <cmath>
+
+namespace Boa
+{
+	void FNotes::Add(const FNotes& O)
+	{
+		for (const auto& [Key, B] : O.Blows) { FBlow& M = Blows[Key]; M.Seen += B.Seen; M.Hurt += B.Hurt; M.Blocked += B.Blocked; M.Parried += B.Parried; M.Damage += B.Damage; }
+		for (const auto& [Key, N] : O.KilledBy) KilledBy[Key] += N;
+		DamageDone += O.DamageDone; MagicDone += O.MagicDone; TiredTime += O.TiredTime; Time += O.Time; Heals += O.Heals; Rolls += O.Rolls; Hushes += O.Hushes;
+	}
+	double FTester::Rand() { Seed_ = unsigned((static_cast<unsigned long long>(Seed_) * 48271ull) % 2147483647ull); return double(Seed_) / 2147483647.0; }
+	double FTester::Wobble() { return (Rand() + Rand() + Rand() + Rand() - 2) * 1.73; }
+	double FTester::Skill() const { return 1 - Who.Learns * (1 - std::exp(-Deaths / 6.0)); }
+	void FTester::Begin(const FPersona& InWho, unsigned Seed) { *this = FTester(); Who = InWho; Seed_ = Seed % 2147483646u + 1; }
+
+	// A new blow has started. Decide how to meet it, late and imperfectly.
+	void FTester::Meet(FSim& S)
+	{
+		const FStrike& K = *S.Strike(); const double Sk = Skill();
+		Now_ = K.Name; ++Notes.Blows[Now_].Seen; Answer = EAnswer::None; Side = Rand() < .5 ? 1 : -1;
+		if (Rand() < Who.Miss * Sk) return;							// did not notice, or froze
+		// Held-back blows fool people who have not learned them yet
+		const bool bFooled = S.B.Held > 0 && Rand() < .7 * Sk;
+		const double HitsAt = S.Now + S.StrikeWindUp() - S.B.T - (bFooled ? S.B.Held : 0);
+		bTryAgain = bFooled; TrueHit = S.Now + S.StrikeWindUp() - S.B.T;
+		Answer = K.bParryable && Rand() < Who.Parry ? EAnswer::Parry : EAnswer::Roll;
+		const double Early = Answer == EAnswer::Parry ? S.ParryWindow() * .5 : S.C.T.RollSafeFrom + .07;
+		AnswerAt = std::max(S.Now + Who.Reaction * (.75 + .25 * Sk) + std::fabs(Wobble()) * .04, HitsAt - Early + Wobble() * Who.Timing * Sk);
+		// Roll past the boss's side, or clear out of a circle
+		const double A = std::atan2(S.P.Y - S.B.Y, S.P.X - S.B.X);
+		RollWay = K.Shape == EShape::Leap || K.Shape == EShape::Circle ? A + Side * .7 : A + Side * 1.9;
+	}
+	double FTester::NextRing(const FSim& S, double& FromX, double& FromY) const
+	{
+		const FPlayer& P = S.P; const FBoss& B = S.B; double Best = -1;
+		const auto Try = [&](double T, double X, double Y) { if (T > -.03 && (Best < 0 || T < Best)) { Best = std::max(0.0, T); FromX = X; FromY = Y; } };
+		for (const FWave& V : S.Waves) if (!V.bHit) Try(V.Wait + (std::fabs(std::hypot(P.X - V.X, P.Y - V.Y) - V.R) - S.C.T.WaveWidth) / V.Speed * (std::hypot(P.X - V.X, P.Y - V.Y) > V.R ? 1 : -9), V.X, V.Y);
+		const double Travel = std::max(0.0, std::hypot(P.X - B.X, P.Y - B.Y) - S.C.T.BossRadius - S.C.T.WaveWidth) / S.C.T.WaveSpeed;
+		if (B.State == EBoss::Toll && S.Tolls(B.Did) >= 0) Try(S.Tolls(B.Did) - B.T + Travel, B.X, B.Y);
+		if (B.State == EBoss::Shift && B.Did < 2) Try((B.Did ? 1.35 : .7) - B.T + Travel, B.X, B.Y);
+		if (const FStrike* K = S.Strike()) if (K->BellPhase > 0 && B.Phase >= K->BellPhase && !B.bEnded && B.T >= S.StrikeWindUp()) Try(S.StrikeWindUp() + K->Active - B.T + Travel, B.X, B.Y);
+		return Best;
+	}
+	void FTester::Play(FSim& S)
+	{
+		const FPlayer& P = S.P; const FBoss& B = S.B; const double Sk = Skill();
+		if (P.State == EPlayer::Dead || !B.bAlive) { S.MoveX = S.MoveY = 0; S.Guard(false); S.Dodge(false); bHolding = false; Answer = EAnswer::None; return; }
+		if (S.Stop > 0) return;
+		const double DX = B.X - P.X, DY = B.Y - P.Y, D = std::hypot(DX, DY), A = std::atan2(DY, DX);
+		if (B.bActive && !S.bLock) S.ToggleLock();
+		S.Dodge(false);
+
+		const FStrike* K = S.Strike();
+		if (K && (SeenState != B.State || SeenIndex != B.Index || B.T < SeenT)) Meet(S);
+		if (!K && !bHolding) { Answer = EAnswer::None; bTryAgain = false; }
+		SeenState = B.State; SeenIndex = B.Index; SeenT = B.T;
+
+		// Walk to the distance this person likes, then circle
+		const double Want = Who.Distance, Turn = D > Want + 25 ? .15 * Side : D < Want - 25 ? 2.4 * Side : 1.5 * Side;
+		S.MoveX = B.bActive ? std::cos(A + Turn) : 1; S.MoveY = B.bActive ? std::sin(A + Turn) : 0;
+
+		if (Answer == EAnswer::Parry && S.Now >= AnswerAt) { S.Guard(true); bHolding = true; Answer = EAnswer::None; LetGoAt = S.Now + .3 + Rand() * .15; }
+		if (bHolding) { if (S.Now < LetGoAt) return; S.Guard(false); bHolding = false; }
+		if (Answer == EAnswer::Roll && S.Now >= AnswerAt)
+		{
+			S.MoveX = std::cos(RollWay); S.MoveY = std::sin(RollWay);
+			S.Press(EAct::Roll); Answer = EAnswer::None; ++Notes.Rolls;
+			// Rolled too soon? Try again if there is time
+			if (bTryAgain && TrueHit - S.Now > .4) { Answer = EAnswer::Roll; AnswerAt = TrueHit - S.C.T.RollSafeFrom - .07 + Wobble() * Who.Timing * Sk; }
+			bTryAgain = false;
+			return;
+		}
+		// The bell's rings have to be rolled through. People hear the rhythm, so they can be ready for one.
+		double RX = B.X, RY = B.Y; const double Ring = NextRing(S, RX, RY);
+		if (RingKey != Rings) { RingKey = Rings; RingWobble = Wobble() * Who.Timing * Sk; if (Rand() < Who.Miss * Sk) RingBusy = S.Now + std::max(0.0, Ring) + .15; }
+		if (S.Now >= RingBusy && Ring >= 0 && Ring < S.C.T.RollSafeFrom + .06 + RingWobble)
+		{
+			const double To = std::atan2(RY - P.Y, RX - P.X); S.MoveX = std::cos(To); S.MoveY = std::sin(To);
+			S.Press(EAct::Roll); ++Notes.Rolls; RingBusy = S.Now + .3; return;
+		}
+		if (S.Now < ThinkAt) return;
+		ThinkAt = S.Now + .06 + Rand() * .14;
+
+		const bool bOpen = B.State == EBoss::Rest || B.State == EBoss::Reel || B.State == EBoss::Broken, bStriking = K != nullptr;
+		const double Reach = S.C.Light[0].Reach + S.C.T.BossRadius;
+		if (P.State != EPlayer::Idle && P.State != EPlayer::Light && P.State != EPlayer::Heavy) return;
+		if (P.HP < S.MaxHP() * Who.HealAt && P.Flasks > 0 && P.State == EPlayer::Idle && (bOpen || (!bStriking && D > 150) || Rand() < .04 + .12 * Who.Miss)) { S.Press(EAct::Flask); ++Notes.Heals; return; }
+		if (B.State == EBoss::Toll && !B.Did && D < S.C.Heavy.Reach + S.C.T.BossRadius && Rand() < Who.Hush * (2 - Sk) * .5) { S.Press(EAct::Heavy); return; }
+		if (P.State == EPlayer::Idle && P.Focus >= S.ArtCost() && Rand() < Who.Magic * .35 && (S.C.Principle == EPrinciple::Wind ? D < 260 : P.Breath <= 0 && D < 220) && (!bStriking || S.C.Principle == EPrinciple::Wind)) { S.Press(EAct::Magic); return; }
+		if (P.State == EPlayer::Idle && D > 170 && P.Focus >= S.C.T.ShotCost && !bStriking && Rand() < Who.Shoot * .3) { S.Press(EAct::Shot); return; }
+		if (D > Reach + 25 && bOpen && P.Stamina > Who.Reserve) { S.MoveX = std::cos(A); S.MoveY = std::sin(A); ThinkAt = 0; return; }	// close in on an opening
+		if (D > Reach) return;
+		if (P.State == EPlayer::Idle) Swings = 0;
+		if (P.Stamina <= Who.Reserve || Swings >= Who.Chain) return;
+		if (bOpen || P.Breath > 0 || P.Riposte > 0 || Rand() < Who.Nerve * (bStriking ? .5 : .8)) { ++Swings; S.Press(Rand() < Who.Heavy ? EAct::Heavy : EAct::Light); }
+	}
+	void FTester::Watch(FSim& S)
+	{
+		if (S.B.bActive && S.B.bAlive && S.P.State != EPlayer::Dead) { Notes.Time += Step; if (S.P.Stamina <= 0) Notes.TiredTime += Step; }
+		for (const FEvent& E : S.Events)
+		{
+			// Rings hit between blows, or while the next one is still being raised
+			const FStrike* K = S.Strike();
+			bool bRing = false; for (const FWave& V : S.Waves) bRing |= V.bHit && std::fabs(std::hypot(S.P.X - V.X, S.P.Y - V.Y) - V.R) < S.C.T.WaveWidth + 12;
+			const std::string From = !bRing && K && S.B.T >= S.StrikeWindUp() - Step ? K->Name : "Bell ring";
+			if (E.Kind == EEvent::Hurt || E.Kind == EEvent::GuardBreak) { FBlow& B = Notes.Blows[From]; ++B.Hurt; B.Damage += std::max(0.0, HealthWas - S.P.HP); }
+			else if (E.Kind == EEvent::Block && S.P.State == EPlayer::Block) ++Notes.Blows[From].Blocked;
+			else if (E.Kind == EEvent::Parry) ++Notes.Blows[Now_].Parried;
+			else if (E.Kind == EEvent::Hush) ++Notes.Hushes;
+			else if (E.Kind == EEvent::Toll) { ++Rings; ++Notes.Blows["Bell ring"].Seen; }
+			else if (E.Kind == EEvent::Died) { ++Notes.KilledBy[From]; ++Deaths; }
+			else if (E.Kind == EEvent::Hit) { const double Done = std::max(0.0, BossWas - S.B.HP); Notes.DamageDone += Done; if (S.P.State == EPlayer::Cast || !(S.P.State == EPlayer::Light || S.P.State == EPlayer::Heavy)) Notes.MagicDone += Done; }
+		}
+		HealthWas = S.P.HP; BossWas = S.B.HP;
+	}
+}

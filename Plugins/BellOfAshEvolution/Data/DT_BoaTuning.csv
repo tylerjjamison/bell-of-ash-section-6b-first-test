@@ -7,7 +7,7 @@ LightBase,22,
 LightPerStrength,3,
 HeavyBase,46,
 HeavyPerStrength,6,
-ArtPerStrength,0.1,
+ArtPerIntelligence,0.1,
 BodyRadius,14,Distances are browser pixels. 1 is 2 cm in Unreal
 WalkSpeed,175,
 SprintScale,1.5,
@@ -48,7 +48,6 @@ ParryStillness,0.07,Added to the parry window by Stillness
 ParryPosture,45,
 ParryStop,0.16,
 RiposteTime,1.4,
-RiposteScale,2.6,
 HurtPush,260,
 HurtTime,0.32,
 HurtStop,0.07,
@@ -59,6 +58,9 @@ HealShare,0.4,
 HealSpeed,60,
 DeadTime,3.6,
 FocusMax,100,
+FocusPerIntelligence,4,Most focus gained for each point above 10
+BreathPerIntelligence,0.25,Seconds of Held Breath for each point above 10
+BreathPower,0.16,Stronger blows while the breath is held for each point above 10
 FocusStart,50,
 FocusLight,7,
 FocusHeavy,13,
@@ -67,6 +69,16 @@ CastTime,0.62,
 BreathCost,58,Held Breath
 BreathTime,3.4,
 BreathSlow,0.3,Speed of the world while the breath is held
+GaleCost,28,Gale Step
+GaleTime,0.4,
+GaleDash,0.24,Seconds spent dashing
+GaleSafe,0.3,Seconds nothing can touch you
+GaleSpeed,1050,
+GaleReach,48,
+GaleDamage,44,
+GalePosture,14,
+WindWalk,0.14,Faster feet for Wind
+WindRoll,0.22,Cheaper rolls for Wind
 ShotCost,12,Quick Shot is new and is not in 17.3
 ShotAt,0.14,
 ShotTime,0.36,

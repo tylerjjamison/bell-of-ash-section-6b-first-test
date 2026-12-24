@@ -1,5 +1,5 @@
 #pragma once
-// Bell of Ash 17.3, ported from the browser build: The Unbroken against Ossric, the Bellwarden.
+// Bell of Ash 17.3, ported from the browser build: The Unbroken or the Zenks Pirate against Ossric, the Bellwarden.
 // Plain C++ with no Unreal types, so Tests/boa_parity can run it beside the original JavaScript.
 // Units are the browser build's: pixels (1 is 2 cm), seconds and radians. Every number comes from a DT_Boa table.
 // The step is fixed at 1/60 s because the original's knockback fades once per frame.
@@ -9,15 +9,16 @@
 
 #define BOA_TUNING(X) \
 	X(HealthBase) X(HealthPerVigor) X(StaminaBase) X(StaminaPerEndurance) X(LightBase) X(LightPerStrength) \
-	X(HeavyBase) X(HeavyPerStrength) X(ArtPerStrength) X(BodyRadius) X(WalkSpeed) X(SprintScale) X(SprintStamina) \
+	X(HeavyBase) X(HeavyPerStrength) X(ArtPerIntelligence) X(FocusPerIntelligence) X(BreathPerIntelligence) X(BreathPower) X(BodyRadius) X(WalkSpeed) X(SprintScale) X(SprintStamina) \
 	X(SprintDelay) X(TurnRate) X(SwingTurnRate) X(RollCost) X(RollTime) X(RollFast) X(RollSlow) X(RollFastTime) \
 	X(RollSafeFrom) X(RollSafeTo) X(StaminaDelay) X(StaminaRegen) X(StaminaRegenBusy) X(BufferTime) X(RollCancel) \
 	X(ChainCancel) X(RecoilSpeed) X(RecoilLight) X(RecoilHeavy) X(GuardSpeed) X(GuardTurnRate) X(GuardMinimum) \
 	X(GuardStamina) X(GuardDelay) X(GuardChip) X(GuardBreakShare) X(GuardBreakPush) X(GuardBreakTime) X(GuardPush) \
 	X(GuardPushTime) X(FrontAngle) X(MashTime) X(ParryStillness) X(ParryPosture) X(ParryStop) X(RiposteTime) \
-	X(RiposteScale) X(HurtPush) X(HurtTime) X(HurtStop) X(HealTime) X(HealAt) X(HealFlat) X(HealShare) X(HealSpeed) \
+	X(HurtPush) X(HurtTime) X(HurtStop) X(HealTime) X(HealAt) X(HealFlat) X(HealShare) X(HealSpeed) \
 	X(DeadTime) X(FocusMax) X(FocusStart) X(FocusLight) X(FocusHeavy) X(CastAt) X(CastTime) X(BreathCost) \
-	X(BreathTime) X(BreathSlow) X(ShotCost) X(ShotAt) X(ShotTime) X(ShotDamage) X(ShotSpeed) X(ShotLife) \
+	X(BreathTime) X(BreathSlow) X(GaleCost) X(GaleTime) \
+	X(GaleDash) X(GaleSafe) X(GaleSpeed) X(GaleReach) X(GaleDamage) X(GalePosture) X(WindWalk) X(WindRoll) X(ShotCost) X(ShotAt) X(ShotTime) X(ShotDamage) X(ShotSpeed) X(ShotLife) \
 	X(ShotPosture) X(ShotReach) X(StopLight) X(StopHeavy) X(BossHealth) X(BossRadius) X(BossSpeed) X(BossSpeed2) \
 	X(BossSpeed3) X(BossTempo2) X(BossTempo3) X(BossTurnRate) X(BossFirstWait) X(BossNear) X(BossElbowReach) \
 	X(BossStep) X(BossWaitBase) X(BossWaitExtra) X(BossStringRest) X(BossDelayChance) X(BossDelayPerRoll) \
@@ -40,6 +41,9 @@ namespace Boa
 		static std::vector<std::string> Names();
 	};
 	struct FMove { double WindUp = 0, Active = 0, Recover = 0, Stamina = 0, Reach = 0, Arc = 0, Lunge = 0, Damage = 1; bool bBig = false, bHop = false; };
+	// A weapon's character. Behind multiplies blows to the back.
+	struct FWeapon { double Damage = 1, StrengthShare = 1, Posture = 1, Riposte = 2.6, Behind = 1; };
+	enum class EPrinciple { Stillness, Wind };	// decides the magic and the passive gift
 	enum class EShape { Arc, Circle, Leap, Dash };
 	struct FStrike
 	{
@@ -56,17 +60,19 @@ namespace Boa
 	{
 		FTuning T;
 		FMove Light[3], Heavy;
+		FWeapon Weapon;
+		EPrinciple Principle = EPrinciple::Stillness;
 		std::vector<FStrike> Strikes;
 		std::vector<FCombo> Strings;
 		FDifficulty Level;
-		double Vigor = 10, Endurance = 10, Strength = 10;
+		double Vigor = 10, Endurance = 10, Strength = 10, Intelligence = 10;
 		int FindStrike(const std::string& Name) const;
 	};
 
 	enum class EPlayer { Idle, Block, Roll, Light, Heavy, Cast, Heal, Hurt, GuardBreak, Dead };
 	enum class EBoss { Idle, String, Rest, Reel, Broken, Shift, Toll, Dead };
 	enum class EAct { None, Roll, Light, Heavy, Magic, Shot, Flask };
-	enum class EEvent { Swing, Land, Hit, Parry, Block, GuardBreak, Hurt, Roll, Drink, Heal, Cast, Breath, Shot, ShotGone, BossSwing, Slam, Toll, PostureBreak, Riposte, Hush, Phase, Wake, Died, Respawn, Won, NoFocus, NoFlask };
+	enum class EEvent { Swing, Land, Hit, Parry, Block, GuardBreak, Hurt, Roll, Drink, Heal, Cast, Breath, Shot, ShotGone, BossSwing, Slam, Toll, PostureBreak, Riposte, Hush, Phase, Wake, Died, Respawn, Won, NoFocus, NoFlask, Gale, Backstab };
 	struct FEvent { EEvent Kind; double X = 0, Y = 0, Angle = 0; bool bBig = false; };
 
 	struct FPlayer
@@ -114,6 +120,12 @@ namespace Boa
 		void Tick();				// one fixed step
 
 		double MaxHP() const { return C.T.HealthBase + (C.Vigor - 10) * C.T.HealthPerVigor; }
+		double ArtCost() const { return C.Principle == EPrinciple::Wind ? C.T.GaleCost : C.T.BreathCost; }
+		double ArtPower() const { return 1 + (C.Intelligence - 10) * C.T.ArtPerIntelligence; }
+		double MaxFocus() const { return C.T.FocusMax + (C.Intelligence > 10 ? C.Intelligence - 10 : 0) * C.T.FocusPerIntelligence; }
+		double BreathTime() const { return C.T.BreathTime + (C.Intelligence > 10 ? C.Intelligence - 10 : 0) * C.T.BreathPerIntelligence; }
+		double ParryWindow() const { return C.Level.ParryWindow + (C.Principle == EPrinciple::Stillness ? C.T.ParryStillness : 0); }
+		double RollCost() const { return C.T.RollCost * (C.Principle == EPrinciple::Wind ? 1 - C.T.WindRoll : 1); }
 		double MaxStamina() const { return C.T.StaminaBase + (C.Endurance - 10) * C.T.StaminaPerEndurance; }
 		const FMove& Move() const { return P.State == EPlayer::Heavy ? C.Heavy : C.Light[P.Chain]; }
 		const FStrike* Strike() const { return B.State == EBoss::String ? &C.Strikes[B.String[B.Index]] : nullptr; }
