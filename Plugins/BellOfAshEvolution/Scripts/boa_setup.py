@@ -27,11 +27,61 @@ def blueprint(name, parent):
     return path
 
 
+def ash_material():
+    """One matte material for everything. The mesh says where ash, shade and cracks are; the game sets the colors."""
+    path = FOLDER + "/M_Ash"
+    if unreal.EditorAssetLibrary.does_asset_exist(path):
+        say("kept " + path)
+        return
+    lib = unreal.MaterialEditingLibrary
+    mat = unreal.AssetToolsHelpers.get_asset_tools().create_asset("M_Ash", FOLDER, unreal.Material, unreal.MaterialFactoryNew())
+
+    def node(kind, x, y, **values):
+        made = lib.create_material_expression(mat, kind, x, y)
+        for key, value in values.items():
+            made.set_editor_property(key, value)
+        return made
+
+    def link(a, out, b, to):
+        if not lib.connect_material_expressions(a, out, b, to):
+            raise RuntimeError("could not connect the ash material at " + to)
+
+    mesh = node(unreal.MaterialExpressionVertexColor, -1200, 0)
+    color = node(unreal.MaterialExpressionVectorParameter, -1200, -500, parameter_name="Color", default_value=unreal.LinearColor(0.2, 0.18, 0.18, 1))
+    ash = node(unreal.MaterialExpressionVectorParameter, -1200, -250, parameter_name="AshColor", default_value=unreal.LinearColor(0.39, 0.34, 0.31, 1))
+    fire = node(unreal.MaterialExpressionVectorParameter, -1200, 300, parameter_name="FireColor", default_value=unreal.LinearColor(1, 0.1, 0.01, 1))
+    heat = node(unreal.MaterialExpressionScalarParameter, -1200, 550, parameter_name="Heat", default_value=0.5)
+    rough = node(unreal.MaterialExpressionConstant, -400, 150, r=0.94)
+    mix = node(unreal.MaterialExpressionLinearInterpolate, -800, -350)
+    shade = node(unreal.MaterialExpressionMultiply, -500, -250)
+    line = node(unreal.MaterialExpressionMultiply, -900, 200)
+    hot = node(unreal.MaterialExpressionMultiply, -700, 300)
+    glow = node(unreal.MaterialExpressionMultiply, -500, 350)
+    link(color, "", mix, "A")
+    link(ash, "", mix, "B")
+    link(mesh, "R", mix, "Alpha")
+    link(mix, "", shade, "A")
+    link(mesh, "G", shade, "B")
+    link(mesh, "B", line, "A")
+    link(mesh, "B", line, "B")
+    link(line, "", hot, "A")
+    link(fire, "", hot, "B")
+    link(hot, "", glow, "A")
+    link(heat, "", glow, "B")
+    lib.connect_material_property(shade, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    lib.connect_material_property(glow, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    lib.connect_material_property(rough, "", unreal.MaterialProperty.MP_ROUGHNESS)
+    lib.recompile_material(mat)
+    unreal.EditorAssetLibrary.save_asset(path)
+    say("made " + path)
+
+
 def defaults(path):
     return unreal.get_default_object(unreal.EditorAssetLibrary.load_blueprint_class(path))
 
 
 def main():
+    ash_material()
     # Placeholders for your own looks. Set them as Hero Look and Boss Look in BP_BoaPawn when they are ready.
     blueprint("BP_HeroLook", unreal.Actor)
     blueprint("BP_OssricLook", unreal.Actor)

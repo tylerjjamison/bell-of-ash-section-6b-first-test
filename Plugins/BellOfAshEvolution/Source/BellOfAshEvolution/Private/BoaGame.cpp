@@ -69,15 +69,15 @@ void ABoaPawn::BeginPlay()
 		Arena = World->SpawnActor<AEvoArena>();
 		Arena->Build(Radius, Lantern, *Tables);
 		BellRoom = World->SpawnActor<AEvoModelActor>();
-		BellRoom->Show(EvoScene::BuildBellRoom(Radius, BoaLook::Scene(Lantern), Fires), Tables->Palette);
+		BellRoom->Show(EvoScene::BuildBellRoom(Radius, BoaLook::Scene(Lantern), Fires), *Tables, 30.f);
 	}
 	if (HeroLook) { HeroCustom = World->SpawnActor<AActor>(HeroLook); }
 	if (BossLook) { OssricCustom = World->SpawnActor<AActor>(BossLook); }
 	Hero = World->SpawnActor<AEvoFighterVisual>();
-	Hero->Show(EvoScene::BuildUnbroken(), Tables->Palette);
+	Hero->Show(EvoScene::BuildUnbroken(), *Tables, 4.5f);
 	Hero->SetActorHiddenInGame(HeroCustom != nullptr);
 	Ossric = World->SpawnActor<AEvoFighterVisual>();
-	Ossric->Show(EvoScene::BuildOssric(), Tables->Palette);
+	Ossric->Show(EvoScene::BuildOssric(), *Tables, 9.f);
 	Ossric->SetActorHiddenInGame(OssricCustom != nullptr);
 
 	HeroAt = HeroWas = BoaLook::At(Sim.P.X, Sim.P.Y);
@@ -216,7 +216,7 @@ void ABoaPawn::HandleEvents()
 			BossFlash = E.bBig ? 0.09f : 0.055f; bBossFlashHeavy = E.bBig;
 			Sound(EEvoSound::Whack, E.bBig ? 1.f : 0.7f, E.bBig ? 0.8f : 1.15f);
 			Fx->Burst(Where + FVector(0, 0, 125), Way, E.bBig ? 26 : 14, E.bBig ? 900.f : 620.f, 0.55f, E.bBig ? 7.f : 5.f, 0.5f, BoaLook::Bright, 8.f);
-			Fx->Burst(Where + FVector(0, 0, 125), Way, E.bBig ? 10 : 4, 420.f, 0.9f, 9.f, 0.9f, FLinearColor(0.03f, 0.02f, 0.04f), 0.f);
+			Fx->Burst(Where + FVector(0, 0, 125), Way, E.bBig ? 10 : 4, 420.f, 0.9f, 9.f, 0.9f, Tables->Palette.Colors[EvoScene::S_Ash], 0.f);
 			Shake = FMath::Max(Shake, E.bBig ? 10.f : 5.f); Kick = E.bBig ? 22.f : 10.f; Zoom = E.bBig ? 3.5f : 1.6f;
 			break;
 		case EEvent::Parry:
@@ -260,7 +260,7 @@ void ABoaPawn::HandleEvents()
 			const int32 Seconds = FMath::FloorToInt32(static_cast<float>(Sim.B.FightTime));
 			Banner(Tables->Say(TEXT("Won")), FString::Printf(TEXT("%d:%02d     Hits taken %d     Parries %d     Flasks %d"), Seconds / 60, Seconds % 60, Sim.B.HitsTaken, Sim.B.Parries, Sim.B.FlasksUsed), BoaLook::Gold);
 			Sound(EEvoSound::Bell, 1.f, 1.f); Sound(EEvoSound::Whack, 1.f, 0.5f); Flash = 0.8f; Shake = 16.f; Kick = 30.f;
-			Fx->Burst(Where + FVector(0, 0, 170), FVector(0, 0, 0.3), 46, 760.f, 1.1f, 17.f, 1.9f, FLinearColor(0.32f, 0.19f, 0.045f), 0.f);
+			Fx->Burst(Where + FVector(0, 0, 170), FVector(0, 0, 0.3), 46, 760.f, 1.1f, 17.f, 1.9f, Tables->Palette.Colors[EvoScene::S_Ash], 0.f);
 			Fx->Burst(Where + FVector(0, 0, 170), FVector(0, 0, 0.3), 60, 900.f, 1.2f, 7.f, 1.3f, BoaLook::Gold, 9.f);
 			Linger(Where + FVector(0, 0, 90), 190.f, 70, BoaLook::Ember, 7.f);
 			break;
@@ -313,6 +313,7 @@ void ABoaPawn::ShowHero(float Dt)
 	HeroFlash = FMath::Max(0.f, HeroFlash - Dt);
 	Hero->SetTint(BoaLook::Red, HeroFlash > 0.f ? 0.75f : 0.f);
 	Hero->SetBlade(P.Riposte > 0.0 ? BoaLook::Gold : P.Breath > 0.0 ? BoaLook::Stillness : Tables->Palette.Colors[EvoScene::S_Shard], P.Riposte > 0.0 || P.Breath > 0.0 ? 5.f : Tables->Palette.Glow[EvoScene::S_Shard]);
+	Crumble(*Hero, HeroAt, static_cast<float>(P.HP / Sim.MaxHP()), HeroFlash, 34.f, 150.f, Dt);
 	if (HeroCustom) { HeroCustom->SetActorLocationAndRotation(HeroAt, FRotator(0, Face, 0)); }
 
 	// Slash trail
@@ -369,7 +370,25 @@ void ABoaPawn::ShowBoss(float Dt)
 	if (OssricCustom) { OssricCustom->SetActorLocationAndRotation(At, FRotator(0, Face, 0)); OssricCustom->SetActorHiddenInGame(!bShown); }
 	BossFlash = FMath::Max(0.f, BossFlash - (Dt > 0.f ? Dt : 0.008f));
 	if (BossFlash > 0.f) { Ossric->SetTint(bBossFlashHeavy ? BoaLook::Red : FLinearColor::White, 0.8f); }
-	else { Ossric->SetTint(BoaLook::Ember, bWarn ? 0.3f : B.bAlive && B.Phase == 3 ? 0.08f : 0.f); }
+	Crumble(*Ossric, At, B.bAlive ? static_cast<float>(B.HP / FMath::Max(1.0, B.MaxHP)) : 0.f, BossFlash, 90.f, 260.f, Dt);
+	if (BossFlash <= 0.f) { Ossric->SetTint(BoaLook::Ember, bWarn ? 0.3f : B.bAlive && B.Phase == 3 ? 0.08f : 0.f); }
+}
+
+// Everything is made of ash. Wounds open the cracks, fire shows through, and flakes begin to fall.
+void ABoaPawn::Crumble(AEvoFighterVisual& Who, const FVector& At, float Health, float Struck, float Wide, float Tall, float Dt)
+{
+	const EvoScene::FLook& L = Tables->Look;
+	const float Wound = 1.f - FMath::Clamp(Health, 0.f, 1.f), Pulse = 1.f + 0.25f * Wound * FMath::Sin(Clock * (2.5f + 3.f * Wound));
+	Who.SetHeat((L.CrackRest + (L.CrackHurt - L.CrackRest) * Wound * Wound) * Pulse + (Struck > 0.f ? L.CrackHurt : 0.f));
+	if (Dt <= 0.f || FMath::FRandRange(0.f, 1.f) > L.AshFall * Wound * Dt) { return; }
+	const float Angle = FMath::FRandRange(0.f, UE_TWO_PI);
+	FRise Flake;
+	Flake.At = At + FVector(FMath::Cos(Angle) * Wide, FMath::Sin(Angle) * Wide, Tall * FMath::FRandRange(0.3f, 1.f));
+	Flake.Velocity = FVector(FMath::Cos(Angle) * 14.f, FMath::Sin(Angle) * 14.f, FMath::FRandRange(-55.f, -20.f));
+	Flake.Age = 0.f; Flake.Life = FMath::FRandRange(0.9f, 1.8f); Flake.Size = FMath::FRandRange(1.2f, 3.f);
+	const bool bLit = FMath::FRandRange(0.f, 1.f) < 0.3f;
+	Flake.Color = bLit ? BoaLook::Ember : Tables->Palette.Colors[EvoScene::S_Ash]; Flake.Glow = bLit ? 6.f : 0.f;
+	Rises.Add(Flake);
 }
 
 // ---------- Warnings on the floor: gold can be parried, red must be rolled ----------

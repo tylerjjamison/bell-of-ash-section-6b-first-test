@@ -34,3 +34,12 @@ SpireCount,16,Towers on the horizon
 EclipseSize,2600,cm
 EclipseDistance,17000,cm
 CameraLimit,1590,Keeps the camera inside the arches
+ClayRound,0.5,How far edges are rounded off
+ClayHand,1,Unevenness left by hands. 0 is machine-perfect
+ClayCrease,42,Degrees. Sharper corners than this stay crisp
+AshAmount,0.34,How much color the ash hides
+AshDust,0.5,Pale ash settled on upward surfaces
+CrackSize,13,cm
+CrackRest,0.5,Glow of the cracks at full health
+CrackHurt,9,Glow of the cracks near death
+AshFall,10,Flakes a second that fall from a fighter near death

@@ -8,6 +8,7 @@
 #include "Materials/Material.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
+#include "Misc/PackageName.h"
 #include "ProceduralMeshComponent.h"
 
 static FVector ToWorld(const EvoScene::FV3& V) { return FVector(V.X, V.Y, V.Z); }
@@ -28,11 +29,16 @@ AEvoModelActor::AEvoModelActor()
 	RootComponent = Root;
 }
 
-UMaterialInstanceDynamic* AEvoModelActor::MakeMaterial(UObject* Owner, bool bGlow)
+UMaterialInstanceDynamic* AEvoModelActor::MakeMaterial(UObject* Owner, bool bGlow, bool bAsh)
 {
 	// Two materials that ship with every Unreal install: a plain lit one, and the unlit one used for arrows
 	UMaterialInterface* Base = nullptr;
 	if (bGlow && GEngine) { Base = GEngine->ArrowMaterial; }
+	// The ash material is made by Scripts/boa_setup.py. Until then ash is a plain color with no cracks.
+	if (bAsh && !bGlow && FPackageName::DoesPackageExist(TEXT("/Game/BellOfAsh/M_Ash")))
+	{
+		Base = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/BellOfAsh/M_Ash.M_Ash"));
+	}
 	if (!Base) { Base = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial")); }
 	return UMaterialInstanceDynamic::Create(Base, Owner);
 }
@@ -52,7 +58,9 @@ void AEvoModelActor::Upload(UProceduralMeshComponent* Mesh, int32 Section, const
 	TArray<FVector> Vertices, Normals;
 	TArray<FVector2D> UVs;
 	TArray<int32> Triangles;
-	Vertices.Reserve(Count); Normals.Reserve(Count); UVs.Reserve(Count);
+	TArray<FLinearColor> Ash;
+	Vertices.Reserve(Count); Normals.Reserve(Count); UVs.Reserve(Count); Ash.Reserve(static_cast<int32>(Part.Ash.size()));
+	for (const EvoScene::FV3& A : Part.Ash) { Ash.Add(FLinearColor(A.X, A.Y, A.Z, 1.f)); }
 	for (int32 I = 0; I < Count; ++I)
 	{
 		Vertices.Add(ToWorld(Part.Pos[I]));
@@ -61,13 +69,16 @@ void AEvoModelActor::Upload(UProceduralMeshComponent* Mesh, int32 Section, const
 	}
 	Triangles.Reserve(static_cast<int32>(Part.Tris.size()));
 	for (const int Index : Part.Tris) { Triangles.Add(Index); }
-	Mesh->CreateMeshSection_LinearColor(Section, Vertices, Triangles, Normals, UVs, TArray<FLinearColor>(), TArray<FProcMeshTangent>(), false);
+	Mesh->CreateMeshSection_LinearColor(Section, Vertices, Triangles, Normals, UVs, Ash, TArray<FProcMeshTangent>(), false);
 }
 
-void AEvoModelActor::Show(const EvoScene::FModel& InModel, const FEvoPalette& Palette)
+void AEvoModelActor::Show(const EvoScene::FModel& InModel, const UEvoTables& Tables, float Detail)
 {
 	Model = InModel;
+	EvoScene::Sculpt(Model, Tables.Look, Detail);
+	const FEvoPalette& Palette = Tables.Palette;
 	Colors = Palette;
+	AshAmount = Tables.Look.AshAmount;
 	SlotMaterials.SetNum(EvoScene::NumSlots);
 	for (const EvoScene::FNode& Node : Model.Nodes)
 	{
@@ -84,7 +95,9 @@ void AEvoModelActor::Show(const EvoScene::FModel& InModel, const FEvoPalette& Pa
 			if (Node.Parts[Slot].Tris.empty()) { continue; }
 			if (!SlotMaterials[Slot])
 			{
-				SlotMaterials[Slot] = MakeMaterial(this, Palette.Glow[Slot] > 0.f);
+				SlotMaterials[Slot] = MakeMaterial(this, Palette.Glow[Slot] > 0.f, true);
+				SlotMaterials[Slot]->SetVectorParameterValue(TEXT("AshColor"), Palette.Colors[EvoScene::S_Ash]);
+				SlotMaterials[Slot]->SetVectorParameterValue(TEXT("FireColor"), Palette.Colors[EvoScene::S_AshFire]);
 				Paint(SlotMaterials[Slot], Palette.Colors[Slot], Palette.Glow[Slot]);
 			}
 			Upload(Mesh, Section, Node.Parts[Slot]);
@@ -93,6 +106,7 @@ void AEvoModelActor::Show(const EvoScene::FModel& InModel, const FEvoPalette& Pa
 		}
 		Pieces.Add(Mesh);
 	}
+	SetHeat(Tables.Look.CrackRest);
 	ApplyPose(EvoScene::FPose());
 }
 
@@ -113,8 +127,15 @@ void AEvoModelActor::SetTint(const FLinearColor& Tint, float Amount)
 	LastAmount = Amount; LastTint = Tint;
 	for (int32 I = 0; I < SlotMaterials.Num(); ++I)
 	{
-		if (SlotMaterials[I]) { Paint(SlotMaterials[I], FMath::Lerp(Colors.Colors[I], Tint, Amount), Colors.Glow[I]); }
+		if (SlotMaterials[I]) { Paint(SlotMaterials[I], FMath::Lerp(Colors.Colors[I], Tint, Amount), Colors.Glow[I]); SlotMaterials[I]->SetVectorParameterValue(TEXT("AshColor"), FMath::Lerp(Colors.Colors[EvoScene::S_Ash], Tint, Amount)); }
 	}
+}
+
+void AEvoModelActor::SetHeat(float Heat)
+{
+	if (FMath::Abs(Heat - LastHeat) < 0.02f) { return; }
+	LastHeat = Heat;
+	for (UMaterialInstanceDynamic* Material : SlotMaterials) { if (Material) { Material->SetScalarParameterValue(TEXT("Heat"), Heat); } }
 }
 
 // ---------- Fighters ----------
@@ -293,7 +314,7 @@ void AEvoArena::Build(float Radius, const FVector& Ember, const UEvoTables& Tabl
 {
 	const EvoScene::FLook& Look = Tables.Look;
 	const EvoScene::FArena Made = EvoScene::BuildArena(Radius, FromWorld(Ember), Look);
-	Show(Made.Model, Tables.Palette);
+	Show(Made.Model, Tables, 75.f);
 	Torches = Made.Torches;
 	EmberAt = Made.Ember;
 

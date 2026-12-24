@@ -118,6 +118,7 @@ private:
 	void HandleEvents();
 	void ShowHero(float DeltaSeconds);
 	void ShowBoss(float DeltaSeconds);
+	void Crumble(AEvoFighterVisual& Who, const FVector& At, float Health, float Struck, float Wide, float Tall, float Dt);
 	void ShowTells();
 	void ShowMagic(float DeltaSeconds);
 	void ShowGround(float DeltaSeconds);

@@ -68,7 +68,7 @@ void AEvoPawn::BeginPlay()
 	Fx = World->SpawnActor<AEvoFx>();
 	BuildArena();
 	Body = World->SpawnActor<AEvoFighterVisual>();
-	Body->Show(EvoScene::BuildNameless(), Tables->Palette);
+	Body->Show(EvoScene::BuildNameless(), *Tables, 5.f);
 	if (APlayerController* PC = Cast<APlayerController>(GetController()))
 	{
 		PC->SetInputMode(FInputModeGameOnly());
@@ -339,7 +339,7 @@ void AEvoPawn::UpdateBodies(float DeltaSeconds)
 	{
 		Alive.Add(F.Id);
 		TObjectPtr<AEvoFighterVisual>& Foe = FoeBodies.FindOrAdd(F.Id);
-		if (!Foe) { Foe = GetWorld()->SpawnActor<AEvoFighterVisual>(); Foe->Show(EvoScene::BuildHollow(), Tables->Palette); }
+		if (!Foe) { Foe = GetWorld()->SpawnActor<AEvoFighterVisual>(); Foe->Show(EvoScene::BuildHollow(), *Tables, 6.f); }
 		const FAttackNums& A = Sim.FoeAttack(F);
 		float FoeYaw = 20.f, FoePitch = -35.f, FoeLean = F.State == EFS::Approach ? -5.f : 0.f;
 		if (F.State == EFS::WindUp)

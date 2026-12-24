@@ -1,5 +1,5 @@
 #pragma once
-// Low-poly models in plain C++ with no Unreal types. Every face is flat, to match the faceted look in section 12.
+// Low-poly models in plain C++ with no Unreal types. Sculpt then turns the plain shapes into hand-pressed ash.
 // Colors come from DT_Palette and settings from DT_Look. Only the shapes themselves are here.
 #include <string>
 #include <vector>
@@ -7,14 +7,15 @@
 #define EVO_PALETTE(X) \
 	X(Stone) X(StoneLight) X(StoneDark) X(Shadow) X(Gold) X(Banner) X(Bell) X(Bark) X(Flame) X(FlameCore) X(Window) \
 	X(Eclipse) X(EclipseDisc) X(Bone) X(Cloth) X(Dark) X(Shard) X(FoeSkin) X(FoeIron) X(FoeCloth) X(FoeEye) \
-	X(Steel) X(Mail) X(Cape) X(Robe) X(RobeTrim) X(Wax) X(RedEye)
+	X(Steel) X(Mail) X(Cape) X(Robe) X(RobeTrim) X(Wax) X(RedEye) X(Ash) X(AshFire)
 
 #define EVO_LOOK(X) \
 	X(SunIntensity) X(SunPitch) X(SunYaw) X(SkyIntensity) X(FogDensity) X(FogFalloff) X(VolumetricFog) X(FogThickness) \
 	X(Bloom) X(Vignette) X(Grain) X(Fringe) X(Saturation) X(Contrast) X(LowHealthShare) X(TorchLight) X(TorchReach) \
 	X(TorchFlicker) X(EmberLight) X(MoodShift) X(MoteCount) X(MoteRange) X(MoteRise) X(MoteSize) X(BannerSway) \
 	X(CloakTrail) X(TrailTime) X(AuraScale) X(AuraPieces) X(AuraLight) X(AuraReach) X(SpireCount) X(EclipseSize) \
-	X(EclipseDistance) X(CameraLimit)
+	X(EclipseDistance) X(CameraLimit) X(ClayRound) X(ClayHand) X(ClayCrease) X(AshAmount) X(AshDust) X(CrackSize) \
+	X(CrackRest) X(CrackHurt) X(AshFall)
 
 namespace EvoScene
 {
@@ -57,7 +58,8 @@ namespace EvoScene
 	{
 		std::vector<FV3> Pos, Normal;
 		std::vector<int> Tris;
-		void Clear() { Pos.clear(); Normal.clear(); Tris.clear(); }
+		std::vector<FV3> Ash;	// from Sculpt: X share of ash, Y shade, Z glowing crack. Empty until then
+		void Clear() { Pos.clear(); Normal.clear(); Tris.clear(); Ash.clear(); }
 		void Tri(FV3 A, FV3 B, FV3 C, FV3 Outward);
 		void Face(const std::vector<FV3>& Loop, FV3 Outward);
 		// A closed column. Bottom and top radii may differ, or be 0 for a point.
@@ -77,10 +79,12 @@ namespace EvoScene
 		FV3 Pivot; FTurn Rest;
 		FPart Parts[NumSlots];
 	};
-	struct FModel { std::vector<FNode> Nodes; float BladeLength = 0; };
+	struct FModel { std::vector<FNode> Nodes; float BladeLength = 0, Grain = 0; };	// Grain picks where the cracks run
 
 	struct FPose { float SwingYaw = 0, SwingPitch = 0, Lean = 0, Spin = 0, Run = 0, Phase = 0, Time = 0, Trail = 0, Reach = 0; };
 	FPlace PoseNode(const FNode& N, const FPose& P);
+
+	void Sculpt(FModel& Model, const FLook& Look, float Detail);	// Detail is the longest edge left, in cm
 
 	FModel BuildNameless();
 	FModel BuildHollow();

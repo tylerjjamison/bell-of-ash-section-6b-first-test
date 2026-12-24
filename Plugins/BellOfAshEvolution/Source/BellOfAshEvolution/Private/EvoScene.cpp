@@ -1,6 +1,8 @@
 #include "EvoScene.h"
 #include <algorithm>
 #include <cmath>
+#include <map>
+#include <tuple>
 
 namespace EvoScene
 {
@@ -315,7 +317,7 @@ namespace EvoScene
 	}
 	FModel BuildUnbroken()
 	{
-		FModel M; M.BladeLength = 152;
+		FModel M; M.BladeLength = 152; M.Grain = 5542.0f;
 		Node(M, ENode::Fixed, -1, {}, 1);
 		{
 			FPart* B = M.Nodes[0].Parts;
@@ -514,6 +516,153 @@ namespace EvoScene
 		Q[S_Bark].Prism({ L, {}, 1 }, 6, 6, 6, 4, 4, 230); Q[S_Bark].Box({ L + FV3{ 0, -24, 214 }, {}, 1 }, { 6, 62, 6 }); Q[S_Bell].Prism({ L + FV3{ 0, -48, 150 }, {}, 1 }, 6, 13, 13, 13, 13, 4); Q[S_Window].Prism({ L + FV3{ 0, -48, 154 }, {}, 1 }, 6, 9, 9, 9, 9, 30); Q[S_Bell].Prism({ L + FV3{ 0, -48, 184 }, {}, 1 }, 6, 15, 15, 3, 3, 14);
 		for (int I = 0; I < 6; ++I) Q[S_Bell].Prism({ L + FV3{ 0, -48, 154 } + Rotate({ 0, float(I) * 60, 0 }, { 11, 0, 0 }), {}, 1 }, 4, 1.4f, 1.4f, 1.4f, 1.4f, 30);
 		return M;
+	}
+
+	// ---------- Ash ----------
+	// Everything in this world is ash pressed back into shape. The shapes above are the armature.
+	// This pass adds the clay: rounded edges, the unevenness of hands, dust where ash settles and cracks where the fire still shows.
+	static float Lattice(int X, int Y, int Z)
+	{
+		unsigned H = unsigned(X) * 374761393u + unsigned(Y) * 668265263u + unsigned(Z) * 2147483647u; H = (H ^ (H >> 13)) * 1274126177u;
+		return float((H ^ (H >> 16)) & 0xffffu) / 65535.f;
+	}
+	static float Noise(FV3 P)	// smooth, 0 to 1
+	{
+		const float FX = std::floor(P.X), FY = std::floor(P.Y), FZ = std::floor(P.Z); const int X = int(FX), Y = int(FY), Z = int(FZ);
+		const auto S = [](float T) { return T * T * (3 - 2 * T); }; const auto Mix = [](float A, float B, float T) { return A + (B - A) * T; };
+		const float U = S(P.X - FX), V = S(P.Y - FY), T = S(P.Z - FZ);
+		return Mix(Mix(Mix(Lattice(X, Y, Z), Lattice(X + 1, Y, Z), U), Mix(Lattice(X, Y + 1, Z), Lattice(X + 1, Y + 1, Z), U), V),
+			Mix(Mix(Lattice(X, Y, Z + 1), Lattice(X + 1, Y, Z + 1), U), Mix(Lattice(X, Y + 1, Z + 1), Lattice(X + 1, Y + 1, Z + 1), U), V), T);
+	}
+	// How ash takes to each material: share of ash, share of hand-made unevenness, share of glowing cracks
+	struct FAshNature { float Ash, Hand, Crack; };
+	static FAshNature NatureOf(int Slot)
+	{
+		switch (Slot)
+		{
+		case S_Gold: case S_Bell: return { .22f, .5f, 0 };				// the bell's own metal never burned
+		case S_Shard: return { .25f, .25f, .25f };
+		case S_Banner: case S_Cape: case S_FoeCloth: return { .5f, .7f, .2f };	// color is what is still remembered
+		case S_Stone: case S_StoneLight: case S_StoneDark: return { .7f, 1, 0 };
+		case S_Dark: case S_Bark: return { .45f, .8f, .8f };
+		case S_Robe: case S_RobeTrim: return { .5f, 1, 1 };
+		default: return { 1, 1, 1 };
+		}
+	}
+	static float CrackAt(FV3 P, float Size)
+	{
+		// Two folded noises: thin winding lines that only appear in patches
+		const float Line = std::fabs(Noise(P * (1 / Size)) - .5f) + .16f * std::fabs(Noise(P * (2.3f / Size) + FV3{ 9, 4, 7 }) - .5f);
+		const float Patch = std::min(1.f, std::max(0.f, (Noise(P * (.45f / Size) + FV3{ 31, 17, 5 }) - .49f) * 8));
+		return Patch * std::max(0.f, 1 - Line / .085f);
+	}
+	void Sculpt(FModel& Model, const FLook& Look, float Detail)
+	{
+		for (size_t NodeIndex = 0; NodeIndex < Model.Nodes.size(); ++NodeIndex) for (int Slot = 0; Slot < NumSlots; ++Slot)
+		{
+			FPart& Part = Model.Nodes[NodeIndex].Parts[Slot];
+			switch (Slot) { case S_Shadow: case S_Flame: case S_FlameCore: case S_Window: case S_Eclipse: case S_EclipseDisc: case S_FoeEye: case S_RedEye: continue; default: break; }
+			if (Part.Tris.empty()) continue;
+			const FAshNature Nature = NatureOf(Slot);
+			const FV3 Seed{ float(NodeIndex) * 37.3f, float(NodeIndex) * 11.9f, Model.Grain };
+			const float CrackSize = Look.CrackSize * std::max(1.f, Detail / 5);	// lines never get thinner than the clay can show
+
+			// Cut long edges in half, then cut finer along the cracks. Each cut depends only on the edge, so neighbors always agree.
+			struct FTri { FV3 V[3]; };
+			std::vector<FTri> Done, Next;
+			for (size_t I = 0; I + 2 < Part.Tris.size(); I += 3) Done.push_back({ { Part.Pos[size_t(Part.Tris[I])], Part.Pos[size_t(Part.Tris[I + 1])], Part.Pos[size_t(Part.Tris[I + 2])] } });
+			const auto Refine = [&](const auto& Cut)
+			{
+				bool bAny = false; Next.clear();
+				for (const FTri& T : Done)
+				{
+					const FV3 A = T.V[0], B = T.V[1], C = T.V[2], AB = (A + B) * .5f, BC = (B + C) * .5f, CA = (C + A) * .5f;
+					const int Which = (Cut(A, B) ? 1 : 0) + (Cut(B, C) ? 2 : 0) + (Cut(C, A) ? 4 : 0);
+					bAny |= Which != 0;
+					switch (Which)
+					{
+					case 0: Next.push_back(T); break;
+					case 1: Next.push_back({ { A, AB, C } }); Next.push_back({ { AB, B, C } }); break;
+					case 2: Next.push_back({ { A, B, BC } }); Next.push_back({ { A, BC, C } }); break;
+					case 4: Next.push_back({ { A, B, CA } }); Next.push_back({ { CA, B, C } }); break;
+					case 3: Next.push_back({ { AB, B, BC } }); Next.push_back({ { A, AB, BC } }); Next.push_back({ { A, BC, C } }); break;
+					case 6: Next.push_back({ { BC, C, CA } }); Next.push_back({ { B, BC, CA } }); Next.push_back({ { B, CA, A } }); break;
+					case 5: Next.push_back({ { CA, A, AB } }); Next.push_back({ { C, CA, AB } }); Next.push_back({ { C, AB, B } }); break;
+					default: Next.push_back({ { A, AB, CA } }); Next.push_back({ { AB, B, BC } }); Next.push_back({ { CA, BC, C } }); Next.push_back({ { AB, BC, CA } }); break;
+					}
+				}
+				Done.swap(Next);
+				return bAny;
+			};
+			const auto Long = [&](FV3 A, FV3 B)
+			{
+				const FV3 Mid = (A + B) * .5f, D = B - A; const float Limit = Detail * (1 + std::max(0.f, std::sqrt(Dot(Mid, Mid)) - 1500) / 160);
+				return Dot(D, D) > Limit * Limit;
+			};
+			for (int Pass = 0; Pass < 9 && Refine(Long); ++Pass) {}
+			if (Nature.Crack > 0 && Detail < 10) for (int Pass = 0; Pass < 2; ++Pass)
+			{
+				Refine([&](FV3 A, FV3 B) { const FV3 D = B - A; return Dot(D, D) > Detail * Detail * .13f && CrackAt((A + B) * .5f + Seed, CrackSize) > .15f; });
+			}
+
+			// Join corners that share a place
+			std::map<std::tuple<long, long, long>, int> Found; std::vector<FV3> Points; std::vector<int> Corner; Corner.reserve(Done.size() * 3);
+			for (const FTri& T : Done) for (const FV3& V : T.V)
+			{
+				const auto Key = std::make_tuple(std::lround(V.X * 20), std::lround(V.Y * 20), std::lround(V.Z * 20));
+				const auto Put1 = Found.emplace(Key, int(Points.size())); if (Put1.second) Points.push_back(V);
+				Corner.push_back(Put1.first->second);
+			}
+			// Round the edges off a little, then press the surface unevenly
+			std::vector<FV3> Sum(Points.size()); std::vector<float> Count(Points.size()), Short(Points.size(), 1e9f);
+			for (size_t I = 0; I < Corner.size(); ++I)
+			{
+				const size_t A = size_t(Corner[I]), B = size_t(Corner[I % 3 == 2 ? I - 2 : I + 1]); const FV3 D = Points[B] - Points[A]; const float L = std::sqrt(Dot(D, D));
+				Sum[A] = Sum[A] + Points[B]; Sum[B] = Sum[B] + Points[A]; Count[A] += 1; Count[B] += 1; Short[A] = std::min(Short[A], L); Short[B] = std::min(Short[B], L);
+			}
+			std::vector<FV3> Shaped = Points;
+			for (size_t I = 0; I < Points.size(); ++I)
+			{
+				const FV3 P = Points[I] + Seed; const float Scale = Detail < 10 ? 1.f : 6.f;
+				if (Count[I] > 0)
+				{
+					FV3 Pull = (Sum[I] * (1 / Count[I]) - Points[I]) * Look.ClayRound; const float L = std::sqrt(Dot(Pull, Pull)), Most = .22f * Short[I];
+					if (L > Most) Pull = Pull * (Most / L);
+					Shaped[I] = Shaped[I] + Pull;
+				}
+				const auto Push = [&](float Size, FV3 Off) { const FV3 Q = P * (1 / (Size * Scale)) + Off; return FV3{ Noise(Q) - .5f, Noise(Q + FV3{ 41, 0, 0 }) - .5f, Noise(Q + FV3{ 0, 41, 0 }) - .5f }; };
+				Shaped[I] = Shaped[I] + (Push(9, { 3, 8, 1 }) * 1.5f + Push(3.2f, { 5, 2, 9 }) * .6f) * (Look.ClayHand * Nature.Hand * Scale);
+			}
+
+			// Soft normals inside a surface, a crisp line where two surfaces meet
+			const size_t Faces = Corner.size() / 3; std::vector<FV3> Flat(Faces); std::vector<std::vector<int>> Around(Points.size());
+			for (size_t F = 0; F < Faces; ++F)
+			{
+				const FV3 A = Shaped[size_t(Corner[F * 3])], B = Shaped[size_t(Corner[F * 3 + 1])], C = Shaped[size_t(Corner[F * 3 + 2])];
+				Flat[F] = Cross(B - A, C - A) * -1.f;
+				for (size_t K = 0; K < 3; ++K) Around[size_t(Corner[F * 3 + K])].push_back(int(F));
+			}
+			const float Crease = std::cos(ToRad(Look.ClayCrease));
+			Part.Clear();
+			for (size_t F = 0; F < Faces; ++F)
+			{
+				if (Dot(Flat[F], Flat[F]) < 1e-10f) continue;
+				const FV3 Mine = Unit(Flat[F]);
+				for (size_t K = 0; K < 3; ++K)
+				{
+					const size_t V = size_t(Corner[F * 3 + K]); FV3 N;
+					for (const int Other : Around[V]) if (Dot(Unit(Flat[size_t(Other)]), Mine) > Crease) N = N + Flat[size_t(Other)];
+					N = Unit(N);
+					const FV3 P = Points[V] + Seed; const float Broad = Detail < 10 ? 1.f : 7.f;
+					const float Mottle = Noise(P * (1 / (11 * Broad))) * .6f + Noise(P * (1 / (3.5f * Broad))) * .4f, Up = std::max(0.f, N.Z);
+					FV3 Ash;
+					Ash.X = std::min(1.f, std::max(0.f, Nature.Ash * (Look.AshAmount * (.8f + .4f * Mottle) + Look.AshDust * Up * Up * (.4f + Mottle))));
+					Ash.Y = std::max(.2f, (.84f + .3f * Mottle) * (1 - .3f * std::max(0.f, -N.Z)));
+					Ash.Z = Detail < 10 ? std::min(1.f, Nature.Crack * CrackAt(P, CrackSize)) : 0;
+					Part.Tris.push_back(int(Part.Pos.size())); Part.Pos.push_back(Shaped[V]); Part.Normal.push_back(N); Part.Ash.push_back(Ash);
+				}
+			}
+		}
 	}
 
 	// ---------- Arena ----------

@@ -36,6 +36,9 @@ The setup step puts these in `/Game/BellOfAsh`, and never replaces one that alre
 - **BP_HeroLook, BP_OssricLook**: empty Blueprints for your own models. Choose them in BP_BoaPawn when they are ready.
 - **BP_BoaGameMode** and **L_BellOfAsh**: the rules and level to play. Turn off *Build Arena* in BP_BoaPawn to use a level of your own.
 
+### The ash look
+Everything is hand-pressed ash. The game rounds and roughens each model as it loads, dusts it with ash and runs cracks through it. Wounds make fire show through the cracks. Change it with the Clay, Ash and Crack rows in `DT_Look`. The cracks need the `M_Ash` material, which the setup step makes.
+
 The numbers are in `Plugins/BellOfAshEvolution/Data`. The slice uses the `DT_Boa...` tables, plus `DT_Look` and `DT_Palette` for the graphics.
 
 ## The older evolution test

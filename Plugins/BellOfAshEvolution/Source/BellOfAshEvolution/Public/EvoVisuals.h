@@ -19,11 +19,14 @@ class BELLOFASHEVOLUTION_API AEvoModelActor : public AActor
 
 public:
 	AEvoModelActor();
-	void Show(const EvoScene::FModel& InModel, const FEvoPalette& Palette);
+	/** Detail is how fine the ash is sculpted, in cm. */
+	void Show(const EvoScene::FModel& InModel, const UEvoTables& Tables, float Detail);
 	void ApplyPose(const EvoScene::FPose& Pose);
 	void SetTint(const FLinearColor& Tint, float Amount);
+	/** How strongly fire shows through the cracks in the ash */
+	void SetHeat(float Heat);
 
-	static UMaterialInstanceDynamic* MakeMaterial(UObject* Owner, bool bGlow);
+	static UMaterialInstanceDynamic* MakeMaterial(UObject* Owner, bool bGlow, bool bAsh = false);
 	static void Paint(UMaterialInstanceDynamic* Material, const FLinearColor& Color, float Glow);
 	static void Upload(UProceduralMeshComponent* Mesh, int32 Section, const EvoScene::FPart& Part);
 
@@ -39,7 +42,7 @@ protected:
 	EvoScene::FPose LastPose;
 	FEvoPalette Colors;
 	FLinearColor LastTint = FLinearColor::Black;
-	float LastAmount = 0.f;
+	float LastAmount = 0.f, LastHeat = -1.f, AshAmount = 0.f;
 };
 
 /** A fighter. Works out its own stride and cloth motion from how it moves. */
