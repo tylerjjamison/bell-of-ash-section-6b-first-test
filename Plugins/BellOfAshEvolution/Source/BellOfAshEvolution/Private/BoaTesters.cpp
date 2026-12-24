@@ -68,6 +68,18 @@ namespace Boa
 			if (M.T < Who.Reaction * (.75 + .25 * Sk)) continue;	// not seen yet
 			if (From(M.TX, M.TY, S.C.T.VesnaBombRadius + Body) && M.Time - M.T < S.C.T.RollSafeFrom + .05 && P.State == EPlayer::Idle && P.Stamina > 0) { S.MoveX = AwayX; S.MoveY = AwayY; S.Press(EAct::Roll); ++Notes.Rolls; return true; }
 		}
+		// Corvane: get off the marked floor, out of the scythe's way and off the spot he is coming up under
+		const double Seen = Who.Reaction * (.75 + .25 * Sk), Late = S.C.T.RollSafeFrom + .05; bool bRoll = false; const auto Hurry = [&](double Left) { bRoll |= Left < Late && Left > 0; };
+		for (const FBone& N : S.Bones) if (!N.bUp && !N.bSpent && N.T >= Seen && From(N.X, N.Y, N.R + Body)) Hurry(N.Warn - N.T);
+		if (S.Scythe.bOut && S.Scythe.T > Seen * .5 && From(S.Scythe.X, S.Scythe.Y, S.C.T.CorvaneScytheRadius + Body + 45)) bRoll |= S.Scythe.Leg != (S.Scythe.T < S.C.T.CorvaneScytheOut ? 1 : 2);
+		if (S.B.State == EBoss::Bury && S.B.bUnder && From(S.B.X, S.B.Y, S.C.T.CorvaneBuryRadius + 40)) Hurry(S.C.T.CorvaneBuryRise - (S.B.T - S.C.T.CorvaneSink - S.B.Blinks * S.C.T.CorvaneBuryEvery));
+		if (!bRoll) bWary = false; else if (!bWary) { bWary = true; bSlow = Rand() < Who.Miss * Sk; }	// now and then a person freezes
+		if (bRoll && !bSlow && P.State == EPlayer::Idle && P.Stamina > 0) { S.MoveX = AwayX; S.MoveY = AwayY; S.Press(EAct::Roll); ++Notes.Rolls; return true; }
+		for (const FGrave& G : S.Graves)
+		{
+			if (G.T < S.C.T.CorvaneGraveWait || !From(G.X, G.Y, 70)) continue;
+			if (std::hypot(P.X - G.X, P.Y - G.Y) < S.C.Light[0].Reach && P.State == EPlayer::Idle && P.Stamina > Who.Reserve && Rand() < .15) { if (S.bLock) S.ToggleLock(); S.MoveX = G.X - P.X; S.MoveY = G.Y - P.Y; S.Press(EAct::Light); return true; }
+		}
 		const double L = std::hypot(AwayX, AwayY); if (L > .5) { S.MoveX = AwayX / L; S.MoveY = AwayY / L; }
 		return false;
 	}
@@ -113,10 +125,10 @@ namespace Boa
 			const double To = std::atan2(RY - P.Y, RX - P.X); S.MoveX = std::cos(To); S.MoveY = std::sin(To);
 			S.Press(EAct::Roll); ++Notes.Rolls; RingBusy = S.Now + .3; return;
 		}
-		if (S.Now < ThinkAt) return;
+		if (S.Now < ThinkAt || B.bUnder) return;
 		ThinkAt = S.Now + .06 + Rand() * .14;
 
-		const bool bOpen = B.State == EBoss::Rest || B.State == EBoss::Reel || B.State == EBoss::Broken || B.State == EBoss::Relight, bStriking = K != nullptr;
+		const bool bOpen = B.State == EBoss::Rest || B.State == EBoss::Await || B.State == EBoss::Choir || B.State == EBoss::Reel || B.State == EBoss::Broken || B.State == EBoss::Relight, bStriking = K != nullptr;
 		const double Reach = S.C.Light[0].Reach + S.C.T.BossRadius;
 		if (P.State != EPlayer::Idle && P.State != EPlayer::Light && P.State != EPlayer::Heavy) return;
 		if (P.HP < S.MaxHP() * Who.HealAt && P.Flasks > 0 && P.State == EPlayer::Idle && (bOpen || (!bStriking && D > 150) || Rand() < .04 + .12 * Who.Miss)) { S.Press(EAct::Flask); ++Notes.Heals; return; }
@@ -143,7 +155,11 @@ namespace Boa
 			if (E.Kind == EEvent::Burned) { FBlow& B = Notes.Blows["Fire"]; ++B.Seen; ++B.Hurt; B.Damage += std::max(0.0, HealthWas - S.P.HP); bScalded = true; }
 			bLamp |= E.Kind == EEvent::Bomb;
 			if (E.Kind == EEvent::Baited) { FBlow& B = Notes.Blows["Raised guard"]; ++B.Seen; ++B.Hurt; }
-			const std::string From = bScalded ? "Fire" : bLamp ? "Thrown lamp" : !bRing && K && S.B.T >= S.StrikeWindUp() - Step ? K->Name : "Bell ring";
+			if (E.Kind == EEvent::Hurl) ++Notes.Blows["Thrown scythe"].Seen;
+			if (E.Kind == EEvent::Choir) Notes.Blows["Grave light"].Seen += int(S.Graves.size());
+			if (E.Kind == EEvent::Emerge) ++Notes.Blows["From below"].Seen;
+			if (E.Kind == EEvent::Plant || E.Kind == EEvent::Requiem) ++Notes.Blows["Bones"].Seen;
+			const std::string From = *S.Cause ? S.Cause : bScalded ? "Fire" : bLamp ? "Thrown lamp" : !bRing && K && S.B.T >= S.StrikeWindUp() - Step ? K->Name : "Bell ring";
 			if (E.Kind == EEvent::Hurt || E.Kind == EEvent::GuardBreak) { FBlow& B = Notes.Blows[From]; ++B.Hurt; B.Damage += std::max(0.0, HealthWas - S.P.HP); }
 			else if (E.Kind == EEvent::Block && S.P.State == EPlayer::Block) ++Notes.Blows[From].Blocked;
 			else if (E.Kind == EEvent::Parry) ++Notes.Blows[Now_].Parried;

@@ -59,6 +59,9 @@ public:
 	/** What a jointed fighter performs. Set it before Animate. Other fighters ignore it. */
 	EvoScene::FCue Cue;
 	bool IsJointed() const { return Model.bJointed; }
+	/** How a long weapon sits in the hand, in degrees, and whether the hand is empty. Set them before Animate. */
+	float Grip = 0.f, GripRoll = 0.f;
+	bool bBare = false;
 	void SetBlade(const FLinearColor& Color, float Glow);
 	/** World positions of the two ends of the blade, for the trail. */
 	/** Where the glass of a carried lamp is. False when this fighter has none */

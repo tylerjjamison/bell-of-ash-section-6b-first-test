@@ -1,7 +1,7 @@
 // The browser version of Bell of Ash. play.cpp holds the game; this file draws it and reads the controls.
 import * as T from 'three';import {EffectComposer} from 'three/examples/jsm/postprocessing/EffectComposer.js';import {RenderPass} from 'three/examples/jsm/postprocessing/RenderPass.js';import {ShaderPass} from 'three/examples/jsm/postprocessing/ShaderPass.js';import {UnrealBloomPass} from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';import {OutputPass} from 'three/examples/jsm/postprocessing/OutputPass.js';
 import * as snd from './sound.js';
-const $=i=>document.getElementById(i),DATA=JSON.parse($('data').textContent),HERO=['Unbroken','Zenks','Shrimp','Curseborn'],FOE=['Ossric','Vesna'];
+const $=i=>document.getElementById(i),DATA=JSON.parse($('data').textContent),HERO=['Unbroken','Zenks','Shrimp','Curseborn'],FOE=['Ossric','Vesna','Corvane'];
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('boa-play-'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('boa-play-'+k,JSON.stringify(v))}catch{}}};
 let W=0,H=0,DPR=1,turned=false,scale=1,touch=matchMedia('(pointer:coarse)').matches;
 const pick=Object.assign({hero:3,foe:0,level:1,build:0},store.get('pick',{})),set=Object.assign({fx:.8,music:.6,sens:1,shake:1},store.get('set',{}));
@@ -72,7 +72,7 @@ function options(){const rows=[['heroes',DATA.Classes,'hero',c=>c.Title],['foes'
  const c=DATA.Classes[pick.hero],p=DATA.Powers.find(p=>p['---']==c.Principle),b=best()[`${HERO[pick.hero]}-${FOE[pick.foe]}-${pick.level}`];$('who').textContent=c.Line;$('gift').textContent=`${p.Art}: ${p.Does}`;$('gift').style.color='#'+p.ColorHex;$('best').textContent=b?`Your best: ${clock(b.t)}, ${b.g} rank`:'Not beaten yet'}
 const grades=[['S','#ffd36b'],['A','#f3a35a'],['B','#d8c8b0'],['C','#a99c8d']];
 function won(){const[t,h,p,f]=F.won,s=(h==0?3:h<=2?2:h<=5?1:0)+(t<45?2:t<90?1:0)+(p>=3?1:0)+(f==0?1:0),g=grades[s>=5?0:s>=3?1:s>=1?2:3],b=best(),k=bestKey(),old=b[k];const isNew=!old||t<old.t;if(isNew){b[k]={t,g:g[0]};store.set('best',b)}
- $('grade').textContent=g[0];$('grade').style.color=g[1];$('wonTitle').textContent=DATA.Bosses[pick.foe].Won;$('stats').replaceChildren(...[['Time',clock(t)+(isNew?' (best)':'')],['Hits taken',h],['Parries',p],['Flasks',f],['Deaths',F.deaths]].map(([a,b])=>{const d=el('div');d.append(el('dt','',a),el('dd','',b));return d}));$('next').textContent='Fight '+DATA.Bosses[1-pick.foe]['---'];show('won')}
+ $('grade').textContent=g[0];$('grade').style.color=g[1];$('wonTitle').textContent=DATA.Bosses[pick.foe].Won;$('stats').replaceChildren(...[['Time',clock(t)+(isNew?' (best)':'')],['Hits taken',h],['Parries',p],['Flasks',f],['Deaths',F.deaths]].map(([a,b])=>{const d=el('div');d.append(el('dt','',a),el('dd','',b));return d}));$('next').textContent='Fight '+DATA.Bosses[(pick.foe+1)%FOE.length]['---'];show('won')}
 let chosen=0;
 function ring(){const E=JSON.parse(str(X.evolution()));if(!E.near)return;show('evolve');draw(E.stage?E.second:E.own);
  function draw(i){chosen=i;const E=JSON.parse(str(X.evolution())),own=DATA.Powers.find(p=>p['---']==E.powers[E.own].id),c=E.powers[i],I=DATA.Powers.find(p=>p['---']==c.id);
@@ -137,8 +137,8 @@ export function frame(dt,draw=true){
  if(!wonAt&&mode!='won')snd.score({fight:mode!='menu'&&F.boss?1:0,phase:F.ph});else snd.score({fight:0,phase:1});
  spell.color.setRGB(F.light[1],F.light[2],F.light[3]);spell.intensity=Math.min(26,F.light[0]*1.1);lamp.intensity=F.lamp[0]*1.5;lamp.position.copy(at(F.lamp[1],F.lamp[2],F.lamp[3]));spell.position.copy(at(F.hero[0],F.hero[1],95));
  let fov=F.fov;cam.position.copy(at(...F.eye));cam.lookAt(at(...F.to));
- if(mode=='menu'){orbit+=dt*.25;const dx=F.hero[0]-F.foe[0],dy=F.hero[1]-F.foe[1],gap=Math.hypot(dx,dy)||1,a=Math.atan2(dy,dx)+.95+Math.sin(orbit)*.3,k=Math.min(.42,110/gap),x=mix(F.hero[0],F.foe[0],k),y=mix(F.hero[1],F.foe[1],k),d=live.f=='Ossric'?470:350;
-  cam.position.copy(at(x+Math.cos(a)*d,y+Math.sin(a)*d,150));const l=Math.hypot(cam.position.x,cam.position.z);if(l>7.7){cam.position.x*=7.7/l;cam.position.z*=7.7/l}cam.lookAt(at(x,y,live.f=='Ossric'?175:125));cam.translateX(-1.15);fov=78}
+ if(mode=='menu'){orbit+=dt*.25;const dx=F.hero[0]-F.foe[0],dy=F.hero[1]-F.foe[1],gap=Math.hypot(dx,dy)||1,a=Math.atan2(dy,dx)+.95+Math.sin(orbit)*.3,k=Math.min(.42,110/gap),x=mix(F.hero[0],F.foe[0],k),y=mix(F.hero[1],F.foe[1],k),d={Ossric:470,Vesna:350,Corvane:560}[live.f];
+  cam.position.copy(at(x+Math.cos(a)*d,y+Math.sin(a)*d,150));const l=Math.hypot(cam.position.x,cam.position.z);if(l>7.7){cam.position.x*=7.7/l;cam.position.z*=7.7/l}cam.lookAt(at(x,y,{Ossric:175,Vesna:125,Corvane:185}[live.f]));cam.translateX(-1.15);fov=78}
  const q=at(F.hero[0],F.hero[1],260).lerp(cam.position,.55);q.y+=.8;key.position.copy(q);
  cam.fov=2*Math.atan(Math.tan(fov*Math.PI/360)*H/W)*180/Math.PI;cam.updateProjectionMatrix();bloom.strength=.42+F.flash*.7;
  const g=grade.uniforms;g.sat.value=1.12*(1-.7*F.dread)*(1-.45*F.calm)*(mode=='evolve'||mode=='pause'?.5:1);g.gain.value=(1-.42*F.gloom)*(mode=='evolve'||mode=='pause'?.55:1);g.dark.value=Math.min(1,.62+.25*F.dread+.12*F.calm+.2*F.gloom);g.flash.value=Math.min(.3,F.flash*.35);g.split.value=.0012+F.flash*.012+F.dread*.004;g.t.value=performance.now()%1000/160;
@@ -146,7 +146,7 @@ export function frame(dt,draw=true){
 function loop(t){const ms=t-last;last=t;pace(ms);try{frame(Math.min(.1,ms/1000))}catch(e){fail(e);return}requestAnimationFrame(loop)}
 const fail=e=>{console.error(e);$('load').hidden=false;$('load').textContent='Something broke: '+(e.message||e)+'. Reload the page to try again.'};
 
-$('fight').onclick=()=>fight();$('resume').onclick=resume;$('quit').onclick=()=>{options();demo();show('menu')};$('again').onclick=()=>fight(1);$('retry').onclick=()=>fight(1);$('next').onclick=()=>{pick.foe=1-pick.foe;fight(1)};$('leave').onclick=$('quit').onclick;$('close').onclick=resume;$('stop').onclick=()=>show('pause');
+$('fight').onclick=()=>fight();$('resume').onclick=resume;$('quit').onclick=()=>{options();demo();show('menu')};$('again').onclick=()=>fight(1);$('retry').onclick=()=>fight(1);$('next').onclick=()=>{pick.foe=(pick.foe+1)%FOE.length;fight(1)};$('leave').onclick=$('quit').onclick;$('close').onclick=resume;$('stop').onclick=()=>show('pause');
 $('watch').onclick=()=>{snd.wake();begin(1+(Math.random()*(DATA.Testers.length-1)|0));show('play')};
 for(const[i,k]of[['vFx','fx'],['vMusic','music'],['vSens','sens']]){$(i).value=set[k];$(i).oninput=()=>{set[k]=+$(i).value;store.set('set',set);snd.levels(set)}}snd.levels(set);
 (async()=>{try{await Promise.all([boot(),...['Fell','FellI','Sans'].map(f=>document.fonts.load('20px '+f))]);X.start(pick.hero,pick.foe,pick.level,pick.build,0,3,0,7);stage();options();demo();size();addEventListener('resize',size);show('menu');$('load').hidden=true;window.boa={X,frame,get F(){return F},get pick(){return pick},fight,ring,show,won,begin,info:()=>({tris:r.info.render.triangles,W,H,scale,trims})};if(!window.boaStill)requestAnimationFrame(t=>{last=t;loop(t)})}catch(e){fail(e)}})();

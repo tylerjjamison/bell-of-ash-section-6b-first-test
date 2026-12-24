@@ -1,5 +1,5 @@
 #pragma once
-// Bell of Ash 17.3, ported from the browser build: four fighters against Ossric, the Bellwarden, or Vesna, the Lamplighter,
+// Bell of Ash 17.3, ported from the browser build: four fighters against Ossric, the Bellwarden, Vesna, the Lamplighter, or Corvane, the Ossuary Saint,
 // with all eight powers and their evolutions. Dodging is kinder than in 17.3: see RingOnce to SlipFocus in DT_BoaTuning.
 // Plain C++ with no Unreal types, so Tests/boa_parity can run it beside the original JavaScript.
 // Units are the browser build's: pixels (1 is 2 cm), seconds and radians. Every number comes from a DT_Boa table.
@@ -42,7 +42,16 @@
 	X(VesnaThrowAt) X(VesnaThrowTime) X(VesnaBombTime) X(VesnaBombStagger) X(VesnaBombSpread) X(VesnaBombLead) X(VesnaBombDamage) \
 	X(VesnaBombRadius) X(VesnaBombLife) X(VesnaFireDamage) X(VesnaFireEvery) X(VesnaWhirlRadius) X(VesnaWhirlSpread) X(VesnaWhirlLife) \
 	X(VesnaFlareRadius) X(VesnaFlareSpread2) X(VesnaFlareSpread3) X(VesnaFlareLife) X(VesnaBlinkOut) X(VesnaBlinkIn) X(VesnaBlinkBehind) \
-	X(VesnaDarkAfter) X(VesnaRelightAfter) X(VesnaRelightAt) X(VesnaRelightTime) X(VesnaGuardHabit)
+	X(VesnaDarkAfter) X(VesnaRelightAfter) X(VesnaRelightAt) X(VesnaRelightTime) X(VesnaGuardHabit) \
+	X(CorvaneCircle) X(CorvaneClose) X(CorvaneBoneDamage) X(CorvaneBoneRadius) X(CorvaneBoneWarn) X(CorvaneBoneFirst) \
+	X(CorvaneBoneGap) X(CorvaneBoneCount) X(CorvaneBoneStagger) X(CorvaneBoneSpread) X(CorvaneRingRadius) X(CorvaneRingWarn) \
+	X(CorvaneRingEvery) X(CorvaneRing1) X(CorvaneRing2) X(CorvaneRingMid) X(CorvaneRingFar) X(CorvaneRequiemAt) \
+	X(CorvaneRequiemTime) X(CorvaneRequiemRest) X(CorvaneShiftAt) X(CorvaneShiftTime) X(CorvaneScytheDamage) X(CorvaneScytheReach) \
+	X(CorvaneScytheOut) X(CorvaneScytheTime) X(CorvaneScytheRadius) X(CorvaneScytheCurve) X(CorvaneCatchRest) X(CorvaneDrain) \
+	X(CorvaneChoirAt) X(CorvaneChoirTime) X(CorvaneChoirRest) X(CorvaneChoirCount2) X(CorvaneChoirCount3) X(CorvaneGraveWait) \
+	X(CorvaneGraveSpeed) X(CorvaneGraveTurn) X(CorvaneGraveLife) X(CorvaneGraveDamage) X(CorvaneGraveFocus) X(CorvaneSink) \
+	X(CorvaneBuryEvery) X(CorvaneBuryAim) X(CorvaneBuryRise) X(CorvaneBuryCount) X(CorvaneBuryDamage) X(CorvaneBuryRadius) \
+	X(CorvaneBuryRest)
 
 namespace Boa
 {
@@ -69,7 +78,8 @@ namespace Boa
 	// One evolution. The first one picks a second power, the next two deepen one of the pair.
 	struct FEvolution { EPrinciple Power; bool bVow = false, bGift = false; };
 	enum class EArt { Own, Second, Fused };
-	enum class EShape { Arc, Circle, Leap, Dash };
+	enum class EShape { Arc, Circle, Leap, Dash, Cast };
+	enum class ESpell { None, Bones, Scythe };	// what a Cast sets off
 	struct FStrike
 	{
 		std::string Name, Pose;
@@ -81,13 +91,16 @@ namespace Boa
 		double Chase = 0;	// how fast the boss closes in while raising it. 0 is BossStep
 		int FirePhase = 0;	// leaves a ring of fire behind from this phase on. 0 is never
 		bool bBlinks = false;	// vanishes again straight after
+		ESpell Casts = ESpell::None;
+		bool bDrains = false;	// a hit heals the boss a little
 	};
-	enum class EFoe { Ossric, Vesna };
-	enum class EBoss { Idle, String, Rest, Reel, Broken, Shift, Toll, Dead, Bait, Hop, Throw, Blink, Relight };
+	enum class EFoe { Ossric, Vesna, Corvane };
+	enum class EBoss { Idle, String, Rest, Reel, Broken, Shift, Toll, Dead, Bait, Hop, Throw, Blink, Relight, Await, Requiem, Choir, Bury };
 	struct FCombo { std::string Memory; std::vector<int> Strikes; double Near = 0, Far = 0, Behind = 0; int MinPhase = 1, MaxPhase = 3; bool bPunishHeal = false;
 		double Rush = 1, Drinks = 1, Close = 1, MidRange = 1, Distant = 1, Blocks = 1;	// how much more the boss likes it against each habit
 		EBoss Does = EBoss::String; };	// anything else has no strikes, such as Toll
 	bool FindDeed(const std::string& Memory, EBoss& Out);	// what a row of DT_BoaStrings without strikes does
+	bool FindSpell(const std::string& Name, ESpell& Out);	// empty is None
 	bool FindFoe(const std::string& Name, EFoe& Out);		// by its row in DT_BoaBosses
 	struct FDifficulty { double DamageTaken = 1, EnemyHealth = 1, ParryWindow = 0, BossRest = 1; int Flasks = 0; };
 	struct FConfig
@@ -110,7 +123,8 @@ namespace Boa
 	enum class EAct { None, Roll, Light, Heavy, Magic, Magic2, Shot, Flask };
 	enum class EEvent { Swing, Land, Hit, Parry, Block, GuardBreak, Hurt, Roll, Drink, Heal, Cast, Breath, Shot, ShotGone, BossSwing, Slam, Toll, PostureBreak, Riposte, Hush, Phase, Wake, Died, Respawn, Won, NoFocus, NoFlask, Gale, Backstab,
 		Cinder, Sun, Rage, Tide, Rime, Cut, Fused, NoLife, OneArt, Slip, Evolved,
-		Baited, Burned, Flare, Lob, Bomb, Vanish, Appear, Dark, Relit };
+		Baited, Burned, Flare, Lob, Bomb, Vanish, Appear, Dark, Relit,
+		Plant, Bone, Hurl, Catch, Requiem, Choir, GraveOut, Sink, Emerge, Drained };
 	struct FEvent { EEvent Kind; double X = 0, Y = 0, Angle = 0; bool bBig = false; };
 
 	struct FPlayer
@@ -133,6 +147,7 @@ namespace Boa
 		bool bActive = false, bAlive = true, bHit = false, bSwung = false, bEnded = false, bPending = false, bSawHeal = false;
 		double Alpha = 1, Dark = 0, Dir = 1;	// Vesna: how solid, how dark the room is, and which way around you
 		int Used = 0, Blinks = 0;				// strings since the light last changed, and blinks still to come
+		bool bUnder = false;					// Corvane: beneath the floor, where nothing can touch him
 	};
 	struct FWave { double X, Y, R, Damage, Speed, Wait, Most; bool bHit; };
 	struct FShot { double X, Y, VX, VY, Life; bool bHit; bool bSun = false; double Damage = 0; };
@@ -140,6 +155,9 @@ namespace Boa
 	struct FWell { double X, Y, R, Life, Heal; };
 	struct FBomb { double SX, SY, TX, TY, T, Time; };	// a lamp in the air
 	struct FFire { double X, Y, R, Life, Tick; };
+	struct FBone { double X, Y, T, Warn, R; int Group; bool bUp, bSpent; };	// T is below 0 until it shows. A group hits you once
+	struct FGrave { double X, Y, VX, VY, T; };	// a light that drifts after you. Cut it down
+	struct FScythe { bool bOut = false; double X = 0, Y = 0, Way = 0, T = 0, Side = 1, FarX = 0, FarY = 0; int Leg = 0; };
 
 	// What the boss has noticed about you, from v18
 	struct FHabits { double Rolls = 0, Drinks = 0, Rush = 0, Blocks = 0, LastDistance = -1; EPlayer Was = EPlayer::Idle; bool bClose = false, bMid = false, bFar = false; };
@@ -156,6 +174,10 @@ namespace Boa
 		std::vector<FWell> Wells;
 		std::vector<FBomb> Bombs;
 		std::vector<FFire> Fires;
+		std::vector<FBone> Bones;
+		std::vector<FGrave> Graves;
+		FScythe Scythe;
+		const char* Cause = "";			// what is hurting you when it is not one of the boss's strikes, for the playtesters
 		FHabits Habits;
 		std::vector<FEvent> Events;
 		double MoveX = 0, MoveY = 0;	// where the player pushes, already turned to the world
@@ -235,6 +257,13 @@ namespace Boa
 		void Scald(double Damage);			// fire underfoot: no flinch, no guard
 		void UpdateVesna(double Dt, double D, double A);
 		void UpdateFire(double Dt);
+		void UpdateCorvane(double Dt, double D, double A);
+		void UpdateGrave(double Dt);		// his bones, grave lights and thrown scythe
+		void BoneLine(double Way, int Group);
+		void BoneRing(double Far, int Count, double Delay);
+		void ClearHazards() { Waves.clear(); Bombs.clear(); Fires.clear(); Bones.clear(); Graves.clear(); Scythe = FScythe(); }
+		bool Target() const { return B.bAlive && B.bActive && !B.bUnder; }
+		int Groups = 0;
 		void Choose(double D, double A);	// what the boss does next
 		void UpdatePlayer();
 		void UpdateCast();

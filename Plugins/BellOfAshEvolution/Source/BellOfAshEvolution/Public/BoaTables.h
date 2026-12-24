@@ -64,6 +64,10 @@ struct BELLOFASHEVOLUTION_API FBoaStrikesRow : public FTableRowBase
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") int32 FirePhase = 0;
 	/** The boss vanishes again straight after it */
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") bool bBlinks = false;
+	/** For the Cast shape: Bones or Scythe. Empty is none */
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Casts;
+	/** A hit gives the boss a little health back */
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") bool bDrains = false;
 };
 
 // A chain of blows and how likely it is. Table: DT_BoaStrings

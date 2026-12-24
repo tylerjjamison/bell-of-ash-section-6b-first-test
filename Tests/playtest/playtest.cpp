@@ -1,5 +1,5 @@
 // Sends every playtester at a boss as every class and writes down what happened.
-// Set BOA_BOSS=Vesna to fight Vesna instead of Ossric.
+// Set BOA_BOSS to Vesna or Corvane to fight them instead of Ossric.
 // Usage: playtest <Data folder> [people per personality] [tries before giving up] [levels, builds, powers or forms] [Key=Value ...]
 // levels compares difficulties, builds every row of DT_BoaBuilds, powers every second power at the first evolution,
 // forms the same after all three. Key=Value tries a different number from DT_BoaTuning.

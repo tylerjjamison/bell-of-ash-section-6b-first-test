@@ -45,7 +45,8 @@ namespace Boa
 		bool bHolding = false, bTryAgain = false;
 		double TrueHit = 0, RingWobble = 0, RingBusy = 0, LastNow = 0;
 		int Rings = 0, RingKey = -1;
-		bool bTempted = false;	// about to hit a raised guard
+		bool bTempted = false;
+		bool bWary = false, bSlow = false;	// about to hit a raised guard
 		bool Flee(FSim& S);		// out of fire, and from under a thrown lamp. True when it rolled
 		std::string Now_;
 		double Rand();

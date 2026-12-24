@@ -30,3 +30,18 @@ VesnaBait,Vesna,bait,,2.2,0,0,1,3,false,1,1,1,1,1,0
 VesnaHop,Vesna,hop,,1.5,0,0,1,3,false,1,1,1,1,1,1
 VesnaThrow,Vesna,throw,,0,2.5,0,1,3,false,1,1,1,1,1,1.6
 VesnaBlink,Vesna,blink,,3,3,0,2,3,false,1,1,1,1,1,1
+CorvaneHealNear,Corvane,r1,Reap,1,0,0,1,3,true,1,1,1,1,1,1
+CorvaneHealFar,Corvane,h,Grasp,0,1,0,1,3,true,1,1,1,1,1,1
+CorvaneR1,Corvane,r1,Reap,2,0,0,1,2,false,1,1,1,1,1,1
+CorvaneR2,Corvane,r2,Reap ReapBack,4,0,0,1,3,false,1,1,1,1,1,1
+CorvaneRH,Corvane,rh,Reap Grasp,3,0,0,1,3,false,1,1,1,1,1,1
+CorvaneR3,Corvane,r3,Reap ReapBack ReapTurn,4,0,0,2,3,false,1,1,1,1,1,1
+CorvaneR4,Corvane,r4,Reap ReapBack ReapTurn Grasp,4,0,0,3,3,false,1,1,1,1,1,1
+CorvaneP,Corvane,p,Plant,1,3,0,1,3,false,1,1,1,1,1,1
+CorvaneHP,Corvane,hp,Grasp Plant,2,2,0,2,3,false,1,1,1,1,1,1
+CorvaneH,Corvane,h,Grasp,1,3,0,1,3,false,1,1,1,1,1,1
+CorvaneT,Corvane,t,Hurl,1.5,4,0,1,3,false,1,1,1,1,1,1
+CorvaneRequiem1,Corvane,requiem,,0,0,5,1,1,false,1,1,1,1,1,1
+CorvaneRequiem,Corvane,requiem,,2.5,2.5,2.5,2,3,false,1,1,1,1,1,1
+CorvaneChoir,Corvane,choir,,2.5,2.5,0,2,3,false,1,1,1,1,1,1
+CorvaneBury,Corvane,bury,,2.5,2.5,0,3,3,false,1,1,1,1,1,1

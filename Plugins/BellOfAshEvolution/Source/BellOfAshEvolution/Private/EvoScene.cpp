@@ -156,6 +156,8 @@ namespace EvoScene
 			break;
 		case ENode::Banner: O.Turn.Pitch += P.Trail * std::sin(P.Time * 1.1f + I * 1.7f) + P.Trail * .4f * std::sin(P.Time * 2.7f + I); break;
 		case ENode::Link: O.At = { P.Reach * I / 8, 0, 0 }; if (N.Index == 8) O.Turn.Pitch -= P.SwingPitch; break;	// a chain, with the bell at its end
+		case ENode::Grip: O.Turn = { P.Grip, 0, P.GripRoll }; if (P.bBare) O.Scale = .001f; break;	// an empty hand
+		case ENode::Halo: O.Turn.Roll += P.Time * 16; break;
 		case ENode::Bone: O = P.Bones[N.Index]; break;
 		case ENode::BigBell: O.Turn.Pitch += std::sin(P.Time * .8f) * P.Trail * .5f; break;
 		}
@@ -784,7 +786,7 @@ namespace EvoScene
 	}
 
 	FModel BuildHero(const std::string& Class) { return Class == "Zenks" ? BuildZenks() : Class == "Shrimp" ? BuildShrimp() : Class == "Curseborn" ? BuildCurseborn() : BuildUnbroken(); }
-	FModel BuildBoss(const std::string& Boss) { return Boss == "Vesna" ? BuildVesna() : BuildOssric(); }
+	FModel BuildBoss(const std::string& Boss) { return Boss == "Vesna" ? BuildVesna() : Boss == "Corvane" ? BuildCorvane() : BuildOssric(); }
 	// Vesna, the Lamplighter: a long leather coat, a wide hat, a rapier, and the lamp she kept
 	FModel BuildVesna()
 	{
@@ -867,6 +869,169 @@ namespace EvoScene
 			Shell(Q[S_Bell], Put(X, 0, Z), 8, { { 0, 5, 5, 0 }, { 1.4f, 7.6f, 7.6f, 0 }, { 3, 7.6f, 7.6f, 0 } }); Shell(Q[S_Shard], Put(X, 0, Z + 3), 8, { { 0, 5.2f, 5.2f, 0 }, { 7, 6, 6, 0 }, { 15, 4.8f, 4.8f, 0 } });
 			for (int I = 0; I < 8; ++I) { const float T = Tau * float(I) / 8; Q[S_FoeIron].Prism(Put(X + std::cos(T) * 7, std::sin(T) * 7, Z + 2), 4, .6f, .6f, .6f, .6f, 17); }
 			Shell(Q[S_Bell], Put(X, 0, Z + 18), 8, { { 0, 8.8f, 8.8f, 0 }, { 1.4f, 8.6f, 8.6f, 0 }, { 7, 2.6f, 2.6f, 0 }, { 9, 1, 1, 0 } });
+		}
+		return M;
+	}
+	// A crozier that ends in a scythe: a crooked pole, a gold collar with a skull, and one long crescent
+	void AddScythe(FPart& Pole, FPart& Trim, FPart& Blade, const FPlace& Place)
+	{
+		const auto Lay = [&](float X, float Y, float Pitch, float Yaw) { FPlace P = Place; P.At = Place.Apply({ X, Y, 0 }); P.Turn = { Place.Turn.Pitch + Pitch, Place.Turn.Yaw + Yaw, Place.Turn.Roll }; return P; };
+		const auto Rod = [&](FPart& Q, FV3 From, FV3 To, float R0, float R1, int Sides)
+		{
+			const FV3 A = Place.Apply(From), E = Place.Apply(To), Way = Unit(E - A), Up = Unit(Place.Apply({ 0, 0, 1 }) - Place.Apply({})), S = Unit(Cross(Way, Up)), U = Cross(S, Way);
+			for (int I = 0; I < Sides; ++I)
+			{
+				const float A0 = Tau * float(I) / float(Sides), A1 = Tau * float(I + 1) / float(Sides); const FV3 D0 = S * std::cos(A0) + U * std::sin(A0), D1 = S * std::cos(A1) + U * std::sin(A1);
+				Q.Face({ A + D0 * R0, A + D1 * R0, E + D1 * R1, E + D0 * R1 }, D0 + D1); Q.Tri(A, A + D0 * R0, A + D1 * R0, Way * -1.f); Q.Tri(E, E + D0 * R1, E + D1 * R1, Way);
+			}
+		};
+		Rod(Pole, { -112, 0, 0 }, { -30, 2, 0 }, 3, 3.6f, 7); Rod(Pole, { -30, 2, 0 }, { 60, 1, 0 }, 3.6f, 3.4f, 7); Rod(Pole, { 60, 1, 0 }, { 168, 4, 0 }, 3.4f, 4, 7);
+		Rod(Trim, { -124, 0, 0 }, { -110, 0, 0 }, .6f, 4.4f, 7); for (float X : { -34.f, 22.f, 118.f }) Rod(Trim, { X, 2, 0 }, { X + 6, 2, 0 }, 5, 5, 8);
+		Rod(Trim, { 150, 3.6f, 0 }, { 170, 4, 0 }, 5.6f, 7.4f, 8); Trim.Gem(Lay(176, 4, 0, 0).At, { 9, 9, 9 }, Place.Turn);
+		// The crescent curls back over the hand that swings it. The crook on the other side is a bishop's
+		const int N = 12; std::vector<FV3> Out, In;
+		for (int I = 0; I <= N; ++I)
+		{
+			const float K = float(I) / N, A = ToRad(-4 + 112 * K), R = 122.f, Wide = 27 * std::pow(1 - K, .62f) * (.8f + .5f * K);
+			const FV3 C{ 176 - R, 4, 0 }; const FV3 D{ std::cos(A), -std::sin(A), 0 };
+			Out.push_back(C + FV3{ D.X * R, D.Y * R, 0 }); In.push_back(C + FV3{ D.X * (R - Wide), D.Y * (R - Wide), 0 });
+		}
+		for (int I = 0; I < N; ++I) for (const float Side : { -1.f, 1.f })
+		{
+			const FV3 Up{ 0, 0, Side }, Thick{ 0, 0, Side * 1.9f }; const FV3 M0 = Out[size_t(I)] * .65f + In[size_t(I)] * .35f, M1 = Out[size_t(I) + 1] * .65f + In[size_t(I) + 1] * .35f;
+			const FV3 N0 = Place.Apply(Up) - Place.Apply({}); const auto At = [&](FV3 V) { return Place.Apply(V); };
+			Blade.Face({ At(Out[size_t(I)] + Thick), At(Out[size_t(I) + 1] + Thick), At(M1 + Thick), At(M0 + Thick) }, N0);
+			Blade.Face({ At(M0 + Thick), At(M1 + Thick), At(In[size_t(I) + 1]), At(In[size_t(I)]) }, N0);
+			const FV3 Back = Unit(Out[size_t(I)] - FV3{ 54, 4, 0 }); if (Side > 0) Trim.Face({ At(Out[size_t(I)] + Thick), At(Out[size_t(I) + 1] + Thick), At(Out[size_t(I) + 1] - Thick), At(Out[size_t(I)] - Thick) }, Place.Apply(Back) - Place.Apply({}));
+		}
+		FV3 Was{ 170, 8, 0 }; for (int I = 1; I <= 9; ++I) { const float K = float(I) / 9, A = ToRad(-20 + 330 * K), R = 25 - 13 * K; const FV3 Now{ 176 + std::sin(A) * R, 34 - std::cos(A) * R, 0 }; Rod(Trim, Was, Now, 3.4f - 1.6f * K, 3.2f - 1.6f * K, 6); Was = Now; }
+	}
+	// Corvane, the Ossuary Saint: a starved giant in grave-green vestments, crowned with candles, carrying the harvest
+	FModel BuildCorvane()
+	{
+		FModel M; M.BladeLength = 230; M.Grain = 2300; M.Glass = { 0, 0, -58 };
+		Node(M, ENode::Fixed, -1, {}, 1);
+		const auto Skull = [](FPart* Q, FV3 At, float Yaw, float Size, float Tilt = 0)
+		{
+			const FPlace P{ At, { Tilt, Yaw, 0 }, Size }; const auto On = [&](float X, float Y, float Z, FTurn T = {}) { return FPlace{ P.Apply({ X, Y, Z }), { T.Pitch + Tilt, T.Yaw + Yaw, T.Roll }, Size }; };
+			Shell(Q[S_Bone], P, 11, { { -1, 4, 3.4f, 3.6f }, { 2.4f, 6.4f, 5, 2 }, { 6, 7.6f, 6.6f, 0 }, { 11, 8, 7, -.6f }, { 14.6f, 5.6f, 5, -1 }, { 16, 2, 2, -1 } });
+			for (float Side : { -1.f, 1.f }) Q[S_Dark].Gem(On(6.6f, Side * 2.9f, 7).At, { 1.9f * Size, 2 * Size, 2.1f * Size }, { Tilt, Yaw, 0 });
+			Q[S_Dark].Gem(On(7.7f, 0, 3.6f).At, { 1.1f * Size, .9f * Size, 1.3f * Size }, { Tilt, Yaw, 0 });
+		};
+		{
+			FPart* Q = M.Nodes[0].Parts;
+			// Vestments falling straight to the floor, split at the breast over bare ribs
+			Shell(Q[S_Vestment], Put(-4, 0, 3), 24, { { 0, 78, 88, -6 }, { 28, 62, 72, -4 }, { 70, 50, 59, -2 }, { 116, 41, 50, 0 }, { 146, 37, 46, 0 } });
+			Shell(Q[S_VestmentDark], Put(-4, 0, 149), 22, { { 0, 36.5f, 45.5f, 0 }, { 30, 37, 50, -1 }, { 62, 34, 52, -3 }, { 78, 24, 36, -5 } }, 40, 320);
+			for (int I = 1; I < 11; ++I) { const float D = float(I) * 30 + 15; const FV3 O = Rotate({ 0, D, 0 }, { 1, 0, 0 }); Q[I % 2 ? S_Vestment : S_VestmentDark].Prism(Put(-9 + O.X * 77, O.Y * 87, 2, 14, D), 4, 5, 15, 2.4f, 6, 142, 45); }
+			Shell(Q[S_Gold], Put(-4, 0, 2), 24, { { 0, 79.5f, 89.5f, -6 }, { 5, 76, 86, -5.6f } });
+			for (int I = 0; I < 24; I += 2) { const float A = Tau * float(I) / 24; Q[S_Gold].Gem({ -9.4f + std::cos(A) * 73, std::sin(A) * 83, 15 }, { 1.8f, 1.8f, 4.4f }, {}); }
+			// A gold stole in two long tails, worn thin, with dark crosses
+			for (float Side : { -1.f, 1.f })
+			{
+				const float Mid = Side * 21, A0 = Mid - 8, A1 = Mid + 8;
+				Shell(Q[S_Gold], Put(-4, 0, 31), 3, { { 0, 64.5f, 74.5f, -4 }, { 42, 52.6f, 61.6f, -2 }, { 88, 43.4f, 52.4f, 0 }, { 120, 39.4f, 48.4f, 0 } }, A0, A1);
+				for (int I = 0; I < 3; ++I)
+				{
+					const float Z = 52 + float(I) * 38, R = 1 - (Z - 31) / 118 * .37f, A = ToRad(Mid); const FV3 C{ -6 + std::cos(A) * (66 * R + 1.5f), std::sin(A) * (76 * R + 1.5f), Z };
+					Q[S_VestmentDark].Box({ C, { 14, Mid, 0 }, 1 }, { 2, 3.4f, 17 }); Q[S_VestmentDark].Box({ C + FV3{ -2.6f * std::cos(A), -2.6f * std::sin(A), 10 }, { 14, Mid, 0 }, 1 }, { 2, 11, 3.4f });
+				}
+				for (int I = 0; I < 4; ++I) { const float A = ToRad(A0 + 2 + float(I) * 4); Q[S_Gold].Prism(Put(-8 + std::cos(A) * 66, std::sin(A) * 76, 33, 176), 3, 1.6f, 1.6f, .3f, .3f, 13); }
+			}
+			// The ribcage: a hollow dark, a spine, and ribs that curve round to a cracked breastbone
+			Shell(Q[S_EclipseDisc], Put(-6, 0, 146), 12, { { 0, 24, 31, 0 }, { 34, 25, 34, 0 }, { 66, 20, 30, 0 } });
+			for (int I = 0; I < 7; ++I)
+			{
+				const float K = float(I), Z = 151 + K * 9.4f, W = 27 + 11 * std::sin((K + 1.2f) / 8.4f * Tau * .5f);
+				for (float Side : { -1.f, 1.f })
+				{
+					FV3 Was{}; for (int J = 0; J <= 6; ++J)
+					{
+						const float A = ToRad(Side * (7 + float(J) * 18)), Drop = float(J) * 1.9f - 3; const FV3 Now{ -4 + std::cos(A) * W * .94f, std::sin(A) * W, Z + Drop };
+						if (J) { const FV3 V = Now - Was; const float L = std::sqrt(V.X * V.X + V.Y * V.Y + V.Z * V.Z); Q[S_Bone].Box(Put((Now.X + Was.X) * .5f, (Now.Y + Was.Y) * .5f, (Now.Z + Was.Z) * .5f, std::asin(V.Z / L) / ToRad(1), std::atan2(V.Y, V.X) / ToRad(1)), { L + 1.6f, 3, 4.4f }); }
+						Was = Now;
+					}
+				}
+			}
+			for (int I = 0; I < 5; ++I) Q[S_Bone].Gem({ 31.5f - std::fabs(float(I) - 2.4f) * 1.4f, 0, 164 + float(I) * 10 }, { 3.6f, 4.6f, 6.6f }, {});
+			for (float Side : { -1.f, 1.f }) Q[S_Bone].Prism(Put(24, Side * 3, 215, -10, 0, Side * -80), 6, 2.8f, 2.8f, 3.6f, 3.6f, 38);
+			// Rope, relics and keys at the waist
+			for (int I = 0; I < 2; ++I) Shell(Q[S_Bark], Put(-4, 0, 143 + float(I) * 6), 18, { { 0, 38, 47, 0 }, { 2.6f, 41, 50, 0 }, { 5.2f, 38, 47, 0 } });
+			Skull(Q, { 40, 0, 126 }, 0, 1.15f, 8); for (int I = 0; I < 2; ++I) Q[S_Bark].Prism(Put(37, I ? 11.f : -11.f, 144, 176), 5, 1.6f, 1.6f, 1.2f, 1.2f, 46);
+			Skull(Q, { 27, 33, 122 }, 46, .85f, 8); Skull(Q, { 27, -33, 120 }, -46, .85f, 8);
+			// Shoulders: a stiff cope with a gold edge, hung with finger bones, skulls sewn along its rim
+			Shell(Q[S_Vestment], Put(-6, 0, 186), 20, { { 0, 47, 71, -4 }, { 14, 45, 67, -3 }, { 30, 36, 54, -1 }, { 44, 21, 28, 2 }, { 50, 15, 17, 3 } }, 34, 326);
+			Shell(Q[S_Gold], Put(-6, 0, 184), 20, { { 0, 48, 72.4f, -4 }, { 5, 47.4f, 71.4f, -4 } }, 34, 326);
+			Shell(Q[S_Gold], Put(-6, 0, 230), 16, { { 0, 21.6f, 27, 2 }, { 4, 18.6f, 22.4f, 3 } }, 34, 326);
+			for (int I = 0; I < 17; ++I) { const float D = 42 + float(I) * 17.3f, A = ToRad(D); Q[S_Bone].Prism(Put(-10 + std::cos(A) * 47, std::sin(A) * 71, 186, 180), 5, 1.5f, 1.5f, 2, 2, 9 + 8 * Hash(float(I) + 3)); Q[S_Bone].Gem({ -10 + std::cos(A) * 47, std::sin(A) * 71, 174 - 8 * Hash(float(I) + 3) }, { 2, 2, 5 }, {}); }
+			for (float Side : { -1.f, 1.f }) for (int I = 0; I < 3; ++I) Skull(Q, { -4 - float(I) * 15 + (I ? 0.f : 6.f), Side * (62 - float(I) * 6), 208 - float(I) * 2 }, Side * (52 + float(I) * 28), 1.2f - float(I) * .1f, 10);
+			// Long bones fan out behind the shoulders
+			for (int I = 0; I < 9; ++I) { const float R = (float(I) - 4) * 21, L = 74 - std::fabs(float(I) - 4) * 5; const FPlace P = Put(-40, 0, 214, 6, 0, -R); Q[S_Bone].Prism(P, 6, 3.4f, 3.4f, 2.6f, 2.6f, L); for (float Side : { -1.f, 1.f }) Q[S_Bone].Gem(P.Apply({ 0, Side * 2.6f, L }), { 3.4f, 3.8f, 4 }, P.Turn); }
+			Q[S_Bone].Prism(Put(-3, 0, 222, -8), 7, 5.6f, 5.6f, 4.6f, 4.6f, 24);
+		}
+		{
+			FNode& H = Node(M, ENode::Head, 0, { 4, 0, 243 }); FPart* Q = H.Parts;
+			// A long starved skull under a bishop's mitre
+			Shell(Q[S_Bone], Put(0, 0, 0), 14, { { 6, 10.4f, 9, 3.4f }, { 12, 13.4f, 12.4f, 1.4f }, { 20, 14.6f, 13.6f, 0 }, { 30, 14.8f, 13.6f, -.6f }, { 38, 12, 11, -1 } });
+			Q[S_Bone].Box(Put(12.6f, 0, 7.4f, 4), { 8, 12.6f, 9 }, .86f);
+			for (float Side : { -1.f, 1.f })
+			{
+				Q[S_EclipseDisc].Gem({ 13.2f, Side * 5.7f, 19.4f }, { 3.6f, 4.4f, 5 }, { 0, 0, Side * 12 }); Q[S_GraveFire].Gem({ 16.9f, Side * 5.5f, 19 }, { 1.7f, 2.1f, 2.3f }, {});
+				Q[S_Bone].Box(Put(14, Side * 5.8f, 25.4f, 10, Side * 8, Side * -14), { 4, 9, 3 }); Q[S_Bone].Box(Put(11.4f, Side * 9.4f, 12.8f, 0, Side * 34, Side * 10), { 7, 3.6f, 3.8f });
+				Q[S_Bone].Box(Put(6.4f, Side * 8.4f, 1, 24, Side * 10), { 13, 2.6f, 8 });
+			}
+			Q[S_EclipseDisc].Gem({ 15.4f, 0, 13 }, { 2.4f, 2, 3.4f }, {});
+			Q[S_Bone].Box(Put(12.4f, 0, -4.4f, 10), { 7, 11.4f, 5.6f }, .86f);			// the jaw hangs open
+			for (int I = 0; I < 6; ++I) { const float Y = (float(I) - 2.5f) * 1.9f; Q[S_Wax].Box(Put(16.2f - std::fabs(Y) * .24f, Y, 2.3f), { 1.7f, 1.5f, 3.4f }); Q[S_Wax].Box(Put(15.4f - std::fabs(Y) * .24f, Y, -.9f, 10), { 1.7f, 1.4f, 2.6f }); }
+			Shell(Q[S_VestmentDark], Put(-2, 0, -4), 14, { { -14, 19, 21, -4 }, { 4, 15.6f, 15.6f, -2 }, { 24, 16.8f, 15.8f, -1 }, { 36, 16.4f, 15.4f, -1 } }, 62, 298);
+			// The mitre: two tall points, front and back, with a dark cleft between
+			for (const float Way : { 1.f, -1.f })
+			{
+				const FPlace P{ { 0, 0, 32 }, { Way * -5, Way > 0 ? 0.f : 180.f, 0 }, 1 }; const auto On = [&](FV3 V) { return P.Apply(V); };
+				const FV3 L[] = { { 0, -16.6f, 0 }, { 0, -19, 26 }, { 1, -11.6f, 52 }, { 3, 0, 74 }, { 1, 11.6f, 52 }, { 0, 19, 26 }, { 0, 16.6f, 0 } };
+				const float Out[] = { 16.4f, 18, 13, 3.6f, 13, 18, 16.4f };
+				for (int I = 0; I < 3; ++I) { const FV3 A = L[I], C = L[6 - I], D = L[I + 1], E = L[5 - I], FA{ Out[I], 0, A.Z }, FD{ Out[I + 1], 0, D.Z }; Q[S_Vestment].Face({ On(A), On(FA), On(FD), On(D) }, On({ 1, -1, 0 }) - On({})); Q[S_Vestment].Face({ On(C), On(FA), On(FD), On(E) }, On({ 1, 1, 0 }) - On({})); Q[S_VestmentDark].Face({ On(A), On(C), On(E), On(D) }, On({ -1, 0, 0 }) - On({})); }
+				for (int I = 0; I < 3; ++I) { const FV3 D = FV3{ Out[I + 1], 0, L[I + 1].Z } - FV3{ Out[I], 0, L[I].Z }; Q[S_Gold].Box({ On({ (Out[I] + Out[I + 1]) * .5f + .6f, 0, (L[I].Z + L[I + 1].Z) * .5f }), { P.Turn.Pitch - std::atan2(D.X, D.Z) / ToRad(1), P.Turn.Yaw, 0 }, 1 }, { 2, 5, std::sqrt(D.X * D.X + D.Z * D.Z) + 1 }); }
+				for (const float Side : { -1.f, 1.f }) for (int I = 1; I < 3; ++I) { const FV3 A = L[I], D = L[I + 1], Mid{ (A.X + D.X) * .5f, (A.Y + D.Y) * .5f * Side, (A.Z + D.Z) * .5f }; Q[S_Gold].Box({ On(Mid), { P.Turn.Pitch, P.Turn.Yaw, Side * std::atan2(D.Y - A.Y, D.Z - A.Z) / ToRad(1) * (Way > 0 ? -1.f : -1.f) }, 1 }, { 2.6f, 2.4f, std::hypot(D.Y - A.Y, D.Z - A.Z) + 1.4f }); }
+				Q[S_Gold].Box({ On({ Out[1] + .7f, 0, 30 }), P.Turn, 1 }, { 2.4f, 19, 4.6f }); Q[S_GraveFire].Gem(On({ Out[1] + 2, 0, 30 }), { 1.6f, 2.6f, 3.4f }, P.Turn);
+			}
+			Shell(Q[S_Gold], Put(0, 0, 31), 16, { { 0, 17.4f, 17.4f, 0 }, { 6.6f, 17.9f, 18, 0 } }); for (int I = 0; I < 8; ++I) { const float A = Tau * (float(I) + .5f) / 8; Rivet(Q[S_Bone], { std::cos(A) * 18, std::sin(A) * 18, 34.4f }, 2.1f); }
+		}
+		{
+			// The nimbus: an iron wheel of grave candles that turns behind his head
+			FNode& W = Node(M, ENode::Halo, 0, { -24, 0, 276 }); FPart* Q = W.Parts;
+			const int N = 24; for (int I = 0; I < N; ++I) { const FTurn T{ 0, 0, float(I) * 360 / N }; Q[S_Gold].Box({ Rotate(T, { 0, 0, 55 }), T, 1 }, { 3.4f, 15.6f, 4 }); Q[S_FoeIron].Box({ Rotate(T, { 0, 0, 47 }), T, 1 }, { 2.4f, 13.4f, 2.4f }); }
+			for (int I = 0; I < 8; ++I)
+			{
+				const float D = float(I) * 45; const FPlace P{ Rotate({ 0, 0, -D }, { 0, 0, 57 }), { 0, 0, -D }, 1 };
+				Q[S_FoeIron].Prism(FPlace{ Rotate({ 0, 0, -D }, { 0, 0, 20 }), { 0, 0, -D }, 1 }, 4, 1.5f, 1.5f, 1.5f, 1.5f, 38);
+				Shell(Q[S_Gold], P, 8, { { 1, 3, 3, 0 }, { 5, 7, 7, 0 }, { 6.6f, 7, 7, 0 } }); Shell(Q[S_Wax], P, 7, { { 5, 4.6f, 4.6f, 0 }, { 23, 4, 4, 0 }, { 25, 4.6f, 4.6f, 0 } }); Q[S_GraveFire].Gem(P.Apply({ 0, 0, 34 }), { 3.2f, 3.2f, 9 }, P.Turn);
+				Q[S_Wax].Prism(FPlace{ P.Apply({ 0, 4, 20 }), { 0, 0, -D + 178 }, 1 }, 4, 1.6f, 1.6f, .5f, .5f, 14);
+			}
+		}
+		for (int I = 0; I < 14; ++I) { const float D = 50 + float(I) * 20; const FV3 O = Rotate({ 0, D, 0 }, { 1, 0, 0 }); Rag(Node(M, ENode::Strip, 0, { -5 + O.X * 42, O.Y * 51, 146 }, I, { -13, D + 180, 0 }).Parts[I % 3 ? S_Vestment : S_VestmentDark], 25, 112 + 20 * Hash(float(I) + 90), float(I) + 300); }
+		for (int I = 0; I < 5; ++I) { const float D = 140 + float(I) * 20; const FV3 O = Rotate({ 0, D, 0 }, { 1, 0, 0 }); Rag(Node(M, ENode::Strip, 0, { -8 + O.X * 42, O.Y * 56, 196 }, I + 20, { -10, D + 180, 0 }).Parts[I % 2 ? S_VestmentDark : S_Vestment], 34, 168 + 14 * Hash(float(I) + 40), float(I) + 330); }
+		// Wide sleeves, bare arm bones, long fingers
+		const auto Arm = [&](FNode& A)
+		{
+			FPart* Q = A.Parts;
+			Shell(Q[S_Vestment], Put(-6, 0, 0, -90), 12, { { 0, 15, 15, 0 }, { 22, 14, 14, 0 }, { 46, 25, 19, 4 }, { 58, 31, 22, 8 } }); Shell(Q[S_Gold], Put(49, 0, 0, -90), 12, { { 0, 31, 22, 7.4f }, { 4, 32, 23, 8.2f } }); Shell(Q[S_EclipseDisc], Put(50, 0, 0, -90), 12, { { 0, 28, 19.5f, 7.6f }, { 3.8f, 28, 19.5f, 8.2f } });
+			for (int I = 0; I < 5; ++I) Q[S_VestmentDark].Prism(Put(46 - float(I % 2) * 8, (float(I) - 2) * 7.4f, -20, 178), 3, 8, 2.4f, 0, 0, 24 + 20 * Hash(float(I) + 11));
+			for (float Side : { -1.f, 1.f }) Q[S_Bone].Prism(Put(40, Side * 3, Side * 1.2f, -90), 6, 3.4f, 2.6f, 2.4f, 2, 44); Q[S_Bone].Gem({ 83, 0, 0 }, { 5, 6.2f, 4.6f }, {});
+			Q[S_Bone].Box(Put(90, 0, 0, -90), { 5, 11.4f, 12 }, .9f);
+			for (int I = 0; I < 4; ++I) { const float Y = (float(I) - 1.5f) * 3.4f; Q[S_Bone].Prism(Put(94, Y, 3.4f, -118), 5, 1.9f, 1.9f, 1.5f, 1.5f, 9); Q[S_Bone].Prism(Put(101.6f, Y, -1, -196), 5, 1.6f, 1.6f, .7f, .7f, 10); }
+			Q[S_Bone].Prism(Put(91, -6, 0, -150, -20), 5, 1.9f, 1.9f, .8f, .8f, 11);
+		};
+		Arm(Node(M, ENode::Arm, 0, { 2, 56, 218 }));
+		{ const int Hand = int(M.Nodes.size()) - 1; FPart* Q = Node(M, ENode::Grip, Hand, { 96, 0, -2 }).Parts; AddScythe(Q[S_Bark], Q[S_Gold], Q[S_Bone], {}); Q[S_FoeCloth].Sheet({ { 110, 1, -4 }, { 122, 1, -4 }, { 118, 3, -44 }, { 108, 0, -38 } }); }
+		Arm(Node(M, ENode::Arm, 0, { 2, -56, 218 }, 1, { 0, -10, 0 }));
+		{
+			// A censer on three chains. Its coals are the Shard color
+			FPart* Q = Node(M, ENode::Arm, int(M.Nodes.size()) - 1, { 96, 0, -4 }, 2).Parts;
+			for (int I = 0; I < 7; ++I) ChainLink(Q[S_FoeIron], { 0, 0, -4 - float(I) * 6.4f }, { 90, 0, I % 2 ? 90.f : 0.f }, 4.6f, 2.4f, .8f);
+			Shell(Q[S_Gold], Put(0, 0, -56), 10, { { 0, 9, 9, 0 }, { 3, 8.6f, 8.6f, 0 }, { 7, 5, 5, 0 }, { 11, 1.6f, 1.6f, 0 } }); Shell(Q[S_Shard], Put(0, 0, -62), 10, { { 0, 7.4f, 7.4f, 0 }, { 6, 7.4f, 7.4f, 0 } });
+			for (int I = 0; I < 6; ++I) { const float A = Tau * float(I) / 6; Q[S_Gold].Prism(Put(std::cos(A) * 8, std::sin(A) * 8, -63), 4, .9f, .9f, .9f, .9f, 8); }
+			Shell(Q[S_Gold], Put(0, 0, -78), 10, { { 0, 3.4f, 3.4f, 0 }, { 3, 1.6f, 1.6f, 0 }, { 6, 6.4f, 6.4f, 0 }, { 12, 9.6f, 9.6f, 0 }, { 16, 9.6f, 9.6f, 0 } });
 		}
 		return M;
 	}
@@ -998,7 +1163,7 @@ namespace EvoScene
 		case S_Banner: case S_Cape: case S_FoeCloth: case S_Coat: case S_CoatDark: case S_Hoodie: case S_HoodieDark: case S_Trouser: case S_Leather: case S_LeatherDark: case S_Hair: return { .5f, .7f, .2f };	// color is what is still remembered
 		case S_Stone: case S_StoneLight: case S_StoneDark: return { .7f, 1, 0 };
 		case S_Dark: case S_Bark: return { .45f, .8f, .8f };
-		case S_Robe: case S_RobeTrim: return { .5f, 1, 1 };
+		case S_Robe: case S_RobeTrim: case S_Vestment: case S_VestmentDark: return { .5f, 1, 1 };
 		default: return { 1, 1, 1 };
 		}
 	}

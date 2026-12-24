@@ -11,7 +11,7 @@ namespace std { struct BoaTable : istringstream { explicit BoaTable(const string
 #define OUT(Name) extern "C" __attribute__((export_name(#Name)))
 
 static const char* const Heroes[] = { "Unbroken", "Zenks", "Shrimp", "Curseborn" };
-static const char* const Foes[] = { "Ossric", "Vesna" };
+static const char* const Foes[] = { "Ossric", "Vesna", "Corvane" };
 static const float RoomWide = 840;
 
 struct FGame
@@ -73,7 +73,7 @@ OUT(shape) const char* MakeShape(int Which, float Coarse)
 	if (Which == 0) { Shape = BuildArena(RoomWide, G->Lantern, Tab.Look).Model; Sculpt(Shape, Tab.Look, 150); }
 	else if (Which == 1) { Shape = BuildBellRoom(RoomWide, G->Lantern, G->Fires); Sculpt(Shape, Tab.Look, 30); }
 	else if (Which < 6) { Shape = BuildHero(Heroes[Which - 2]); Sculpt(Shape, Tab.Look, 4.5f * Coarse); }
-	else { Shape = BuildBoss(Foes[Which - 6]); Sculpt(Shape, Tab.Look, (Which == 6 ? 9.f : 4.5f) * Coarse); }
+	else { Shape = BuildBoss(Foes[Which - 6]); Sculpt(Shape, Tab.Look, (Which == 7 ? 4.5f : 9.f) * Coarse); }
 	Text = "[";
 	for (size_t I = 0; I < Shape.Nodes.size(); ++I)
 	{

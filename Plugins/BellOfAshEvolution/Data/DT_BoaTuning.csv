@@ -251,3 +251,52 @@ VesnaRelightAfter,4,Strings in the dark before the lamp must be lit again
 VesnaRelightAt,1,
 VesnaRelightTime,2.1,
 VesnaGuardHabit,2.5,Seconds of recent guarding before a boss changes plans
+CorvaneCircle,55,Speed while circling you
+CorvaneClose,140,Closer than this and Corvane circles
+CorvaneBoneDamage,28,A line or ring of bone hits you once
+CorvaneBoneRadius,36,Of each bone in a planted line
+CorvaneBoneWarn,0.5,Seconds a bone shows on the floor before it rises
+CorvaneBoneFirst,70,Distance to the first bone of a line
+CorvaneBoneGap,58,
+CorvaneBoneCount,8,Bones in each line
+CorvaneBoneStagger,0.08,Seconds between the bones of a line
+CorvaneBoneSpread,0.42,Angle between the three lines of phases 2 and 3
+CorvaneRingRadius,42,Of each bone in a ring
+CorvaneRingWarn,0.6,
+CorvaneRingEvery,0.42,Seconds between the rings of a requiem
+CorvaneRing1,82,
+CorvaneRing2,190,The outer ring of phases 1 and 2
+CorvaneRingMid,175,
+CorvaneRingFar,262,Phase 3 has three rings
+CorvaneRequiemAt,0.75,
+CorvaneRequiemTime,2,
+CorvaneRequiemRest,0.8,
+CorvaneShiftAt,0.8,
+CorvaneShiftTime,1.9,
+CorvaneScytheDamage,28,Can be parried. It can hit you once going out and once coming back
+CorvaneScytheReach,330,
+CorvaneScytheOut,0.75,Seconds until it turns
+CorvaneScytheTime,1.7,Seconds until he catches it
+CorvaneScytheRadius,46,
+CorvaneScytheCurve,120,
+CorvaneCatchRest,0.5,
+CorvaneDrain,0.03,Share of his health that a grasp gives back
+CorvaneChoirAt,0.6,
+CorvaneChoirTime,1.1,
+CorvaneChoirRest,0.35,
+CorvaneChoirCount2,4,Grave lights in phase 2
+CorvaneChoirCount3,5,
+CorvaneGraveWait,0.7,Seconds a grave light hangs before it drifts
+CorvaneGraveSpeed,105,
+CorvaneGraveTurn,1.6,
+CorvaneGraveLife,7,
+CorvaneGraveDamage,13,
+CorvaneGraveFocus,8,Focus for cutting one down
+CorvaneSink,0.6,Seconds to sink into the floor
+CorvaneBuryEvery,1.15,Seconds for each time he comes up
+CorvaneBuryAim,0.62,Seconds he follows you before the spot is fixed
+CorvaneBuryRise,1,
+CorvaneBuryCount,3,
+CorvaneBuryDamage,34,
+CorvaneBuryRadius,88,
+CorvaneBuryRest,1.7,The opening after the last one

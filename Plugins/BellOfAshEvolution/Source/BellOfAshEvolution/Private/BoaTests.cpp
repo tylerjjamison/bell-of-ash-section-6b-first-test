@@ -51,7 +51,7 @@ bool FBoaSliceTest::RunTest(const FString& Parameters)
 	for (const FString& Problem : Lamp->Problems) { AddError(Problem); }
 	if (!TestTrue(TEXT("Vesna loads"), bVesna)) { return false; }
 	TestTrue(TEXT("Vesna has her own numbers"), Lamp->Fight.Foe == Boa::EFoe::Vesna && Lamp->Fight.T.BossRadius == 17.0 && Lamp->Fight.Gift == Boa::EPrinciple::Fire);
-	TestTrue(TEXT("Every boss is a table row"), Lamp->RowNames(TEXT("BoaBosses")).Num() == 2);
+	TestTrue(TEXT("Every boss is a table row"), Lamp->RowNames(TEXT("BoaBosses")).Num() == 3);
 	Boa::FSim Dusk;
 	Dusk.C = Lamp->Fight;
 	Dusk.Reset(3);
@@ -65,6 +65,26 @@ bool FBoaSliceTest::RunTest(const FString& Parameters)
 		Dusk.Events.clear();
 	}
 	TestTrue(TEXT("The Veteran finishes the fight with Vesna"), bEnded);
+
+	// Corvane loads, wakes and can be fought to an end
+	UBoaTables* Tomb = NewObject<UBoaTables>();
+	const bool bCorvane = Tomb->LoadFight(TEXT("Unbroken"), TEXT("Normal"), TEXT("Fresh"), TEXT("Corvane"));
+	for (const FString& Problem : Tomb->Problems) { AddError(Problem); }
+	if (!TestTrue(TEXT("Corvane loads"), bCorvane)) { return false; }
+	TestTrue(TEXT("Corvane has his own numbers"), Tomb->Fight.Foe == Boa::EFoe::Corvane && Tomb->Fight.T.BossRadius == 26.0 && Tomb->Fight.Gift == Boa::EPrinciple::Cold);
+	Boa::FSim Grave;
+	Grave.C = Tomb->Fight;
+	Grave.Reset(3);
+	Boa::FTester Third;
+	Third.Begin(Tomb->Persona(TEXT("Veteran")), 5);
+	bool bBuried = false;
+	for (int32 I = 0; I < 60 * 600 && !bBuried; ++I)
+	{
+		Third.Play(Grave); Grave.Tick(); Third.Watch(Grave);
+		for (const Boa::FEvent& E : Grave.Events) { bBuried |= E.Kind == Boa::EEvent::Won || E.Kind == Boa::EEvent::Died; }
+		Grave.Events.clear();
+	}
+	TestTrue(TEXT("The Veteran finishes the fight with Corvane"), bBuried);
 
 	// The pirate: lighter, quicker, and his magic moves him
 	const bool bPirate = Tables->LoadFight(TEXT("Zenks"), TEXT("Normal"));

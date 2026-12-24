@@ -8,7 +8,8 @@
 	X(Stone) X(StoneLight) X(StoneDark) X(Shadow) X(Gold) X(Banner) X(Bell) X(Bark) X(Flame) X(FlameCore) X(Window) \
 	X(Eclipse) X(EclipseDisc) X(Bone) X(Cloth) X(Dark) X(Shard) X(FoeSkin) X(FoeIron) X(FoeCloth) X(FoeEye) \
 	X(Steel) X(Mail) X(Cape) X(Robe) X(RobeTrim) X(Wax) X(RedEye) X(Ash) X(AshFire) \
-	X(Coat) X(CoatDark) X(Skin) X(Hat) X(Prawn) X(PrawnDark) X(Hoodie) X(HoodieDark) X(Trouser) X(Ruby) X(Leather) X(LeatherDark) X(Hair) X(PaleSkin)
+	X(Coat) X(CoatDark) X(Skin) X(Hat) X(Prawn) X(PrawnDark) X(Hoodie) X(HoodieDark) X(Trouser) X(Ruby) X(Leather) X(LeatherDark) X(Hair) X(PaleSkin) \
+	X(Vestment) X(VestmentDark) X(GraveFire)
 
 #define EVO_LOOK(X) \
 	X(SunIntensity) X(SunPitch) X(SunYaw) X(SkyIntensity) X(FogDensity) X(FogFalloff) X(VolumetricFog) X(FogThickness) \
@@ -61,6 +62,7 @@ namespace EvoScene
 		std::vector<int> Tris;
 		std::vector<FV3> Ash;	// from Sculpt: X share of ash, Y shade, Z glowing crack. Empty until then
 		void Clear() { Pos.clear(); Normal.clear(); Tris.clear(); Ash.clear(); }
+		void Append(const FPart& Q) { const int N = int(Pos.size()); Pos.insert(Pos.end(), Q.Pos.begin(), Q.Pos.end()); Normal.insert(Normal.end(), Q.Normal.begin(), Q.Normal.end()); for (int I : Q.Tris) Tris.push_back(N + I); }
 		void Tri(FV3 A, FV3 B, FV3 C, FV3 Outward);
 		void Face(const std::vector<FV3>& Loop, FV3 Outward);
 		// A closed column. Bottom and top radii may differ, or be 0 for a point.
@@ -72,7 +74,7 @@ namespace EvoScene
 		void Ribbon(FV3 A0, FV3 A1, FV3 B0, FV3 B1);				// one piece of a sword trail, both sides
 	};
 
-	enum class ENode { Fixed, Head, Leg, Strip, Arm, Shard, Banner, BigBell, Link, Bone };
+	enum class ENode { Fixed, Head, Leg, Strip, Arm, Shard, Banner, BigBell, Link, Bone, Grip, Halo };	// Grip is a weapon that turns in the hand, Halo a wheel that slowly turns
 	// Joints of a fighter who plays filmed movements (EvoMotion.h), then the pieces of their rope and the dart on its end
 	enum EBone { B_Pelvis, B_Chest, B_Head, B_UpperArmL, B_ForearmL, B_UpperArmR, B_ForearmR, B_ThighL, B_ShinL, B_ThighR, B_ShinR, B_Rope, NumRope = 28, B_Dart = B_Rope + NumRope, NumBones };
 	struct FNode
@@ -83,9 +85,9 @@ namespace EvoScene
 		FPart Parts[NumSlots];
 		bool bCrisp = false;	// jewelry and rope: too fine to be pressed by hand, so Sculpt leaves it alone
 	};
-	struct FModel { std::vector<FNode> Nodes; float BladeLength = 0, Grain = 0; bool bJointed = false; };	// Grain picks where the cracks run
+	struct FModel { std::vector<FNode> Nodes; float BladeLength = 0, Grain = 0; bool bJointed = false; FV3 Glass{ 13.6f, 0, 54 }; };	// Grain picks where the cracks run. Glass is where a carried lamp shines, on the piece that hangs
 
-	struct FPose { float SwingYaw = 0, SwingPitch = 0, Lean = 0, Spin = 0, Run = 0, Phase = 0, Time = 0, Trail = 0, Reach = 0; FPlace Bones[NumBones]; };
+	struct FPose { float SwingYaw = 0, SwingPitch = 0, Lean = 0, Spin = 0, Run = 0, Phase = 0, Time = 0, Trail = 0, Reach = 0, Grip = 0, GripRoll = 0; bool bBare = false; FPlace Bones[NumBones]; };
 	FPlace PoseNode(const FNode& N, const FPose& P);
 
 	void Sculpt(FModel& Model, const FLook& Look, float Detail);	// Detail is the longest edge left, in cm
@@ -99,6 +101,8 @@ namespace EvoScene
 	FModel BuildHero(const std::string& Class);	// by its row in DT_BoaClasses
 	FModel BuildOssric();
 	FModel BuildVesna();
+	FModel BuildCorvane();
+	void AddScythe(FPart& Pole, FPart& Trim, FPart& Blade, const FPlace& Place);	// Corvane's, lying along X, held a third of the way up
 	FModel BuildBoss(const std::string& Boss);	// by its row in DT_BoaBosses
 	FModel BuildBellRoom(float Radius, FV3 Lantern, const std::vector<FV3>& Braziers);	// what the first boss room adds to the arena
 

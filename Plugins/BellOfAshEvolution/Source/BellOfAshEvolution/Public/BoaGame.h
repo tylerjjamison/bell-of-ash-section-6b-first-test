@@ -145,7 +145,7 @@ private:
 	FVector HeroAt = FVector::ZeroVector, BossAt = FVector::ZeroVector, HeroWas = FVector::ZeroVector, BossWas = FVector::ZeroVector;
 	FVector CameraFocus = FVector::ZeroVector, CameraLook = FVector::ZeroVector;
 	float Accumulator = 0.f, Clock = 0.f, Shake = 0.f, Kick = 0.f, Zoom = 0.f, Flash = 0.f, Dread = 0.f, Calm = 0.f, Gloom = 0.f, FieldOfView = 55.f;
-	float Yaw = 0.f, Pitch = 0.36f, CameraDistance = 4.4f, HeroFlash = 0.f, BossFlash = 0.f, BossYaw = 0.f, BossPitch = 0.f, BossLean = 0.f, BossReach = 120.f, HeroYaw = 51.f, HeroPitch = -31.f, HeroLean = 0.f, StillFor = 0.f, BossDeadFor = 0.f, Aspect = 1.7778f;
+	float Yaw = 0.f, Pitch = 0.36f, CameraDistance = 4.4f, HeroFlash = 0.f, BossFlash = 0.f, BossYaw = 0.f, BossPitch = 0.f, BossLean = 0.f, BossReach = 120.f, BoneHeard = 0.f, FoundAt = -9.f, HeroYaw = 51.f, HeroPitch = -31.f, HeroLean = 0.f, StillFor = 0.f, BossDeadFor = 0.f, Aspect = 1.7778f;
 	bool bBossFlashHeavy = false, bCameraPlaced = false, bAutoplay = false, bSwapped = false, bFingers = false, bFingerWasDown = false;
 	FLinearColor Magic = FLinearColor::White;
 	int32 AutoShots = 0;
@@ -175,6 +175,7 @@ private:
 	void ShowTells();
 	void ShowLamp(float DeltaSeconds);
 	void ShowFire();
+	void ShowGrave();
 	void ShowMagic(float DeltaSeconds);
 	void ShowGround(float DeltaSeconds);
 	void UpdateCamera(float DeltaSeconds);

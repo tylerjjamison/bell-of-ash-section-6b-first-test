@@ -57,11 +57,12 @@ bool UBoaTables::LoadFight(FName ClassRow, FName Difficulty, FName BuildRow, FNa
 	{
 		Boa::FStrike S;
 		S.Name = TCHAR_TO_UTF8(*Key.ToString()); S.Pose = TCHAR_TO_UTF8(*R.Pose);
-		S.Shape = R.Shape == TEXT("Circle") ? Boa::EShape::Circle : R.Shape == TEXT("Leap") ? Boa::EShape::Leap : R.Shape == TEXT("Dash") ? Boa::EShape::Dash : Boa::EShape::Arc;
+		S.Shape = R.Shape == TEXT("Circle") ? Boa::EShape::Circle : R.Shape == TEXT("Leap") ? Boa::EShape::Leap : R.Shape == TEXT("Dash") ? Boa::EShape::Dash : R.Shape == TEXT("Cast") ? Boa::EShape::Cast : Boa::EShape::Arc;
 		S.WindUp = FMath::Max(R.WindUp, 0.01); S.Active = FMath::Max(R.Active, 0.01); S.Reach = R.Reach; S.Arc = R.Arc; S.Damage = R.Damage; S.Lunge = R.Lunge;
 		S.bParryable = R.bParryable; S.Side = R.Side; S.Delay = R.Delay; S.Recover = R.Recover; S.Gap = R.Gap; S.Offset = R.Offset; S.Radius = R.Radius;
 		S.Length = R.Length; S.Width = R.Width; S.TurnRate = R.TurnRate; S.AimLock = R.AimLock; S.BellPhase = R.BellPhase;
-		S.Chase = R.Chase; S.FirePhase = R.FirePhase; S.bBlinks = R.bBlinks;
+		S.Chase = R.Chase; S.FirePhase = R.FirePhase; S.bBlinks = R.bBlinks; S.bDrains = R.bDrains;
+		if (!Boa::FindSpell(TCHAR_TO_UTF8(*R.Casts), S.Casts)) { Problems.Add(FString::Printf(TEXT("DT_BoaStrikes row '%s' casts '%s', which is not something a boss can cast"), *Key.ToString(), *R.Casts)); }
 		Fight.Strikes.push_back(S);
 	});
 	Tables[TEXT("BoaStrings")]->ForeachRow<FBoaStringsRow>(TEXT("Bell of Ash"), [this](const FName& Key, const FBoaStringsRow& R)

@@ -34,14 +34,22 @@ namespace Boa
 	}
 	bool FindDeed(const std::string& Memory, EBoss& Out)
 	{
-		static const std::pair<const char*, EBoss> Deeds[] = { { "toll", EBoss::Toll }, { "bait", EBoss::Bait }, { "hop", EBoss::Hop }, { "throw", EBoss::Throw }, { "blink", EBoss::Blink } };
+		static const std::pair<const char*, EBoss> Deeds[] = { { "toll", EBoss::Toll }, { "bait", EBoss::Bait }, { "hop", EBoss::Hop }, { "throw", EBoss::Throw }, { "blink", EBoss::Blink },
+			{ "requiem", EBoss::Requiem }, { "choir", EBoss::Choir }, { "bury", EBoss::Bury } };
 		for (const auto& [Name, Deed] : Deeds) if (Memory == Name) { Out = Deed; return true; }
 		return false;
 	}
 	bool FindFoe(const std::string& Name, EFoe& Out)
 	{
-		if (Name != "Ossric" && Name != "Vesna") return false;
-		Out = Name == "Vesna" ? EFoe::Vesna : EFoe::Ossric; return true;
+		static const std::pair<const char*, EFoe> Foes[] = { { "Ossric", EFoe::Ossric }, { "Vesna", EFoe::Vesna }, { "Corvane", EFoe::Corvane } };
+		for (const auto& [Known, Foe] : Foes) if (Name == Known) { Out = Foe; return true; }
+		return false;
+	}
+	bool FindSpell(const std::string& Name, ESpell& Out)
+	{
+		static const std::pair<const char*, ESpell> Spells[] = { { "", ESpell::None }, { "Bones", ESpell::Bones }, { "Scythe", ESpell::Scythe } };
+		for (const auto& [Known, Spell] : Spells) if (Name == Known) { Out = Spell; return true; }
+		return false;
 	}
 	int FConfig::FindStrike(const std::string& Name) const
 	{
@@ -129,14 +137,14 @@ namespace Boa
 	void FSim::ResetBoss()
 	{
 		B = FBoss(); B.X = Room.X + 170; B.Y = Room.Y; B.Face = 3.14159265358979323846; B.HP = B.MaxHP = B.HPShown = C.T.BossHealth * C.Level.EnemyHealth; B.Wait = 1.5;
-		Waves.clear(); Bombs.clear(); Fires.clear();
+		ClearHazards();
 	}
 	void FSim::Respawn()
 	{
 		P.X = C.T.StartX; P.Y = Room.Y; P.Face = 0; bLock = false;
 		P.HP = P.HPShown = MaxHP(); P.Stamina = MaxStamina(); P.Flasks = MaxFlasks(); Start(EPlayer::Idle);
 		if (B.bAlive) ResetBoss();
-		Waves.clear(); Bombs.clear(); Fires.clear(); Shots.clear(); Cinders.clear(); Wells.clear(); P.Breath = 0; P.Riposte = 0; P.Slip = 0; P.Focus = std::max(C.T.FocusStart, P.Focus);
+		ClearHazards(); Shots.clear(); Cinders.clear(); Wells.clear(); P.Breath = 0; P.Riposte = 0; P.Slip = 0; P.Focus = std::max(C.T.FocusStart, P.Focus);
 		Say(EEvent::Respawn, P.X, P.Y);
 	}
 	bool FSim::NearLantern() const { return P.State != EPlayer::Dead && !B.bActive && Len(P.X - (C.T.StartX - 45), P.Y - Room.Y) < 90; }
@@ -174,7 +182,7 @@ namespace Boa
 		const auto In = [&](double X0, double Y0, double X1, double Y1) { return X - R >= X0 && X + R <= X1 && Y - R >= Y0 && Y + R <= Y1; };
 		return Len(X - Room.X, Y - Room.Y) + R <= Room.R || In(1500, 420, 1760, 580) || In(2500, 440, 2900, 560);
 	}
-	bool FSim::BossNear(double Reach) const { return B.bAlive && B.bActive && Len(B.X - P.X, B.Y - P.Y) < Reach + C.T.BossRadius; }
+	bool FSim::BossNear(double Reach) const { return Target() && Len(B.X - P.X, B.Y - P.Y) < Reach + C.T.BossRadius; }
 	bool FSim::WalkP(double X, double Y) const
 	{
 		const double R = C.T.BodyRadius;
@@ -302,7 +310,7 @@ namespace Boa
 			if (P.T < C.T.GaleDash)
 			{
 				MoveP(std::cos(P.RollDir) * C.T.GaleSpeed * Step, std::sin(P.RollDir) * C.T.GaleSpeed * Step);
-				if (B.bAlive && B.bActive && !P.bHitBoss && Len(B.X - P.X, B.Y - P.Y) < C.T.BossRadius + C.T.GaleReach) { P.bHitBoss = true; HitBoss(C.T.GaleDamage * ArtPower() * (Power(EPrinciple::Wind) * P.Share), true, true, C.T.GalePosture); }
+				if (Target() && !P.bHitBoss && Len(B.X - P.X, B.Y - P.Y) < C.T.BossRadius + C.T.GaleReach) { P.bHitBoss = true; HitBoss(C.T.GaleDamage * ArtPower() * (Power(EPrinciple::Wind) * P.Share), true, true, C.T.GalePosture); }
 			}
 			if (All.size() == 1) { if (P.State == EPlayer::Cast && P.T > C.T.GaleTime) Start(EPlayer::Idle); return; }
 		}
@@ -355,7 +363,7 @@ namespace Boa
 		{
 			P.Stamina = 0; Say(EEvent::Cut, P.X, P.Y, P.Face);
 			const double DX = B.X - P.X, DY = B.Y - P.Y, U = DX * FX + DY * FY, W = std::fabs(-DX * FY + DY * FX);
-			if (B.bAlive && B.bActive && U > -10 && U < T.CutReach + T.BossRadius && W < T.CutWidth + T.BossRadius) HitBoss(T.CutDamage * P.Spent * Might * E, true, true, T.CutPosture);
+			if (Target() && U > -10 && U < T.CutReach + T.BossRadius && W < T.CutWidth + T.BossRadius) HitBoss(T.CutDamage * P.Spent * Might * E, true, true, T.CutPosture);
 			MoveP(FX * T.CutStep, FY * T.CutStep);
 			break;
 		}
@@ -386,7 +394,7 @@ namespace Boa
 			const double Speed = T.WalkSpeed * (1 + T.WindWalk * Gift(EPrinciple::Wind)) * (P.bSprint ? T.SprintScale : 1);
 			if (P.bSprint) { P.Stamina = std::max(0.0, P.Stamina - T.SprintStamina * Dt); P.StaminaWait = .5; }
 			if (bMoving) MoveP(IX * Speed * Dt, IY * Speed * Dt);
-			if (bLock && !P.bSprint) P.Face = Aim(); else if (bMoving) P.Face = TurnTo(P.Face, std::atan2(IY, IX), T.TurnRate * Dt);
+			if (bLock && !P.bSprint && !B.bUnder) P.Face = Aim(); else if (bMoving) P.Face = TurnTo(P.Face, std::atan2(IY, IX), T.TurnRate * Dt);
 			if (Now_ != EAct::None && Try(Now_, IX, IY, bMoving)) Want = EAct::None;
 			else if (bHold && P.Stamina > 0) Start(EPlayer::Block);
 			break;
@@ -396,7 +404,7 @@ namespace Boa
 			else
 			{
 				if (bMoving) MoveP(IX * T.GuardSpeed * Dt, IY * T.GuardSpeed * Dt);
-				if (bLock) P.Face = Aim(); else if (bMoving) P.Face = TurnTo(P.Face, std::atan2(IY, IX), T.GuardTurnRate * Dt);
+				if (bLock && !B.bUnder) P.Face = Aim(); else if (bMoving) P.Face = TurnTo(P.Face, std::atan2(IY, IX), T.GuardTurnRate * Dt);
 				if (Now_ != EAct::None && Try(Now_, IX, IY, bMoving)) Want = EAct::None; else if (!bHold) Start(EPlayer::Idle);
 			}
 			break;
@@ -418,7 +426,7 @@ namespace Boa
 			if (P.T < M.WindUp && bLock) P.Face = TurnTo(P.Face, Aim(), T.SwingTurnRate * Dt);
 			if (P.Recoil > 0) { P.Recoil -= Dt; MoveP(-std::cos(P.Face) * T.RecoilSpeed * Dt, -std::sin(P.Face) * T.RecoilSpeed * Dt); }
 			if (P.T > M.WindUp - .05 && P.T < M.WindUp + M.Active) MoveP(std::cos(P.Face) * M.Lunge * Dt, std::sin(P.Face) * M.Lunge * Dt);
-			if (P.T >= M.WindUp && P.T < M.WindUp + M.Active && B.bAlive && B.bActive && !P.bHitBoss && InArc(P.X, P.Y, R, P.Face, B.X, B.Y, T.BossRadius, M.Reach, M.Arc))
+			if (P.T >= M.WindUp && P.T < M.WindUp + M.Active && Target() && !P.bHitBoss && InArc(P.X, P.Y, R, P.Face, B.X, B.Y, T.BossRadius, M.Reach, M.Arc))
 			{
 				P.bHitBoss = true; HitBoss(Damage, M.bBig, false, 0);
 			}
@@ -445,7 +453,7 @@ namespace Boa
 		}
 		P.VX = (P.X - X0) / Dt; P.VY = (P.Y - Y0) / Dt;
 		P.HPShown = P.HPShown > P.HP ? std::max(P.HP, P.HPShown - 40 * Dt) : P.HP;
-		if (B.bAlive && B.bActive)
+		if (Target())
 		{
 			const double D = Len(P.X - B.X, P.Y - B.Y), M = R + T.BossRadius;
 			if (D < M && D > 0) { const double A = std::atan2(P.Y - B.Y, P.X - B.X); MoveP(std::cos(A) * (M - D), std::sin(A) * (M - D)); }
@@ -459,7 +467,7 @@ namespace Boa
 		{
 			S.X += S.VX * Step; S.Y += S.VY * Step; S.Life -= Step;
 			if (!Open(S.X, S.Y, 0)) { S.Life = 0; Say(EEvent::ShotGone, S.X, S.Y); }
-			else if (!S.bHit && B.bAlive && B.bActive && Len(B.X - S.X, B.Y - S.Y) < C.T.BossRadius + C.T.ShotReach)
+			else if (!S.bHit && Target() && Len(B.X - S.X, B.Y - S.Y) < C.T.BossRadius + C.T.ShotReach)
 			{
 				// A sunshot flies on through him, a quick shot is spent
 				S.bHit = true;
@@ -468,7 +476,7 @@ namespace Boa
 			}
 		}
 		Shots.erase(std::remove_if(Shots.begin(), Shots.end(), [](const FShot& S) { return S.Life <= 0; }), Shots.end());
-		const bool bBoss = B.bAlive && B.bActive; double Scorch = 0;
+		const bool bBoss = Target(); double Scorch = 0;
 		for (FCinder& F : Cinders)
 		{
 			F.T += Step; if (F.T < 0) continue;
@@ -489,8 +497,8 @@ namespace Boa
 		if (Scorch > 0) HurtBoss(Scorch * Step, 0);
 	}
 
-	// ---------- Both bosses ----------
-	void FSim::Go(EBoss State) { B.State = State; B.T = 0; B.bHit = B.bSwung = false; B.Did = 0; B.Held = 0; if (State != EBoss::Blink) B.Alpha = 1; }
+	// ---------- Every boss ----------
+	void FSim::Go(EBoss State) { B.State = State; B.T = 0; B.bHit = B.bSwung = false; B.Did = 0; B.Held = 0; B.bUnder = false; if (State != EBoss::Blink) B.Alpha = 1; }
 	void FSim::RestBoss(double Time) { Go(EBoss::Rest); B.Rest = Time * (C.Level.BossRest * .5 + .5); }
 	void FSim::BeginStrike()
 	{
@@ -533,8 +541,8 @@ namespace Boa
 	void FSim::RingBell(double Strength) { Waves.push_back({ B.X, B.Y, C.T.BossRadius, C.T.WaveDamage * Strength, C.T.WaveSpeed, 0, Room.R * 2, false }); Say(EEvent::Toll, B.X, B.Y, 0, Strength >= 1); }
 	void FSim::Interrupt(double Posture)
 	{
-		B.Posture += Posture; B.bEnded = false;
-		if (B.Posture >= 100) { B.Posture = 0; Go(EBoss::Broken); P.Riposte = C.T.BrokenRiposte; Say(EEvent::PostureBreak, B.X, B.Y, 0, true); }
+		B.Posture += Posture; B.bEnded = false; Scythe = FScythe();
+		if (B.Posture >= 100) { B.Posture = 0; Scythe = FScythe(); Go(EBoss::Broken); P.Riposte = C.T.BrokenRiposte; Say(EEvent::PostureBreak, B.X, B.Y, 0, true); }
 		else Go(EBoss::Reel);
 	}
 	void FSim::HitBoss(double D, bool bHeavy, bool bArt, double Posture)
@@ -575,11 +583,11 @@ namespace Boa
 	}
 	void FSim::HurtBoss(double D, double Posture)
 	{
-		if (B.State == EBoss::Shift || !B.bAlive) return;
+		if (B.State == EBoss::Shift || !B.bAlive || B.bUnder) return;
 		B.HP -= D * (B.State == EBoss::Broken ? C.T.BrokenDamage : 1); B.Posture += Posture * (B.State == EBoss::Rest ? C.T.PostureRestScale : 1);
-		if (B.State != EBoss::Broken && B.State != EBoss::Reel && B.Posture >= 100) { B.Posture = 0; Go(EBoss::Broken); P.Riposte = C.T.BrokenRiposte; Say(EEvent::PostureBreak, B.X, B.Y, 0, true); }
+		if (B.State != EBoss::Broken && B.State != EBoss::Reel && B.Posture >= 100) { B.Posture = 0; Scythe = FScythe(); Go(EBoss::Broken); P.Riposte = C.T.BrokenRiposte; Say(EEvent::PostureBreak, B.X, B.Y, 0, true); }
 		if (B.Phase < 3 && B.HP < B.MaxHP * (B.Phase == 1 ? C.T.Phase2At : C.T.Phase3At)) { ++B.Phase; B.bPending = true; B.HP = std::max(B.HP, B.MaxHP * (B.Phase == 2 ? C.T.Phase2Floor : C.T.Phase3Floor)); }
-		if (B.HP <= 0) { B.HP = 0; B.bAlive = false; B.State = EBoss::Dead; B.T = 0; B.Alpha = 1; B.Dark = 0; Waves.clear(); Bombs.clear(); Fires.clear(); bLock = false; P.Riposte = 0; if (Stage() + Points < 3) ++Points;
+		if (B.HP <= 0) { B.HP = 0; B.bAlive = false; B.State = EBoss::Dead; B.T = 0; B.Alpha = 1; B.Dark = 0; ClearHazards(); bLock = false; P.Riposte = 0; if (Stage() + Points < 3) ++Points;
 			if (Points > 0) { bBossGift = true; GiftOf = C.Gift; }
 			 Say(EEvent::Won, B.X, B.Y, 0, true); }
 	}
@@ -607,7 +615,10 @@ namespace Boa
 		}
 		if (B.T < WindUp + S.Active)
 		{
-			if (!B.bSwung) { B.bSwung = true; Say(EEvent::BossSwing, B.X, B.Y, B.Face, true); }
+			if (!B.bSwung) { B.bSwung = true; Say(EEvent::BossSwing, B.X, B.Y, B.Face, true);
+				if (S.Casts == ESpell::Bones) { const int Group = ++Groups; for (int I = 0; I < (B.Phase >= 2 ? 3 : 1); ++I) BoneLine(B.Face + (I == 1 ? 1 : I == 2 ? -1 : 0) * C.T.CorvaneBoneSpread, Group); Say(EEvent::Plant, B.X, B.Y, B.Face); }
+				if (S.Casts == ESpell::Scythe) { Scythe = FScythe(); Scythe.bOut = true; Scythe.X = B.X; Scythe.Y = B.Y; Scythe.Way = B.Face; Scythe.Side = Rand() < .5 ? 1 : -1; Say(EEvent::Hurl, B.X, B.Y, B.Face); }
+			}
 			if (S.Lunge > 0)
 			{
 				const double Speed = S.Lunge * (S.Shape == EShape::Dash ? BossPace() : 1) * Dt;
@@ -620,7 +631,11 @@ namespace Boa
 					B.bHit = true; Say(EEvent::Slam, B.TX, B.TY, 0, true);
 					if (Len(P.X - B.TX, P.Y - B.TY) < S.Radius + C.T.BodyRadius * .4) HurtP(S.Damage, B.TX, B.TY, false, false);
 				}
-				else if (S.Reach > 0 && InArc(B.X, B.Y, C.T.BossRadius, B.Face, P.X, P.Y, C.T.BodyRadius, S.Reach, S.Arc)) { B.bHit = true; HurtP(S.Damage, B.X, B.Y, true, S.bParryable); }
+				else if (S.Reach > 0 && InArc(B.X, B.Y, C.T.BossRadius, B.Face, P.X, P.Y, C.T.BodyRadius, S.Reach, S.Arc)) 
+				{
+					B.bHit = true; const double Before = P.HP; HurtP(S.Damage, B.X, B.Y, true, S.bParryable);
+					if (S.bDrains && B.State == EBoss::String && P.HP < Before - 5) { B.HP = std::min(B.MaxHP * (B.Phase == 1 ? 1 : B.Phase == 2 ? C.T.Phase2At : C.T.Phase3At), B.HP + B.MaxHP * C.T.CorvaneDrain); Say(EEvent::Drained, P.X, P.Y, B.Face); }
+				}
 			}
 			return;
 		}
@@ -630,6 +645,7 @@ namespace Boa
 			B.bEnded = true;
 			if (B.Phase >= S.FirePhase) for (int I = 0; I < 6; ++I) { const double Q = I / 6.0 * 6.283; Fires.push_back({ B.X + std::cos(Q) * C.T.VesnaWhirlSpread, B.Y + std::sin(Q) * C.T.VesnaWhirlSpread, C.T.VesnaWhirlRadius, C.T.VesnaWhirlLife, .1 }); }
 		}
+		if (S.Casts == ESpell::Scythe) { Go(EBoss::Await); return; }
 		if (S.bBlinks) { Go(EBoss::Blink); Say(EEvent::Vanish, B.X, B.Y); return; }
 		if (B.T >= WindUp + S.Active + S.Gap)
 		{
@@ -662,6 +678,7 @@ namespace Boa
 		const double D = Len(B.X - P.X, B.Y - P.Y), A = std::atan2(P.Y - B.Y, P.X - B.X);
 		if (B.State == EBoss::String) { UpdateString(Dt, D, A); return; }
 		if (C.Foe == EFoe::Vesna) { UpdateVesna(Dt, D, A); return; }
+		if (C.Foe == EFoe::Corvane) { UpdateCorvane(Dt, D, A); return; }
 		// ---------- Ossric ----------
 		if (B.State == EBoss::Shift)
 		{
@@ -706,6 +723,7 @@ namespace Boa
 		{
 			const FCombo& S = C.Strings[I];
 			if (S.bPunishHeal != bHeal || B.Phase < S.MinPhase || B.Phase > S.MaxPhase) continue;
+			if (S.Does == EBoss::Choir && !Graves.empty()) continue;
 			const double Weight = ((bNear ? S.Near : S.Far) + (bBehind ? S.Behind : 0)) * Taste(S) * (Habits.Blocks > C.T.VesnaGuardHabit ? S.Blocks : 1);
 			if (Weight > 0) Options.push_back({ int(I), Weight });
 		}
@@ -722,6 +740,7 @@ namespace Boa
 		const FCombo& S = C.Strings[Picked];
 		B.Last.push_back(S.Memory); if (B.Last.size() > 3) B.Last.erase(B.Last.begin());
 		if (S.Does == EBoss::Blink) { B.Blinks = B.Phase == 3 ? 3 : 1; Say(EEvent::Vanish, B.X, B.Y); }
+		if (S.Does == EBoss::Bury) { B.Blinks = 0; Say(EEvent::Sink, B.X, B.Y); }
 		if (S.Strikes.empty()) Go(S.Does);
 		else { Go(EBoss::String); B.String = S.Strikes; B.Index = 0; BeginStrike(); }
 	}
@@ -827,6 +846,125 @@ namespace Boa
 		if (Rand() < .4) B.Dir = -B.Dir;
 		Choose(D, A);
 	}
+	// ---------- Corvane: reach and patience. He throws his scythe, then goes under the floor ----------
+	void FSim::BoneLine(double Way, int Group)
+	{
+		const FTuning& T = C.T;
+		for (int I = 0; I < int(T.CorvaneBoneCount); ++I)
+		{
+			const double Far = T.CorvaneBoneFirst + I * T.CorvaneBoneGap, X = B.X + std::cos(Way) * Far, Y = B.Y + std::sin(Way) * Far;
+			if (Len(X - Room.X, Y - Room.Y) > Room.R - 10) break;
+			Bones.push_back({ X, Y, -I * T.CorvaneBoneStagger, T.CorvaneBoneWarn, T.CorvaneBoneRadius, Group, false, false });
+		}
+	}
+	void FSim::BoneRing(double Far, int Count, double Delay)
+	{
+		const int Group = ++Groups;
+		for (int I = 0; I < Count; ++I)
+		{
+			const double Q = double(I) / Count * 6.283185307179586, X = B.X + std::cos(Q) * Far, Y = B.Y + std::sin(Q) * Far;
+			if (Len(X - Room.X, Y - Room.Y) <= Room.R - 10) Bones.push_back({ X, Y, -Delay, C.T.CorvaneRingWarn, C.T.CorvaneRingRadius, Group, false, false });
+		}
+	}
+	void FSim::UpdateGrave(double Dt)
+	{
+		const FTuning& T = C.T;
+		for (FBone& N : Bones)
+		{
+			N.T += Dt; if (N.T < N.Warn || N.bUp) continue;
+			N.bUp = true; Say(EEvent::Bone, N.X, N.Y);
+			if (N.bSpent || P.State == EPlayer::Dead || Len(P.X - N.X, P.Y - N.Y) >= N.R + T.BodyRadius * .6) continue;
+			for (FBone& O : Bones) if (O.Group == N.Group) O.bSpent = true;	// rolled through or not, this group is done with you
+			Cause = "Bones"; HurtP(T.CorvaneBoneDamage, N.X, N.Y, false, false);
+		}
+		Bones.erase(std::remove_if(Bones.begin(), Bones.end(), [](const FBone& N) { return N.T > N.Warn + 1; }), Bones.end());
+		const bool bSwing = P.State == EPlayer::Light || P.State == EPlayer::Heavy;
+		for (FGrave& G : Graves)
+		{
+			G.T += Dt; if (G.T < T.CorvaneGraveWait) continue;
+			const double A = std::atan2(P.Y - G.Y, P.X - G.X), K = std::min(1.0, Dt * T.CorvaneGraveTurn);
+			G.VX += (std::cos(A) * T.CorvaneGraveSpeed - G.VX) * K; G.VY += (std::sin(A) * T.CorvaneGraveSpeed - G.VY) * K; G.X += G.VX * Dt; G.Y += G.VY * Dt;
+			if (bSwing && P.T >= Move().WindUp && P.T < Move().WindUp + Move().Active && InArc(P.X, P.Y, T.BodyRadius, P.Face, G.X, G.Y, 8, Move().Reach, Move().Arc)) { G.T = 99; P.Focus = std::min(MaxFocus(), P.Focus + T.CorvaneGraveFocus); Say(EEvent::GraveOut, G.X, G.Y, P.Face, true); }
+			else if (P.State != EPlayer::Dead && !P.bSafe && Len(P.X - G.X, P.Y - G.Y) < T.BodyRadius + 12) { G.T = 99; Say(EEvent::GraveOut, G.X, G.Y); Cause = "Grave light"; HurtP(T.CorvaneGraveDamage, G.X, G.Y, false, false); }
+		}
+		Graves.erase(std::remove_if(Graves.begin(), Graves.end(), [&](const FGrave& G) { return G.T >= T.CorvaneGraveLife; }), Graves.end());
+		if (!Scythe.bOut) return;
+		// It flies out in a curve and comes home, a threat both ways
+		FScythe& S = Scythe; S.T += Dt; const bool bOut = S.T < T.CorvaneScytheOut;
+		if (bOut)
+		{
+			const double K = 1 - std::pow(1 - S.T / T.CorvaneScytheOut, 3), Q = S.Way + S.Side * (1 - K) * .5;
+			S.X = S.FarX = B.X + std::cos(Q) * T.CorvaneScytheReach * K; S.Y = S.FarY = B.Y + std::sin(Q) * T.CorvaneScytheReach * K;
+		}
+		else
+		{
+			const double K = std::min(1.0, (S.T - T.CorvaneScytheOut) / (T.CorvaneScytheTime - T.CorvaneScytheOut)), E = K * K, Bow = S.Side * std::sin(K * 3.14159265358979323846) * T.CorvaneScytheCurve;
+			S.X = S.FarX + (B.X - S.FarX) * E - std::sin(S.Way) * Bow; S.Y = S.FarY + (B.Y - S.FarY) * E + std::cos(S.Way) * Bow;
+		}
+		const int Leg = bOut ? 1 : 2; const bool bHome = S.T >= T.CorvaneScytheTime;
+		if (S.Leg != Leg && S.T > .08 && P.State != EPlayer::Dead && Len(P.X - S.X, P.Y - S.Y) < T.CorvaneScytheRadius + T.BodyRadius) { S.Leg = Leg; Cause = "Thrown scythe"; HurtP(T.CorvaneScytheDamage, S.X, S.Y, true, true); }	// a parry knocks it back to him
+		if (bHome && Scythe.bOut) { Scythe = FScythe(); Say(EEvent::Catch, B.X, B.Y); }
+	}
+	void FSim::UpdateCorvane(double Dt, double D, double A)
+	{
+		const FTuning& T = C.T; const double FX = std::cos(B.Face), FY = std::sin(B.Face);
+		switch (B.State)
+		{
+		case EBoss::Await:
+			B.Face = TurnTo(B.Face, A, 3 * Dt);
+			if (!Scythe.bOut) RestBoss(T.CorvaneCatchRest);
+			return;
+		case EBoss::Shift:
+			if (B.T >= T.CorvaneShiftAt && !B.Did) { B.Did = 1; BoneRing(T.CorvaneRing1, 9, 0); BoneRing(T.CorvaneRing2, 16, .35); Say(EEvent::Requiem, B.X, B.Y); }
+			if (B.T > T.CorvaneShiftTime) { if (B.Phase == 3) { Go(EBoss::Bury); B.Blinks = 0; Say(EEvent::Sink, B.X, B.Y); } else RestBoss(.4); }
+			return;
+		case EBoss::Requiem:	// rings of bone, inside out or outside in. Watch the floor, not him
+			if (B.T >= T.CorvaneRequiemAt && !B.Did)
+			{
+				B.Did = 1; std::vector<double> Far = { T.CorvaneRing1 }; if (B.Phase == 3) Far.push_back(T.CorvaneRingMid);
+				Far.push_back(B.Phase == 3 ? T.CorvaneRingFar : T.CorvaneRing2); if (Rand() < .5) std::reverse(Far.begin(), Far.end());
+				for (size_t I = 0; I < Far.size(); ++I) BoneRing(Far[I], int(std::lround(Far[I] / 10.5)), double(I) * T.CorvaneRingEvery);
+				Say(EEvent::Requiem, B.X, B.Y, 0, true);
+			}
+			if (B.T > T.CorvaneRequiemTime) RestBoss(T.CorvaneRequiemRest);
+			return;
+		case EBoss::Choir:
+			if (B.T >= T.CorvaneChoirAt && !B.Did)
+			{
+				B.Did = 1; const int N = int(B.Phase == 3 ? T.CorvaneChoirCount3 : T.CorvaneChoirCount2);
+				for (int I = 0; I < N; ++I) { const double Q = double(I) / N * 6.283; Graves.push_back({ B.X + std::cos(Q) * 90, B.Y + std::sin(Q) * 90, 0, 0, -I * .25 }); }
+				Say(EEvent::Choir, B.X, B.Y);
+			}
+			if (B.T > T.CorvaneChoirTime) RestBoss(T.CorvaneChoirRest);
+			return;
+		case EBoss::Bury:	// he sinks into the floor and comes up under your feet three times, then stands there spent
+		{
+			if (B.T < T.CorvaneSink) return;
+			B.bUnder = true; const double K = B.T - T.CorvaneSink - B.Blinks * T.CorvaneBuryEvery;
+			if (K < T.CorvaneBuryAim)
+			{
+				double X = P.X + P.VX * .12, Y = P.Y + P.VY * .12; const double DD = Len(X - Room.X, Y - Room.Y), M = Room.R - T.BossRadius;
+				if (DD > M) { X = Room.X + (X - Room.X) / DD * M; Y = Room.Y + (Y - Room.Y) / DD * M; }
+				B.X = B.TX = X; B.Y = B.TY = Y;
+			}
+			else if (K > T.CorvaneBuryRise)
+			{
+				++B.Blinks; Say(EEvent::Emerge, B.TX, B.TY, 0, true);
+				if (Len(P.X - B.TX, P.Y - B.TY) < T.CorvaneBuryRadius) { Cause = "From below"; HurtP(T.CorvaneBuryDamage, B.TX, B.TY, false, false); }
+				if (B.Blinks >= int(T.CorvaneBuryCount)) { B.Face = A; RestBoss(T.CorvaneBuryRest); }
+			}
+			return;
+		}
+		default: break;
+		}
+		B.Face = TurnTo(B.Face, A, T.BossTurnRate * Dt);
+		if (D > T.CorvaneClose) MoveBoss(FX * T.BossSpeed * BossPace() * Dt, FY * T.BossSpeed * BossPace() * Dt);
+		else { const double S = A + 1.5707963267948966 * B.Dir; if (MoveBoss(std::cos(S) * T.CorvaneCircle * Dt, std::sin(S) * T.CorvaneCircle * Dt)) B.Dir = -B.Dir; }
+		B.Wait -= Dt;
+		if (B.Wait > 0 || P.State == EPlayer::Dead) return;
+		if (Rand() < .4) B.Dir = -B.Dir;
+		Choose(D, A);
+	}
 	void FSim::UpdateWaves(double Dt)
 	{
 		for (size_t I = 0; I < Waves.size(); ++I)
@@ -844,12 +982,14 @@ namespace Boa
 	{
 		Now += Step;
 		if (Stop > 0) { Stop -= Step; return; }
+		Cause = "";
 		UpdateHabits();
 		RollHabit *= std::exp(-Step / 10);
 		UpdatePlayer();
 		UpdateArts();
 		const double World = Step * (P.Breath > 0 ? C.T.BreathSlow : 1);
 		if (C.Foe == EFoe::Vesna) UpdateFire(World);
+		if (C.Foe == EFoe::Corvane) UpdateGrave(World);
 		UpdateBoss(World * (B.Chill > 0 ? C.T.ChillSlow : 1));
 		UpdateWaves(World);
 	}
