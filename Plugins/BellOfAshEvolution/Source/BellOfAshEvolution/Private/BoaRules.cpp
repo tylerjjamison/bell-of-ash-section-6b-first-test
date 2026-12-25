@@ -35,22 +35,23 @@ namespace Boa
 	bool FindDeed(const std::string& Memory, EBoss& Out)
 	{
 		static const std::pair<const char*, EBoss> Deeds[] = { { "toll", EBoss::Toll }, { "bait", EBoss::Bait }, { "hop", EBoss::Hop }, { "throw", EBoss::Throw }, { "blink", EBoss::Blink },
-			{ "requiem", EBoss::Requiem }, { "choir", EBoss::Choir }, { "bury", EBoss::Bury } };
+			{ "requiem", EBoss::Requiem }, { "choir", EBoss::Choir }, { "bury", EBoss::Bury }, { "inhale", EBoss::Inhale }, { "serve", EBoss::Serve } };
 		for (const auto& [Name, Deed] : Deeds) if (Memory == Name) { Out = Deed; return true; }
 		return false;
 	}
 	bool FindFoe(const std::string& Name, EFoe& Out)
 	{
-		static const std::pair<const char*, EFoe> Foes[] = { { "Ossric", EFoe::Ossric }, { "Vesna", EFoe::Vesna }, { "Corvane", EFoe::Corvane } };
+		static const std::pair<const char*, EFoe> Foes[] = { { "Ossric", EFoe::Ossric }, { "Vesna", EFoe::Vesna }, { "Corvane", EFoe::Corvane }, { "Oracle", EFoe::Oracle } };
 		for (const auto& [Known, Foe] : Foes) if (Name == Known) { Out = Foe; return true; }
 		return false;
 	}
 	bool FindSpell(const std::string& Name, ESpell& Out)
 	{
-		static const std::pair<const char*, ESpell> Spells[] = { { "", ESpell::None }, { "Bones", ESpell::Bones }, { "Scythe", ESpell::Scythe } };
+		static const std::pair<const char*, ESpell> Spells[] = { { "", ESpell::None }, { "Bones", ESpell::Bones }, { "Scythe", ESpell::Scythe }, { "Course", ESpell::Course } };
 		for (const auto& [Known, Spell] : Spells) if (Name == Known) { Out = Spell; return true; }
 		return false;
 	}
+	const char* FoodName(int Food) { return Food == LightFood ? "Light" : Food == HeavyFood ? "Heavy" : Food >= 0 && Food < Powers ? PowerName(static_cast<EPrinciple>(Food)) : ""; }
 	int FConfig::FindStrike(const std::string& Name) const
 	{
 		for (size_t I = 0; I < Strikes.size(); ++I) if (Strikes[I].Name == Name) return int(I);
@@ -160,7 +161,7 @@ namespace Boa
 		P.X = C.T.StartX; P.Y = Room.Y; P.Face = 0; bLock = false;
 		P.HP = P.HPShown = MaxHP(); P.Stamina = MaxStamina(); P.Flasks = MaxFlasks(); Start(EPlayer::Idle);
 		if (B.bAlive) ResetBoss();
-		ClearHazards(); Shots.clear(); Cinders.clear(); Wells.clear(); P.Breath = 0; P.Riposte = 0; P.Slip = 0; P.Focus = C.bBook ? MaxFocus() : std::max(C.T.FocusStart, P.Focus);
+		ClearHazards(); Shots.clear(); Cinders.clear(); Wells.clear(); P.Breath = 0; P.Riposte = 0; P.Slip = 0; P.Slowed = 0; P.Focus = C.bBook ? MaxFocus() : std::max(C.T.FocusStart, P.Focus);
 		Say(EEvent::Respawn, P.X, P.Y);
 	}
 	bool FSim::NearLantern() const { return P.State != EPlayer::Dead && !B.bActive && Len(P.X - (C.T.StartX - 45), P.Y - Room.Y) < 90; }
@@ -224,6 +225,7 @@ namespace Boa
 		if (bRage) P.HP -= C.T.RageCost;
 		P.Spent = P.Focus; P.Focus = bCut ? 0 : P.Focus - Cost;
 		P.Art = Art; P.Share = bShot || (Art != EArt::Fused && Art != EArt::Free) ? 1 : Art == EArt::Free ? std::max(1.0, C.T.SpellFloor / Power(Free)) : Second() == C.Principle ? C.T.PurePower : C.T.FusedPower; P.bShot = bShot; P.bCastDone = false; Start(EPlayer::Cast); P.StaminaWait = C.T.StaminaDelay;
+		if (!bShot) for (EPrinciple Which : Parts(Art)) Smell(int(Which));
 		if (!bShot && Uses(Art, EPrinciple::Wind)) { P.RollDir = bMoving && !bLock ? std::atan2(IY, IX) : P.Face; Say(EEvent::Gale, P.X, P.Y, P.RollDir); return true; }
 		Say(EEvent::Cast, P.X, P.Y, P.Face);
 		return true;
@@ -245,7 +247,7 @@ namespace Boa
 			const FMove& M = Act == EAct::Heavy ? C.Heavy : C.Light[P.Chain];
 			P.Stamina -= M.Stamina; P.StaminaWait = C.T.StaminaDelay;
 			if (bLock) P.Face = std::atan2(B.Y - P.Y, B.X - P.X); else if (bMoving) P.Face = std::atan2(IY, IX);
-			Start(Act == EAct::Heavy ? EPlayer::Heavy : EPlayer::Light); Say(EEvent::Swing, P.X, P.Y, P.Face, M.bBig);
+			Start(Act == EAct::Heavy ? EPlayer::Heavy : EPlayer::Light); Smell(Act == EAct::Heavy ? HeavyFood : LightFood); Say(EEvent::Swing, P.X, P.Y, P.Face, M.bBig);
 			return true;
 		}
 		if (Act == EAct::Magic || Act == EAct::Shot) return Cast(Act == EAct::Shot, Chosen, IX, IY, bMoving);
@@ -409,7 +411,7 @@ namespace Boa
 		{
 		case EPlayer::Idle:
 		{
-			const double Speed = T.WalkSpeed * (1 + T.WindWalk * Gift(EPrinciple::Wind)) * (P.bSprint ? T.SprintScale : 1);
+			const double Speed = T.WalkSpeed * (1 + T.WindWalk * Gift(EPrinciple::Wind)) * (P.bSprint ? T.SprintScale : 1) * (P.Slowed > 0 ? T.OracleHoldSlow : 1);
 			if (P.bSprint) { P.Stamina = std::max(0.0, P.Stamina - T.SprintStamina * Dt); P.StaminaWait = .5; }
 			if (bMoving) MoveP(IX * Speed * Dt, IY * Speed * Dt);
 			if (bLock && !P.bSprint && !B.bUnder) P.Face = Aim(); else if (bMoving) P.Face = TurnTo(P.Face, std::atan2(IY, IX), T.TurnRate * Dt);
@@ -588,6 +590,7 @@ namespace Boa
 			P.Focus = std::min(MaxFocus(), P.Focus + (bHeavy ? C.T.FocusHeavy : C.T.FocusLight) * (1 + C.T.EssenceFocus * Gift(EPrinciple::Essentialism)));
 			P.Recoil = bHeavy ? C.T.RecoilHeavy : C.T.RecoilLight;
 		}
+		if (C.Foe == EFoe::Oracle) D = Digest(D, bArt, Extra);
 		Stop = bHeavy ? C.T.StopHeavy : C.T.StopLight;
 		Say(EEvent::Hit, B.X - std::cos(A) * C.T.BossRadius * .8, B.Y - std::sin(A) * C.T.BossRadius * .8, A, bHeavy);
 		// A heavy blow before the first toll hushes the bell
@@ -597,7 +600,7 @@ namespace Boa
 			if (B.bAlive && B.State == EBoss::Toll) { Interrupt(C.T.PostureHush); Say(EEvent::Hush, B.X, B.Y); }
 			return;
 		}
-		HurtBoss(D, bArt ? Posture : (bHeavy ? C.T.PostureHeavy : C.T.PostureLight) * C.Weapon.Posture * (1 + C.T.ColdPosture * Gift(EPrinciple::Cold)) + Extra);
+		HurtBoss(D, bArt ? Posture + Extra : (bHeavy ? C.T.PostureHeavy : C.T.PostureLight) * C.Weapon.Posture * (1 + C.T.ColdPosture * Gift(EPrinciple::Cold)) + Extra);
 	}
 	void FSim::HurtBoss(double D, double Posture)
 	{
@@ -636,6 +639,7 @@ namespace Boa
 			if (!B.bSwung) { B.bSwung = true; Say(EEvent::BossSwing, B.X, B.Y, B.Face, true);
 				if (S.Casts == ESpell::Bones) { const int Group = ++Groups; for (int I = 0; I < (B.Phase >= 2 ? 3 : 1); ++I) BoneLine(B.Face + (I == 1 ? 1 : I == 2 ? -1 : 0) * C.T.CorvaneBoneSpread, Group); Say(EEvent::Plant, B.X, B.Y, B.Face); }
 				if (S.Casts == ESpell::Scythe) { Scythe = FScythe(); Scythe.bOut = true; Scythe.X = B.X; Scythe.Y = B.Y; Scythe.Way = B.Face; Scythe.Side = Rand() < .5 ? 1 : -1; Say(EEvent::Hurl, B.X, B.Y, B.Face); }
+				if (S.Casts == ESpell::Course) Dish(B.Serving);
 			}
 			if (S.Lunge > 0)
 			{
@@ -697,6 +701,7 @@ namespace Boa
 		if (B.State == EBoss::String) { UpdateString(Dt, D, A); return; }
 		if (C.Foe == EFoe::Vesna) { UpdateVesna(Dt, D, A); return; }
 		if (C.Foe == EFoe::Corvane) { UpdateCorvane(Dt, D, A); return; }
+		if (C.Foe == EFoe::Oracle) { UpdateOracle(Dt, D, A); return; }
 		// ---------- Ossric ----------
 		if (B.State == EBoss::Shift)
 		{
@@ -742,6 +747,8 @@ namespace Boa
 			const FCombo& S = C.Strings[I];
 			if (S.bPunishHeal != bHeal || B.Phase < S.MinPhase || B.Phase > S.MaxPhase) continue;
 			if (S.Does == EBoss::Choir && !Graves.empty()) continue;
+			if (S.Does == EBoss::Inhale && (B.Smelled == NoFood || B.Eaten != NoFood || Now <= B.FullUntil)) continue;
+			if (S.Does == EBoss::Serve && B.Eaten == NoFood) continue;
 			const double Weight = ((bNear ? S.Near : S.Far) + (bBehind ? S.Behind : 0)) * Taste(S) * (Habits.Blocks > C.T.VesnaGuardHabit ? S.Blocks : 1);
 			if (Weight > 0) Options.push_back({ int(I), Weight });
 		}
@@ -759,6 +766,8 @@ namespace Boa
 		B.Last.push_back(S.Memory); if (B.Last.size() > 3) B.Last.erase(B.Last.begin());
 		if (S.Does == EBoss::Blink) { B.Blinks = B.Phase == 3 ? 3 : 1; Say(EEvent::Vanish, B.X, B.Y); }
 		if (S.Does == EBoss::Bury) { B.Blinks = 0; Say(EEvent::Sink, B.X, B.Y); }
+		if (S.Does == EBoss::Serve) { ServeUp(B.Eaten); return; }
+		if (S.Does == EBoss::Inhale) { B.Moves = 0; Say(EEvent::Inhale, B.X, B.Y, B.Face); }
 		if (S.Strikes.empty()) Go(S.Does);
 		else { Go(EBoss::String); B.String = S.Strikes; B.Index = 0; BeginStrike(); }
 	}
@@ -983,6 +992,104 @@ namespace Boa
 		if (Rand() < .4) B.Dir = -B.Dir;
 		Choose(D, A);
 	}
+	// ---------- The Glutted Oracle: he eats the last attack you used and serves it back ----------
+	double FSim::Digest(double D, bool bArt, double& Posture)
+	{
+		if (B.Eaten == NoFood || B.State == EBoss::Inhale) return D;
+		bool bSame = false;
+		if (!bArt) bSame = B.Eaten == (P.State == EPlayer::Heavy ? HeavyFood : LightFood);
+		else if (!P.bShot) for (EPrinciple Which : Parts(P.Art)) bSame |= B.Eaten == int(Which);
+		if (std::fabs(Wrap(std::atan2(P.Y - B.Y, P.X - B.X) - B.Face)) < C.T.OracleBellyArc && ++B.Belly >= int(C.T.OracleBelly))
+		{
+			B.Serving = B.Eaten; B.Eaten = NoFood; B.Belly = 0; B.FullUntil = Now + C.T.OracleFullFor; Posture += C.T.OracleSpitPosture;
+			Say(EEvent::SpitUp, B.X, B.Y, B.Face);
+		}
+		return bSame ? D * C.T.OracleResist : D;
+	}
+	void FSim::ServeUp(int Food)
+	{
+		const FCombo* Meal = nullptr;
+		for (const char* Name : { FoodName(Food), "Course" }) for (const FCombo& S : C.Strings) if (!Meal && S.Memory == Name) Meal = &S;
+		if (!Meal || Meal->Strikes.empty()) return;
+		B.Serving = Food; Go(EBoss::String); B.String = Meal->Strikes; B.Index = 0; Say(EEvent::Serve, B.X, B.Y, B.Face); BeginStrike();
+	}
+	void FSim::Dish(int Food)
+	{
+		const FTuning& T = C.T; Say(EEvent::Course, B.X, B.Y, B.Face);
+		if (Food == int(EPrinciple::Fire))
+		{
+			for (int K = -1; K <= 1; ++K) for (int I = 0; I < int(T.OracleFireCount); ++I)
+			{
+				const double Q = B.Face + K * T.OracleFireSpread, Far = T.OracleFireFirst + I * T.OracleFireGap, X = B.X + std::cos(Q) * Far, Y = B.Y + std::sin(Q) * Far;
+				if (Len(X - Room.X, Y - Room.Y) < Room.R - 8) Fires.push_back({ X, Y, T.OracleFireRadius, T.OracleFireLife, T.OracleFireWarn + I * .07 });
+			}
+		}
+		else if (Food == int(EPrinciple::Heat))
+		{
+			for (int I = 0; I < int(T.OracleSunCount); ++I) { const double Q = B.Face + (I - (T.OracleSunCount - 1) / 2) * T.OracleSunSpread; Bolts.push_back({ B.X + std::cos(Q) * 40, B.Y + std::sin(Q) * 40, std::cos(Q) * T.OracleSunSpeed, std::sin(Q) * T.OracleSunSpeed, T.OracleSunLife }); }
+		}
+		else if (Food == int(EPrinciple::Anger)) { for (int I = 0; I < 2; ++I) Waves.push_back({ B.X, B.Y, T.BossRadius, T.OracleRageDamage, T.WaveSpeed, .35 + I * T.OracleRageGap, Room.R * 2, false }); }
+		else if (Food == int(EPrinciple::Water))
+		{
+			B.HP = std::min(B.MaxHP * (B.Phase == 1 ? 1 : B.Phase == 2 ? T.Phase2At : T.Phase3At), B.HP + B.MaxHP * T.OracleDrink);
+			Waves.push_back({ B.X, B.Y, T.BossRadius, T.OracleTideDamage, T.OracleTideSpeed, 0, T.OracleTideReach, false });
+		}
+		else if (Food == int(EPrinciple::Cold)) { const double Far[] = { T.OracleRime1, T.OracleRime2, T.OracleRime3 }; for (int I = 0; I < 3; ++I) BoneRing(Far[I], int(std::lround(Far[I] / 11)), I * T.OracleRimeGap); }
+		else if (Food == int(EPrinciple::Stillness)) P.Slowed = T.OracleHold;
+	}
+	void FSim::UpdateBolts(double Dt)
+	{
+		for (FBolt& M : Bolts)
+		{
+			M.X += M.VX * Dt; M.Y += M.VY * Dt; M.Life -= Dt;
+			if (!Open(M.X, M.Y, 0)) M.Life = 0;
+			else if (P.State != EPlayer::Dead && !P.bSafe && Len(P.X - M.X, P.Y - M.Y) < C.T.BodyRadius + 3) { M.Life = 0; Cause = "Sunshot"; HurtP(C.T.OracleSunDamage, M.X - M.VX * .05, M.Y - M.VY * .05, false, false); }
+			if (M.Life <= 0) Say(EEvent::ShotGone, M.X, M.Y);
+		}
+		Bolts.erase(std::remove_if(Bolts.begin(), Bolts.end(), [](const FBolt& M) { return M.Life <= 0; }), Bolts.end());
+	}
+	void FSim::UpdateOracle(double Dt, double D, double A)
+	{
+		const FTuning& T = C.T;
+		switch (B.State)
+		{
+		case EBoss::Shift:
+			if (B.T > T.OracleShiftAt && !B.Did)
+			{
+				B.Did = 1; B.FullUntil = 0; RingBell(1);
+				if (B.Phase == 3) { B.Eaten = NoFood; B.Belly = B.Served = 0; if (!B.Menu) B.Menu = 1u << LightFood; }
+			}
+			if (B.T > T.OracleShiftTime) RestBoss(.4);
+			return;
+		case EBoss::Inhale:	// his breath drags you in. Get a different attack out before it ends and he eats that instead
+			B.Face = TurnTo(B.Face, A, 3 * Dt);
+			if (B.T < T.OracleInhaleAt && D > T.OraclePullStop && P.State != EPlayer::Dead && !P.bSafe) MoveP(-std::cos(A) * T.OraclePull * Dt, -std::sin(A) * T.OraclePull * Dt);
+			if (B.T >= T.OracleInhaleAt && !B.Did) { B.Did = 1; B.Eaten = B.Serving = B.Smelled == NoFood ? LightFood : B.Smelled; B.Belly = 0; Say(EEvent::Ate, B.X, B.Y, B.Face, true); }
+			if (B.T > T.OracleInhaleTime) { Go(EBoss::Idle); B.Wait = .5; }
+			return;
+		case EBoss::Fizz:
+			if (B.T > T.OracleFizzAt && !B.Did) { B.Did = 1; B.HP = std::max(1.0, B.HP - B.MaxHP * T.OracleFizzCost); Say(EEvent::Misfire, B.X, B.Y, B.Face); }
+			if (B.T > T.OracleFizzTime) RestBoss(.8);
+			return;
+		default: break;
+		}
+		B.Face = TurnTo(B.Face, A, T.BossTurnRate * Dt);
+		if (D > T.BossRadius + T.BodyRadius + T.OracleClose) MoveBoss(std::cos(B.Face) * T.BossSpeed * BossPace() * Dt, std::sin(B.Face) * T.BossSpeed * BossPace() * Dt);
+		B.Wait -= Dt;
+		if (B.Wait > 0 || P.State == EPlayer::Dead) return;
+		if (B.Phase == 3)
+		{
+			// Too full to think: stolen moves in a row, then he chokes on them
+			if (B.Served >= int(T.OracleChokeAfter)) { B.Served = 0; Go(EBoss::Broken); P.Riposte = T.BrokenRiposte; Say(EEvent::PostureBreak, B.X, B.Y, 0, true); Say(EEvent::Choke, B.X, B.Y); return; }
+			++B.Served; if (Rand() < T.OracleFizz) { Go(EBoss::Fizz); return; }
+			std::vector<int> Known; for (int I = 0; I < Foods; ++I) if (B.Menu >> I & 1) Known.push_back(I);
+			if (Known.empty()) Known.push_back(LightFood);
+			ServeUp(Known[std::min(Known.size() - 1, size_t(Rand() * double(Known.size())))]); return;
+		}
+		// He never goes long without eating
+		if (++B.Moves >= int(B.Phase == 1 ? T.OracleHungry1 : T.OracleHungry2) && B.Smelled != NoFood && B.Eaten == NoFood && Now > B.FullUntil) { B.Moves = 0; Go(EBoss::Inhale); Say(EEvent::Inhale, B.X, B.Y, B.Face); return; }
+		Choose(D, A);
+	}
 	void FSim::UpdateWaves(double Dt)
 	{
 		for (size_t I = 0; I < Waves.size(); ++I)
@@ -1008,8 +1115,10 @@ namespace Boa
 		UpdateArts();
 		if (C.bBook && P.State != EPlayer::Dead) P.Focus = std::min(std::max(P.Focus, MaxFocus()), P.Focus + C.T.SpellRegen * Step);
 		const double World = Step * (P.Breath > 0 ? C.T.BreathSlow : 1);
-		if (C.Foe == EFoe::Vesna) UpdateFire(World);
-		if (C.Foe == EFoe::Corvane) UpdateGrave(World);
+		if (P.Slowed > 0) P.Slowed -= Step;
+		if (C.Foe == EFoe::Vesna || C.Foe == EFoe::Oracle) UpdateFire(World);
+		if (C.Foe == EFoe::Corvane || C.Foe == EFoe::Oracle) UpdateGrave(World);
+		if (C.Foe == EFoe::Oracle) UpdateBolts(World);
 		UpdateBoss(World * (B.Chill > 0 ? C.T.ChillSlow : 1));
 		UpdateWaves(World);
 	}

@@ -20,3 +20,13 @@ ReapTurn,Reap,Arc,0.52,0.18,195,1.4,27,160,true,1,0.35,0.85,0.1,0,0,0,0,4.5,0.2,
 Grasp,Grasp,Dash,0.58,0.32,60,0.9,23,570,false,1,0,0.95,0.1,0,0,240,26,6,0.12,0,0,0,false,,true
 Plant,Plant,Cast,0.6,0.1,0,0,0,0,false,1,0,0.75,0.2,0,0,0,0,5,0.2,0,0,0,false,Bones,false
 Hurl,Hurl,Cast,0.7,0.05,0,0,0,0,false,1,0,0.6,0,0,0,0,0,5,0.2,0,0,0,false,Scythe,false
+Drumstick,Club,Arc,0.76,0.16,128,1.45,31,130,true,1,0.36,0.75,0.1,0,0,0,0,5,0.2,0,0,0,false,,false
+DrumstickBack,Club,Arc,0.48,0.16,128,1.45,27,140,true,-1,0,0.8,0.12,0,0,0,0,5,0.2,0,0,0,false,,false
+Flop,Flop,Leap,1,0.06,0,0,35,0,false,1,0,0.8,0.25,0,90,0,0,5,0.2,1,0,0,false,,false
+Snatch,Snatch,Dash,0.78,0.26,50,0.85,38,620,false,1,0,1.15,0.1,0,0,205,28,5,0.16,0,0,0,false,,false
+Helping,Helping,Arc,0.44,0.09,112,1.2,18,150,true,1,0,0.7,0.05,0,0,0,0,5,0.2,0,0,0,false,,false
+HelpingBack,Helping,Arc,0.24,0.09,112,1.2,18,150,true,-1,0,0.8,0.05,0,0,0,0,5,0.2,0,0,0,false,,false
+Carve,Carve,Circle,1,0.08,0,0,42,0,false,1,0.35,1.1,0.1,88,82,0,0,5,0.3,0,0,0,false,,false
+Gust,Snatch,Dash,0.5,0.3,46,1,22,760,true,1,0,0.8,0.12,0,0,260,26,8,0.12,0,0,0,false,,false
+LongCut,Carve,Dash,1.05,0.26,52,0.8,42,980,false,1,0,1.2,0.1,0,0,300,26,5,0.24,0,0,0,false,,false
+Course,Course,Cast,0.72,0.1,0,0,0,0,false,1,0,0.85,0.1,0,0,0,0,5,0.2,0,0,0,false,Course,false

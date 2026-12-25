@@ -87,6 +87,7 @@ def main():
     blueprint("BP_OssricLook", unreal.Actor)
     blueprint("BP_VesnaLook", unreal.Actor)
     blueprint("BP_CorvaneLook", unreal.Actor)
+    blueprint("BP_OracleLook", unreal.Actor)
     pawn = blueprint("BP_BoaPawn", unreal.BoaPawn)
     if pawn:
         unreal.EditorAssetLibrary.save_asset(pawn)

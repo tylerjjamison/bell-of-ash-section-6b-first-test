@@ -1,8 +1,8 @@
 # Bell of Ash in Unreal: version 42
 
-The first slice of the native port of version 17.3: **The Unbroken, the Zenks Pirate, the Religious Shrimp or the Curseborn against Ossric, the Bellwarden, Vesna, the Lamplighter, or Corvane, the Ossuary Saint**. It has stamina, dodge, parry, lock-on, all eight spells with their evolutions and fused forms, a quick shot, flasks and Ossric's three phases, with his version 18 habits. The browser and Godot versions are separate and are not touched.
+The first slice of the native port of version 17.3: **The Unbroken, the Zenks Pirate, the Religious Shrimp or the Curseborn against Ossric, the Bellwarden, Vesna, the Lamplighter, Corvane, the Ossuary Saint, or the Glutted Oracle**. It has stamina, dodge, parry, lock-on, all eight spells with their evolutions and fused forms, a quick shot, flasks and Ossric's three phases, with his version 18 habits. The browser and Godot versions are separate and are not touched.
 
-**Bosses:** you start against Ossric. Press **N** at the lantern for Vesna, and again for Corvane.
+**Bosses:** you start against Ossric. Press **N** at the lantern for Vesna, again for Corvane, and again for the Glutted Oracle.
 
 **Status:** with the new dodging switched off, the fight rules match the browser game frame for frame, every spell and evolution included. The Unreal side has not yet been compiled or played on a Mac.
 
@@ -61,15 +61,16 @@ This has not been tried on a phone yet, so speed and button size still need chec
 ## Make it yours
 The setup step puts these in `/Game/BellOfAsh`, and never replaces one that already exists:
 - **BP_BoaPawn**: difficulty, your own hero and boss looks, and *On Combat Moment*, which fires on hits, parries, phases and more.
-- **BP_HeroLook, BP_OssricLook, BP_VesnaLook, BP_CorvaneLook**: empty Blueprints for your own models. Choose them in BP_BoaPawn when they are ready.
+- **BP_HeroLook, BP_OssricLook, BP_VesnaLook, BP_CorvaneLook, BP_OracleLook**: empty Blueprints for your own models. Choose them in BP_BoaPawn when they are ready.
 - **BP_BoaGameMode** and **L_BellOfAsh**: the rules and level to play. Turn off *Build Arena* in BP_BoaPawn to use a level of your own.
 
 ### Bosses
 - **Ossric, the Bellwarden**: huge and slow, with a bell on a chain. Roll through the rings it makes.
 - **Vesna, the Lamplighter**: fast, with a rapier and a lamp. When she raises her blade inside a white ring, wait: hit it and she answers, leave it and she drops her guard. She throws lamps that leave fire, and vanishes to step out behind you. In her last phase she puts out the light, then has to stop to light it again. That is your chance. She leaves Fire behind.
 - **Corvane, the Ossuary Saint**: a starved giant with a scythe for a crozier. Watch the floor, not him: red circles show where bone will rise. He throws the scythe, which comes back and can be parried both ways, and sends out grave lights that you can cut down for focus. In his last phase he sinks under the floor and comes up beneath you three times. Step off the circle, then hit him while he recovers. His grasp heals him. He leaves Cold behind.
+- **The Glutted Oracle**: a roast bird king with a crown of carving forks. He breathes in and eats the last attack you used, which then does half damage until he serves it back to you. Switch attacks while he breathes in to choose what he eats, or hit his belly three times to make him give it up. In his last phase he serves everything you have used, until he chokes.
 
-Each boss is a row of `DT_BoaBosses`, with its own strikes in `DT_BoaStrikes` and `DT_BoaStrings`. *Tuning* lists the numbers of `DT_BoaTuning` that differ for that boss. `Tests/vesna_test.cpp` and `Tests/corvane_test.cpp` check their tricks without Unreal, and `BOA_BOSS=Vesna` or `BOA_BOSS=Corvane` sends the playtesters at them.
+Each boss is a row of `DT_BoaBosses`, with its own strikes in `DT_BoaStrikes` and `DT_BoaStrings`. *Tuning* lists the numbers of `DT_BoaTuning` that differ for that boss. `Tests/vesna_test.cpp`, `Tests/corvane_test.cpp` and `Tests/oracle_test.cpp` check their tricks without Unreal, and `BOA_BOSS=Vesna` or `BOA_BOSS=Corvane` sends the playtesters at them.
 
 ### Classes and builds
 - **The Unbroken** (Stillness): greatsword, a wider parry window, and Held Breath, which slows the world.

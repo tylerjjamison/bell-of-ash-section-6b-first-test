@@ -270,6 +270,7 @@ public:
 	FString FusionName(Boa::EPrinciple A, Boa::EPrinciple B) const;
 	FString FormName(const Boa::FSim& Sim) const;	// such as Cinder Zenks
 	FString ArtName(const Boa::FSim& Sim, Boa::EArt Art) const;
+	FString SpellName(Boa::EPrinciple Power) const { return PowerInfo(Power).Art; }
 	Boa::FPersona Persona(FName TesterRow);
 	FBoaTestersRow TesterInfo(FName TesterRow) { return Row<FBoaTestersRow>(TEXT("BoaTesters"), TesterRow); }
 
