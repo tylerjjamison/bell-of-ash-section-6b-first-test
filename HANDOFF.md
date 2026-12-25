@@ -15,6 +15,15 @@ Branch `claude/all-twenty` holds everything below. `main` is untouched and older
 - One saved journey per fighter. Each part of the road answers one question about the fighter and opens the next.
 - The older boss fights, under Practice.
 
+## The picture look (browser version)
+- 15 fighters have bodies made from Tyler's line-up pictures by `Tools/Art/bodies.py`: cut out, given depth, hung on the game's joints. The pictures are flat, so the backs and cloaks are invented. Limbs the pictures hide are copied from the fighter's other side.
+- Six worlds in the style of the world pictures (`Tools/Web/world.js`), with things and skies cut from them (`Tools/Art/props.py`, `skies.py`, `tiles.py`). Ossric, Vesna, Corvane and the Jailer wait in the first four. All six can be chosen under Practice.
+- The road has the Rift sky, statues and bonfires. The menu shows the chosen fighter from the front.
+- The Shrorwm: `Truth` and `Hails` in `DT_BoaClasses.csv`. `Hails` is what people call out when they see that fighter, `Truth` is told last.
+- The raw pictures are not in this repository. What was made from them is in `Art/`.
+- No picture exists for Fourswarm, Manishe, Asheladd, the Glass Cantor, Old Hundredweight, Ossric, the Jailer or the enemies. They have new materials on their old shapes.
+- None of this is in Unreal yet.
+
 ## Test results
 | Check | Result |
 |---|---|
@@ -27,6 +36,9 @@ Branch `claude/all-twenty` holds everything below. `main` is untouched and older
 | Stand-in Unreal compile | **Fails** |
 
 ## Known bugs and gaps
+- The page is about 15 MB (26 MB with recordings), and nobody has measured its speed on a real graphics card. It lowers its own quality when it is slow.
+- Close up from the side, fighters look flatter than from the front. Some hands end bluntly.
+- The worlds are round arenas with a painted distance, not places to walk through.
 - The road is probably too easy: the test bot reached the last ember with 0 deaths on all four fighters tried. Tune `FoeDamage`, `FoeHealth` and `FoeTokens` in `DT_BoaTuning.csv`.
 - The camera can go through walls and arches on the road. Seen at the entrance to Bell Square.
 - Nobody has played the road or the Jailer from start to finish by hand yet.

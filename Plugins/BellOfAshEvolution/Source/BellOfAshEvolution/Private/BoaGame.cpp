@@ -997,12 +997,20 @@ void ABoaPawn::ShowHero(float Dt)
 	if (bSwing && T > M.WindUp - 0.03 && T < M.WindUp + M.Active + 0.05 && Dt > 0.f) { FTrail Point; Hero->GetBlade(Point.Base, Point.Tip); Point.Age = 0.f; Trail.Add(Point); }
 	else if (ArtCuts() && Dt > 0.f) { FTrail Point; Hero->GetBlade(Point.Base, Point.Tip); Point.Age = 0.f; Trail.Add(Point); }
 	else if (!bSwing && !bArt) { Trail.Reset(); }
-	EvoScene::FPart& Part = Fx->Batch(P.Riposte > 0.0 ? BoaLook::Gold : bArt ? Tables->SpellColor(Sim.Sign()) : M.bBig ? BoaLook::Bright : BoaLook::Pale, bArt ? 7.f : M.bBig ? 6.f : 4.f);
+	// Bright along the edge the tip cuts, thinning toward the hand, and gone as it ages
+	const FLinearColor Edge = P.Riposte > 0.0 ? BoaLook::Gold : bArt ? Tables->SpellColor(Sim.Sign()) : M.bBig ? BoaLook::Bright : BoaLook::Pale;
+	const float Most = bArt ? 7.f : M.bBig ? 6.f : 4.f, From[4] = { 0.3f, 0.66f, 0.9f, 1.f }, Share[3] = { 0.06f, 0.22f, 1.f };
 	for (int32 I = 1; I < Trail.Num(); ++I)
 	{
-		const float A = Trail[I - 1].Age / Tables->Look.TrailTime, B = Trail[I].Age / Tables->Look.TrailTime;
-		Part.Ribbon(Trail[I - 1].Base + (Trail[I - 1].Tip - Trail[I - 1].Base) * A, Trail[I - 1].Tip, Trail[I].Base + (Trail[I].Tip - Trail[I].Base) * B, Trail[I].Tip);
+		const float A = Trail[I - 1].Age / Tables->Look.TrailTime, B = Trail[I].Age / Tables->Look.TrailTime, Left = FMath::Max(0.f, 1.f - 0.5f * (A + B)), Step = 0.25f * FMath::CeilToFloat(4.f * Left * Left);
+		if (Step <= 0.f) { continue; }
+		const auto Old = Trail[I - 1].Tip - Trail[I - 1].Base, New = Trail[I].Tip - Trail[I].Base;
+		for (int32 Band = 0; Band < 3; ++Band)
+		{
+			Fx->Batch(Edge, Most * Step * Share[Band]).Ribbon(Trail[I - 1].Base + Old * From[Band], Trail[I - 1].Base + Old * From[Band + 1], Trail[I].Base + New * From[Band], Trail[I].Base + New * From[Band + 1]);
+		}
 	}
+
 }
 
 void ABoaPawn::ShowBoss(float Dt)

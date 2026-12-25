@@ -1,4 +1,5 @@
 // Plays the whole way from the first ember to the silver gate with a simple player, and checks the rules of the world. Usage: route_test <Data folder>
+// g++ -std=c++20 -I Tests/boa_parity -I Plugins/BellOfAshEvolution/Source/BellOfAshEvolution/Public Tests/route_test.cpp Plugins/BellOfAshEvolution/Source/BellOfAshEvolution/Private/BoaRules.cpp -o route_test && ./route_test Plugins/BellOfAshEvolution/Data
 #include "boa_parity/load.h"
 #include <cmath>
 using namespace Boa;
