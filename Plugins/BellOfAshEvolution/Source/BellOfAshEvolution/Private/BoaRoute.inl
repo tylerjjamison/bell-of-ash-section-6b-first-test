@@ -78,7 +78,7 @@ namespace Boa
 	}
 	void FSim::UpdateFoes(double Dt)
 	{
-		if (J.bWon && !J.bEnd && P.State != EPlayer::Dead && P.X > C.Map.EndX - 40 && std::fabs(P.Y - Room.Y) < 70) { J.bEnd = true; Say(EEvent::End, C.Map.EndX, Room.Y, 0, true); }
+		if (J.bWon && !J.bEnd && P.State != EPlayer::Dead && P.X > C.Map.EndX - 70 && std::fabs(P.Y - Room.Y) < 70) { J.bEnd = true; Say(EEvent::End, C.Map.EndX, Room.Y, 0, true); }
 		for (size_t I = 0; I < Foes.size(); ++I)
 		{
 			if (Len(Foes[I].X - P.X, Foes[I].Y - P.Y) > 1300) continue;
