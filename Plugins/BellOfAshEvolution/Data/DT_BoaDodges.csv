@@ -15,3 +15,67 @@ CursebornAhead,Dive roll,0.48,450,130,0.34,0.38,1
 CursebornLeft,Aerial,0.48,430,110,0.36,0.4,0.95
 CursebornRight,Aerial,0.48,430,110,0.36,0.4,0.95
 CursebornBack,Back tuck,0.5,420,80,0.38,0.42,0.9
+SqualaefAhead,Breaker dive,0.5,415,120,0.36,0.39,1
+SqualaefLeft,Fin roll,0.44,470,130,0.32,0.37,0.9
+SqualaefRight,Fin roll,0.44,470,130,0.32,0.37,0.9
+SqualaefBack,Undertow,0.4,440,80,0.27,0.34,0.75
+RangerAhead,Tumbleweed,0.5,415,120,0.36,0.39,1
+RangerLeft,Low gravity,0.5,440,140,0.38,0.4,1
+RangerRight,Low gravity,0.5,440,140,0.38,0.4,1
+RangerBack,Moonwalk,0.46,430,150,0.36,0.38,0.9
+DeprivedAhead,Pitch forward,0.4,440,80,0.27,0.34,0.75
+DeprivedLeft,Flinch,0.44,470,130,0.32,0.37,0.9
+DeprivedRight,Flinch,0.44,470,130,0.32,0.37,0.9
+DeprivedBack,Give ground,0.4,440,80,0.27,0.34,0.75
+KeeperAhead,Hammer vault,0.5,440,140,0.38,0.4,1
+KeeperLeft,Bell swing,0.5,415,120,0.36,0.39,1
+KeeperRight,Bell swing,0.5,415,120,0.36,0.39,1
+KeeperBack,Heel stamp,0.4,440,80,0.27,0.34,0.75
+VillainAhead,Coat sweep,0.46,430,150,0.36,0.38,0.9
+VillainLeft,Out of the light,0.46,430,150,0.36,0.38,0.9
+VillainRight,Out of the light,0.46,430,150,0.36,0.38,0.9
+VillainBack,Never turned,0.46,430,150,0.36,0.38,0.9
+ApeAhead,Knuckle bound,0.5,440,140,0.38,0.4,1
+ApeLeft,Swing aside,0.5,440,140,0.38,0.4,1
+ApeRight,Swing aside,0.5,440,140,0.38,0.4,1
+ApeBack,Handspring,0.5,415,120,0.36,0.39,1
+OracleAhead,Rolling course,0.52,400,110,0.36,0.4,1.05
+OracleLeft,Belly turn,0.52,400,110,0.36,0.4,1.05
+OracleRight,Belly turn,0.52,400,110,0.36,0.4,1.05
+OracleBack,Push from the table,0.4,440,80,0.27,0.34,0.75
+LamplighterAhead,Blink,0.36,620,60,0.24,0.34,0.95
+LamplighterLeft,Blink,0.36,620,60,0.24,0.34,0.95
+LamplighterRight,Blink,0.36,620,60,0.24,0.34,0.95
+LamplighterBack,Blink,0.36,620,60,0.24,0.34,0.95
+SaintAhead,Procession,0.46,430,150,0.36,0.38,0.9
+SaintLeft,Over the grave,0.5,440,140,0.38,0.4,1
+SaintRight,Over the grave,0.5,440,140,0.38,0.4,1
+SaintBack,Recede,0.46,430,150,0.36,0.38,0.9
+SovereignAhead,Already there,0.46,430,150,0.36,0.38,0.9
+SovereignLeft,Not there,0.46,430,150,0.36,0.38,0.9
+SovereignRight,Not there,0.46,430,150,0.36,0.38,0.9
+SovereignBack,Never there,0.46,430,150,0.36,0.38,0.9
+KingAhead,Fall forward,0.52,400,110,0.36,0.4,1.05
+KingLeft,Stagger,0.5,415,120,0.36,0.39,1
+KingRight,Stagger,0.5,415,120,0.36,0.39,1
+KingBack,Let it pass,0.4,440,80,0.27,0.34,0.75
+HarrowAhead,Door breaker,0.52,400,110,0.36,0.4,1.05
+HarrowLeft,Cartwheel on four,0.5,415,120,0.36,0.39,1
+HarrowRight,Cartwheel on four,0.5,415,120,0.36,0.39,1
+HarrowBack,Backhand spring,0.5,415,120,0.36,0.39,1
+VaelAhead,All fours,0.5,440,140,0.38,0.4,1
+VaelLeft,Pounce aside,0.44,470,130,0.32,0.37,0.9
+VaelRight,Pounce aside,0.44,470,130,0.32,0.37,0.9
+VaelBack,Cat back,0.5,440,140,0.38,0.4,1
+AshveinAhead,Mist step,0.36,620,60,0.24,0.34,0.95
+AshveinLeft,Cape turn,0.46,430,150,0.36,0.38,0.9
+AshveinRight,Cape turn,0.46,430,150,0.36,0.38,0.9
+AshveinBack,Rise,0.5,440,140,0.38,0.4,1
+CantorAhead,Skip,0.44,470,130,0.32,0.37,0.9
+CantorLeft,Pirouette,0.44,470,130,0.32,0.37,0.9
+CantorRight,Pirouette,0.44,470,130,0.32,0.37,0.9
+CantorBack,Thin air,0.5,440,140,0.38,0.4,1
+HundredweightAhead,Shoulder through,0.52,400,110,0.36,0.4,1.05
+HundredweightLeft,Heave aside,0.52,400,110,0.36,0.4,1.05
+HundredweightRight,Heave aside,0.52,400,110,0.36,0.4,1.05
+HundredweightBack,Plant,0.4,440,80,0.27,0.34,0.75

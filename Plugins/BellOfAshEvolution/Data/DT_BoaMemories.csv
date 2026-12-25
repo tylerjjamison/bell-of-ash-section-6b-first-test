@@ -1,0 +1,17 @@
+---,Title,Does,Gives
+Marrow,Marrow,Your light attacks hit 14% harder.,LightBase*1.14
+Undertaker,The Undertaker's Swing,Heavy attacks hit 18% harder.,HeavyBase*1.18
+WarmHands,Warm Hands,Flasks heal a third more.,HealFlat*1.33 HealShare*1.33
+SecondBreath,Second Breath,Stamina returns 20% faster.,StaminaRegen*1.2 StaminaRegenBusy*1.2
+OldScar,An Old Scar,20 more health.,HealthBase+20
+GrudgeKept,"A Grudge, Kept",Win back far more of the health you just lost.,RallyShare*1.5 RallyEach*1.3
+LongMoment,The Long Moment,A dodge at the last moment slows the warden for twice as long.,PerfectTime*2 PerfectAt*1.25
+OpenedThroat,The Opened Throat,Blows after a slip hit 25% harder.,SlipDamage*1.25
+ThinVeil,A Thin Veil,Dodges cost a quarter less.,RollCost*.75
+LoudStep,The Loud Step,Every blow shakes the warden 20% more.,PostureLight*1.2 PostureHeavy*1.2
+CandleTongue,Candle Tongue,Magic hits 15% harder.,Intelligence+2
+DeepWell,The Deep Well,Focus returns twice as fast.,SpellRegen*2
+GateArm,The Gatekeeper's Arm,Guarding costs a third less stamina.,GuardStamina*.66
+MercyOfIron,Mercy of Iron,Broken wardens stay down longer.,BrokenTime*1.3 BrokenRiposte*1.3
+HungryAsh,Hungry Ash,Landing blows restores 40% more focus.,FocusLight*1.4 FocusHeavy*1.4
+BorrowedLegs,Borrowed Legs,Move 8% faster.,WalkSpeed*1.08

@@ -48,6 +48,20 @@ namespace Boa
 	{
 		const FPlayer& P = S.P; const auto Uses = [&](EPrinciple Which) { return S.Uses(S.Chosen, Which); };
 		const double Radius = S.C.T.BossRadius; double Far = 380;
+		if (S.Chosen == EArt::Sign)
+		{
+			const FSign& K = S.C.Signs[size_t(S.Signed)]; if (K.Blood > 0 && P.HP < K.Blood * 2.5 + S.MaxHP() * .3) return false;
+			switch (K.Kind)
+			{
+			case EKind::Ward: return P.Ward <= 0 && D < 300;
+			case EKind::Fury: return P.Fury <= 0 && D < 260;
+			case EKind::Pool: return S.Wells.empty() && (K.Damage > 0 ? D < K.Width + Radius * .3 : P.HP < S.MaxHP() * .7);
+			case EKind::Dash: return D < K.Speed * K.Time + Radius;
+			case EKind::Rain: return D < 420;
+			case EKind::Bolt: return D < K.Reach * .7;
+			default: return D < K.Reach + Radius - 12;
+			}
+		}
 		if (Uses(EPrinciple::Stillness)) { if (P.Breath > 0) return false; Far = 220; }
 		if (Uses(EPrinciple::Wind)) Far = std::min(Far, 260.0);
 		const double Dash = Uses(EPrinciple::Wind) ? 1e9 : 0;	// a gale carries you in first
@@ -133,6 +147,7 @@ namespace Boa
 			const double To = std::atan2(RY - P.Y, RX - P.X); S.MoveX = std::cos(To); S.MoveY = std::sin(To);
 			S.Press(EAct::Roll); ++Notes.Rolls; RingBusy = S.Now + .3; return;
 		}
+		S.HoldHeavy(P.State == EPlayer::Heavy && !K && (B.State == EBoss::Broken || B.State == EBoss::Reel || (B.State == EBoss::Rest && B.T < B.Rest * .8)));
 		if (S.Now < ThinkAt || B.bUnder) return;
 		ThinkAt = S.Now + .06 + Rand() * .14;
 
@@ -141,6 +156,8 @@ namespace Boa
 		if (P.State != EPlayer::Idle && P.State != EPlayer::Light && P.State != EPlayer::Heavy) return;
 		if (P.HP < S.MaxHP() * Who.HealAt && P.Flasks > 0 && P.State == EPlayer::Idle && (bOpen || (!bStriking && D > 150) || Rand() < .04 + .12 * Who.Miss)) { S.Press(EAct::Flask); ++Notes.Heals; return; }
 		if (B.State == EBoss::Toll && !B.Did && D < S.C.Heavy.Reach + S.C.T.BossRadius && Rand() < Who.Hush * (2 - Sk) * .5) { S.Press(EAct::Heavy); return; }
+		// A fighter who can charge holds the blow for as long as the opening looks safe
+		if (S.C.bBook && P.State == EPlayer::Idle && Rand() < .3) { const std::vector<FSpell> Book = S.Book(); if (Book.size() > 1) { const FSpell One = Book[std::min(Book.size() - 1, size_t(Rand() * double(Book.size())))]; if (S.CanCast(One)) S.Pick(One); } }
 		if (P.State == EPlayer::Idle && P.Focus >= S.ArtCost() && Rand() < Who.Magic * .35 && WorthCasting(S, D) && (!bStriking || S.Uses(S.Chosen, EPrinciple::Wind))) { S.Press(EAct::Magic); return; }
 		if (P.State == EPlayer::Idle && D > 170 && P.Focus >= S.C.T.ShotCost && !bStriking && Rand() < Who.Shoot * .3) { S.Press(EAct::Shot); return; }
 		if (B.State == EBoss::Bait && !bTempted) return;
@@ -148,7 +165,7 @@ namespace Boa
 		if (D > Reach) return;
 		if (P.State == EPlayer::Idle) Swings = 0;
 		if (P.Stamina <= Who.Reserve || Swings >= Who.Chain) return;
-		if (bOpen || P.Breath > 0 || P.Riposte > 0 || P.Slip > 0 || Rand() < Who.Nerve * (bStriking ? .5 : .8)) { ++Swings; S.Press(Rand() < Who.Heavy ? EAct::Heavy : EAct::Light); }
+		if (bOpen || P.Breath > 0 || P.Riposte > 0 || P.Slip > 0 || Rand() < Who.Nerve * (bStriking ? .5 : .8)) { ++Swings; S.Press(Rand() < (S.C.Trait == ETrait::Charge && bOpen ? .75 : S.C.Trait == ETrait::Gorge && P.Gorge > 25 ? .8 : Who.Heavy) ? EAct::Heavy : EAct::Light); }
 	}
 	void FTester::Watch(FSim& S)
 	{

@@ -21,6 +21,8 @@ inline std::vector<FRow> Csv(const std::string& Path)
 	for (size_t I = 1; I < Cells.size(); ++I) { FRow R; for (size_t J = 0; J < Cells[0].size(); ++J) R[Cells[0][J]] = J < Cells[I].size() ? Cells[I][J] : ""; Out.push_back(R); }
 	return Out;
 }
+// Every row of a table, in order
+inline std::vector<std::string> RowNames(const std::string& Path) { std::vector<std::string> O; for (FRow& R : Csv(Path)) O.push_back(R["---"]); return O; }
 inline Boa::FConfig LoadBoa(const std::string& Dir, int Level, const std::string& Class = "Unbroken", const std::string& Boss = "Ossric")
 {
 	Boa::FConfig C; const auto N = [](FRow& R, const char* K) { return std::strtod(R.at(K).c_str(), nullptr); };
@@ -33,7 +35,16 @@ inline Boa::FConfig LoadBoa(const std::string& Dir, int Level, const std::string
 	if (!bMade) { std::printf("bad surface\n"); std::exit(2); }
 	FRow K; for (FRow& R : Csv(Dir + "/DT_BoaClasses.csv")) if (R["---"] == Class) K = R;
 	if (K.empty()) { std::printf("no class %s\n", Class.c_str()); std::exit(2); }
-	C.Vigor = N(K, "Vigor"); C.Endurance = N(K, "Endurance"); C.Strength = N(K, "Strength"); C.Intelligence = N(K, "Intelligence"); C.Spells = Boa::FindPowers(K["Spells"]); if (!Boa::FindPower(K["Principle"], C.Principle)) { std::printf("no power %s\n", K["Principle"].c_str()); std::exit(2); }
+	C.Vigor = N(K, "Vigor"); C.Endurance = N(K, "Endurance"); C.Strength = N(K, "Strength"); C.Intelligence = N(K, "Intelligence"); C.Spells = Boa::FindPowers(K["Spells"]); if (!Boa::FindTrait(K["Trait"], C.Trait)) { std::printf("no trait %s\n", K["Trait"].c_str()); std::exit(2); } if (!Boa::FindPower(K["Principle"], C.Principle)) { std::printf("no power %s\n", K["Principle"].c_str()); std::exit(2); }
+	{
+		std::stringstream Known(K["Signs"]); std::string One; auto All = Csv(Dir + "/DT_BoaSpells.csv");
+		while (Known >> One)
+		{
+			bool bFound = false;
+			for (FRow& R : All) if (R["---"] == One) { Boa::FSign Q; Q.Name = One; bFound = Boa::FindKind(R["Kind"], Q.Kind) && Boa::FindPower(R["Power"], Q.Power); Q.Cost = N(R, "Cost"); Q.Blood = N(R, "Blood"); Q.CastAt = N(R, "CastAt"); Q.CastTime = N(R, "CastTime"); Q.Reach = N(R, "Reach"); Q.Width = N(R, "Width"); Q.Speed = N(R, "Speed"); Q.Time = N(R, "Time"); Q.Count = N(R, "Count"); Q.Damage = N(R, "Damage"); Q.Posture = N(R, "Posture"); Q.Heal = N(R, "Heal"); Q.Chill = N(R, "Chill"); Q.Burn = N(R, "Burn"); Q.Turn = N(R, "Turn"); C.Signs.push_back(Q); }
+			if (!bFound) { std::printf("bad spell %s\n", One.c_str()); std::exit(2); }
+		}
+	}
 	for (FRow& R : Csv(Dir + "/DT_BoaWeapons.csv")) if (R["---"] == K["Weapon"]) C.Weapon = { N(R, "Damage"), N(R, "StrengthShare"), N(R, "Posture"), N(R, "Riposte"), N(R, "Behind"), N(R, "Metal"), N(R, "Tone") };
 	const char* const Ways[] = { "Ahead", "Left", "Right", "Back" };
 	for (FRow& R : Csv(Dir + "/DT_BoaDodges.csv")) for (int W = 0; W < 4; ++W) if (R["---"] == Class + Ways[W]) { C.Dodges[W] = { N(R, "Time"), N(R, "Fast"), N(R, "Slow"), N(R, "FastTime"), N(R, "SafeTo"), N(R, "Cost") }; }

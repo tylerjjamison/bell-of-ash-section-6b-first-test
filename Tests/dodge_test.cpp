@@ -27,17 +27,17 @@ int main(int, char** Arg)
 	for (const double Held : { .05, .15, .25 }) for (int Case = 0; Case < 3; ++Case) Check(Passes(S, Held, .05, Case == 1, Case == 2), "a dodge protects within 50 ms however long you hold the button");
 	// Each way you can go is its own dodge, and only the one ahead turns your back
 	const double Go[4][2] = { { 1, 0 }, { 0, -1 }, { 0, 1 }, { -1, 0 } };
-	for (const char* Class : { "Unbroken", "Zenks", "Shrimp", "Curseborn" }) for (int W = 0; W < 5; ++W)
+	for (const std::string& Class : RowNames(std::string(Arg[1]) + "/DT_BoaClasses.csv")) for (int W = 0; W < 5; ++W)
 	{
 		FSim D; D.C = LoadBoa(Arg[1], 1, Class); D.Reset(3); D.B.bActive = true; D.B.Wait = 99; D.P.X = Room.X; D.P.Y = Room.Y; D.B.X = D.P.X + 250; D.B.Y = D.P.Y; D.bLock = true; D.P.Face = 0;
 		if (W < 4) { D.MoveX = Go[W][0]; D.MoveY = Go[W][1]; } D.Dodge(true); D.Tick(); D.Dodge(false); const int Want = W < 4 ? W : 3; const double X = D.P.X, Y = D.P.Y;
-		Check(D.P.State == EPlayer::Roll && int(D.P.Way) == Want, std::string(Class) + " dodges the way they are sent"); D.MoveX = D.MoveY = 0;
+		Check(D.P.State == EPlayer::Roll && int(D.P.Way) == Want, Class + " dodges the way they are sent"); D.MoveX = D.MoveY = 0;
 		for (int K = 0; K < 15; ++K) { D.B.Wait = 99; D.Tick(); }
-		Check((D.P.X - X) * Go[Want][0] + (D.P.Y - Y) * Go[Want][1] > 50, std::string(Class) + " goes that way"); Check(std::fabs(AngleBetween(D.P.Face, std::atan2(D.B.Y - D.P.Y, D.B.X - D.P.X))) < .4, std::string(Class) + " keeps facing the boss");
+		Check((D.P.X - X) * Go[Want][0] + (D.P.Y - Y) * Go[Want][1] > 50, Class + " goes that way"); Check(std::fabs(AngleBetween(D.P.Face, std::atan2(D.B.Y - D.P.Y, D.B.X - D.P.X))) < .4, Class + " keeps facing the boss");
 		// The pose: never through the floor, never squashed, and back on both feet at the end
 		for (int K = 0; K <= 40; ++K)
 		{
-			EvoScene::FPose P; EvoScene::DodgePose({ true, K % 2 == 0, Class, Want, K / 40.f }, std::string(Class) == "Curseborn", P);
+			EvoScene::FPose P; EvoScene::DodgePose({ true, K % 2 == 0, Class, Want, K / 40.f }, Class == "Curseborn", P);
 			Check(P.bDodge && P.Body.Scale > .85f && P.Body.Scale < 1.05f, "no fighter shrinks into a ball"); if (K == 40) Check(std::fabs(std::remainder(P.Body.Turn.Pitch, 360.f)) + std::fabs(std::remainder(P.Body.Turn.Roll, 360.f)) + std::fabs(std::remainder(P.Body.Turn.Yaw, 360.f)) < 1, "they end upright");
 		}
 	}

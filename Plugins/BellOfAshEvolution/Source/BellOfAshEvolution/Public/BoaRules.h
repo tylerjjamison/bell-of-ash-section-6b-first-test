@@ -1,5 +1,5 @@
 #pragma once
-// Bell of Ash 17.3, ported from the browser build: four fighters against Ossric, the Bellwarden, Vesna, the Lamplighter, or Corvane, the Ossuary Saint,
+// Bell of Ash 17.3, ported from the browser build: twenty fighters against Ossric, the Bellwarden, Vesna, the Lamplighter, or Corvane, the Ossuary Saint,
 // with all eight powers and their evolutions. Dodging is kinder than in 17.3: see RingOnce to SlipFocus in DT_BoaTuning.
 // Plain C++ with no Unreal types, so Tests/boa_parity can run it beside the original JavaScript.
 // Units are the browser build's: pixels (1 is 2 cm), seconds and radians. Every number comes from a DT_Boa table.
@@ -55,7 +55,11 @@
 	X(SpellRegen) X(SpellFloor) X(MercyMost) X(QuickDodge) X(DodgeWays) X(DodgeCancel) X(DodgeWindUp) X(DodgeHurt) \
 	X(FloodOpen) X(FloodFrom) X(FloodFull) X(FloodTime) X(FloodReach) X(FloodMouth) X(FloodCrawl) X(FloodDamage) X(FloodEvery) \
 	X(FloodHeart) X(FloodHeartEvery) X(FloodRest) \
-	X(FlaskFind) X(FlaskFindMost) X(FlaskStronger) X(FlaskBrews)
+	X(FlaskFind) X(FlaskFindMost) X(FlaskStronger) X(FlaskBrews) \
+	X(GorgeShare) X(GorgeMost) X(BlinkDamage) X(BlinkRadius) X(BlinkLife) X(BonesDamage) X(BonesCount) X(BonesScythe) \
+	X(CounterTime) X(CounterMore) X(CounterFirst) X(UndyingShare) X(UndyingSafe) X(ChargeTime) X(ChargeMore) X(ChargePosture) \
+	X(GlassGiven) X(GlassTaken) X(BloodShare) X(EchoAfter) X(EchoShare) X(PackEach) X(PackMost) X(PackTime) \
+	X(RallyShare) X(RallyTime) X(RallyEach) X(PerfectAt) X(PerfectTime) X(PerfectSlow)
 
 namespace Boa
 {
@@ -83,11 +87,22 @@ namespace Boa
 	bool FindPower(const std::string& Name, EPrinciple& Out);
 	std::vector<EPrinciple> FindPowers(const std::string& Names);	// with spaces between
 	bool SetAll(struct FTuning& T, const std::string& Pairs);	// one boss's own numbers, such as "BossHealth=640 BossRadius=17"
+	// What a memory taken after a fight changes, such as "LightBase*1.14 HealthBase+20 Vigor+1"
+	bool Remember(struct FConfig& C, const std::string& Changes);
 	int RingGap(EPrinciple A, EPrinciple B);	// 0 to 4 steps
 	// One evolution. The first one picks a second power, the next two deepen one of the pair.
 	struct FEvolution { EPrinciple Power; bool bVow = false, bGift = false; };
-	enum class EArt { Own, Second, Fused, Free };	// Free is any spell in the book
-	struct FSpell { EArt Art = EArt::Own; EPrinciple Which = EPrinciple::Stillness; };
+	enum class EArt { Own, Second, Fused, Free, Sign };	// Free is any spell of the eight powers, Sign one that a single fighter knows
+	struct FSpell { EArt Art = EArt::Own; EPrinciple Which = EPrinciple::Stillness; int Sign = 0; };
+	// A spell only one fighter knows, a row of DT_BoaSpells. Line and Rain burn the ground, ahead or under the boss. Ward turns blows aside,
+	// Fury makes the weapon hit harder, and Hook drags you to the boss.
+	enum class EKind { Line, Bolt, Burst, Rain, Dash, Pool, Cut, Ward, Fury, Hook };
+	struct FSign { std::string Name; EKind Kind = EKind::Burst; EPrinciple Power = EPrinciple::Fire;
+		double Cost = 0, Blood = 0, CastAt = .2, CastTime = .5, Reach = 0, Width = 0, Speed = 0, Time = 0, Count = 1, Damage = 0, Posture = 0, Heal = 0, Chill = 0, Burn = 0, Turn = 0; };
+	bool FindKind(const std::string& Name, EKind& Out);
+	// What a fighter's body does that nobody else's can
+	enum class ETrait { None, Gorge, Blink, Bones, Counter, Undying, Charge, Glass, Blood, Echo, Pack };
+	bool FindTrait(const std::string& Name, ETrait& Out);	// empty is None
 	enum class EShape { Arc, Circle, Leap, Dash, Cast };
 	enum class ESpell { None, Bones, Scythe };	// what a Cast sets off
 	struct FStrike
@@ -131,6 +146,8 @@ namespace Boa
 		std::vector<FEvolution> Path;
 		bool bBook = false;						// knows spells from the start
 		std::vector<EPrinciple> Spells;			// which ones, their own first. No two fighters share a spell. Empty is all eight
+		std::vector<FSign> Signs;				// the spells only this fighter knows
+		ETrait Trait = ETrait::None;
 		EFoe Foe = EFoe::Ossric;
 		ESurface Walls = ESurface::Stone, Floor = ESurface::Stone, Body = ESurface::Bronze;
 		EPrinciple Gift = EPrinciple::Anger;	// the power this boss held
@@ -143,7 +160,8 @@ namespace Boa
 		Cinder, Sun, Rage, Tide, Rime, Cut, Fused, NoLife, OneArt, Slip, Evolved,
 		Baited, Burned, Flare, Lob, Bomb, Vanish, Appear, Dark, Relit,
 		Plant, Bone, Hurl, Catch, Requiem, Choir, GraveOut, Sink, Emerge, Drained,
-		Flood, CrawlIn, CrawlOut, Heart, Wall, BossWall, FlaskFound };
+		Flood, CrawlIn, CrawlOut, Heart, Wall, BossWall, FlaskFound,
+		Sign, Ward, Undying, Echo, Charge, Found, Gorged, Perfect, Rally, Essence };
 	struct FEvent { EEvent Kind; double X = 0, Y = 0, Angle = 0; bool bBig = false; };
 
 	struct FPlayer
@@ -155,6 +173,9 @@ namespace Boa
 		EPlayer State = EPlayer::Idle;
 		EArt Art = EArt::Own;
 		bool bSafe = false, bHitBoss = false, bHealed = false, bCastDone = false, bShot = false, bMoving = false, bSprint = false, bLanded = false, bRefunded = false, bClinked = false;
+		int Sign = 0, Wards = 0, Pack = 0;
+		double Ward = 0, Fury = 0, FuryMore = 0, FuryHeal = 0, Gorge = 0, Counter = 0, Charge = 0, Echo = 0, EchoDamage = 0, PackT = 0, Safe = 0, Rally = 0, RallyT = 0, Perfect = 0;	// see ETrait and EKind
+		bool bRefused = false, bPulling = false;	// refused death already since the last rest
 		double Inside = 0, InX = 0, InY = 0, Knock = 9;	// seconds since you crawled inside Ossric, where from, and since you last struck his heart. 0 is outside
 	};
 	struct FBoss
@@ -171,9 +192,9 @@ namespace Boa
 		bool bUnder = false;					// Corvane: beneath the floor, where nothing can touch him
 	};
 	struct FWave { double X, Y, R, Damage, Speed, Wait, Most; bool bHit; };
-	struct FShot { double X, Y, VX, VY, Life; bool bHit; bool bSun = false; double Damage = 0; };
-	struct FCinder { double X, Y, R, Life, T, Damage; };
-	struct FWell { double X, Y, R, Life, Heal; };
+	struct FShot { double X, Y, VX, VY, Life; bool bHit; bool bSun = false; double Damage = 0; int Sign = -1; double Turn = 0; };
+	struct FCinder { double X, Y, R, Life, T, Damage; int Sign = -1; bool bHit = false; };	// Sign -2 is what a trait leaves
+	struct FWell { double X, Y, R, Life, Heal; double Damage = 0; int Sign = -1; };
 	struct FBomb { double SX, SY, TX, TY, T, Time; };	// a lamp in the air
 	struct FFire { double X, Y, R, Life, Tick; };
 	struct FBone { double X, Y, T, Warn, R; int Group; bool bUp, bSpent; };	// T is below 0 until it shows. A group hits you once
@@ -206,6 +227,7 @@ namespace Boa
 		bool bLock = false;
 		EArt Chosen = EArt::Own;		// what Magic casts. Magic2 casts the next one
 		EPrinciple Free = EPrinciple::Stillness;	// the spell Chosen means when it is EArt::Free
+		int Signed = 0;					// and when it is EArt::Sign
 		int Falls = 0;					// deaths to this boss. Each makes the next try a little gentler
 		int Points = 0;					// evolutions waiting at the lantern
 		bool bBossGift = false;			// a boss fell, so the power they held is easier to grasp
@@ -239,16 +261,19 @@ namespace Boa
 		int FlasksFound = 0, Brew = 0;					// kept from boss to boss. Each boss beaten makes every flask stronger
 		bool bFlask = false; double FlaskX = 0, FlaskY = 0;	// one lies hidden at the edge of each room
 		double FlaskHeal() const { return std::max(C.T.HealFlat, MaxHP() * C.T.HealShare) * (1 + C.T.WaterFlask * Gift(EPrinciple::Water)) * (1 + C.T.FlaskStronger * std::min(double(Brew), C.T.FlaskBrews)); }
+		// Essence dropped where you last fell. Reach it to have it back
+		int Dropped = 0; double DropX = 0, DropY = 0;
+		bool bSoul = false; double SoulX = 0, SoulY = 0;	// a fighter's memory, hidden in the room. Whoever is hiding is up to the caller
 		std::vector<EArt> Arts() const;
 		EArt Next() const;								// the art Magic2 casts
 		// ---------- The spell book ----------
 		std::vector<FSpell> Book() const;				// the fighter's own spells, then the fused art if you have one
-		FSpell Held() const { return bTaken ? Taken : FSpell{ Chosen, Free }; }
+		FSpell Held() const { return bTaken ? Taken : FSpell{ Chosen, Free, Signed }; }
 		void Pick(FSpell Spell);						// waits for a cast in progress to finish
 		void PickNext();
-		double Cost(FSpell Spell) const { return Spell.Art == EArt::Free ? PowerCost(Spell.Which) : ArtCost(Spell.Art); }
-		bool CanCast(FSpell Spell) const { return P.Focus >= Cost(Spell) && (P.HP > C.T.RageFloor || !(Spell.Art == EArt::Free ? Spell.Which == EPrinciple::Anger : Uses(Spell.Art, EPrinciple::Anger))); }
-		EPrinciple Lead(FSpell Spell) const { return Spell.Art == EArt::Free ? Spell.Which : Spell.Art == EArt::Own ? C.Principle : Second(); }	// whose color it wears
+		double Cost(FSpell Spell) const { return Spell.Art == EArt::Sign ? C.Signs[size_t(Spell.Sign)].Cost : Spell.Art == EArt::Free ? PowerCost(Spell.Which) : ArtCost(Spell.Art); }
+		bool CanCast(FSpell Spell) const { return P.Focus >= Cost(Spell) && (Spell.Art != EArt::Sign || C.Signs[size_t(Spell.Sign)].Blood <= 0 || P.HP > C.Signs[size_t(Spell.Sign)].Blood + 1) && (P.HP > C.T.RageFloor || !(Spell.Art == EArt::Free ? Spell.Which == EPrinciple::Anger : Uses(Spell.Art, EPrinciple::Anger))); }
+		EPrinciple Lead(FSpell Spell) const { return Spell.Art == EArt::Sign ? C.Signs[size_t(Spell.Sign)].Power : Spell.Art == EArt::Free ? Spell.Which : Spell.Art == EArt::Own ? C.Principle : Second(); }	// whose color it wears
 		EPrinciple Lead() const { return Lead(Held()); }
 		double Mercy() const { return 1 - C.Level.Mercy * std::min(double(Falls), C.T.MercyMost); }
 		std::vector<EPrinciple> Parts(EArt Art) const;	// a fused art sets off both powers
@@ -257,7 +282,11 @@ namespace Boa
 		double PowerCost(EPrinciple Which) const;
 		double ArtCost(EArt Art) const;
 		double ArtCost() const { return ArtCost(Chosen); }
-		double CastAt() const { return P.bShot ? C.T.ShotAt : Uses(P.Art, EPrinciple::Essentialism) ? C.T.CutAt : C.T.CastAt; }
+		double CastAt() const { return P.bShot ? C.T.ShotAt : P.Art == EArt::Sign ? Sign().CastAt : Uses(P.Art, EPrinciple::Essentialism) ? C.T.CutAt : C.T.CastAt; }
+		const FSign& Sign() const { return C.Signs[size_t(P.Sign)]; }	// the one being cast
+		bool Signing(EKind Kind) const { return P.State == EPlayer::Cast && !P.bShot && P.Art == EArt::Sign && Sign().Kind == Kind; }
+		void HoldHeavy(bool bOn) { bHeavy = bOn; }	// only a fighter who charges cares
+		double Charged() const { return C.T.ChargeTime > 0 ? P.Charge / C.T.ChargeTime : 0; }	// 0 to 1
 		double ArtPower() const { return 1 + (C.Intelligence - 10) * C.T.ArtPerIntelligence; }
 		double MaxFocus() const { return C.T.FocusMax + (C.Intelligence > 10 ? C.Intelligence - 10 : 0) * C.T.FocusPerIntelligence; }
 		double BreathTime(double Strength) const { return std::min(C.T.BreathMost, C.T.BreathTime * Strength) + (C.Intelligence > 10 ? C.Intelligence - 10 : 0) * C.T.BreathPerIntelligence; }
@@ -276,7 +305,7 @@ namespace Boa
 		double FloodTick = 0;
 		double WantX = 0, WantY = 0;	// where you were heading when you pressed dodge, for one that has to wait its turn
 		double WantAt = -9, GuardAt = -9, GuardPressed = -9, DodgeAt = -9;
-		bool bGuard = false, bDodge = false, bDodgeWait = false, bWinded = false;
+		bool bGuard = false, bDodge = false, bDodgeWait = false, bWinded = false, bHeavy = false;
 
 		void Say(EEvent Kind, double X, double Y, double Angle = 0, bool bBig = false) { Events.push_back({ Kind, X, Y, Angle, bBig }); }
 		void Start(EPlayer State);
@@ -284,7 +313,7 @@ namespace Boa
 		bool WalkP(double X, double Y) const;
 		bool Try(EAct Act, double IX, double IY, bool bMoving);
 		FSpell Taken; bool bTaken = false;
-		void TakeUp() { if (bTaken) { bTaken = false; Chosen = Taken.Art; Free = Taken.Which; } }
+		void TakeUp() { if (bTaken) { bTaken = false; Chosen = Taken.Art; Free = Taken.Which; Signed = Taken.Sign; } }
 		bool Cast(bool bShot, EArt Art, double IX, double IY, bool bMoving);
 		bool InArc(double X, double Y, double R, double Face, double TX, double TY, double TR, double Reach, double Arc) const;
 		void HurtP(double Damage, double FX, double FY, bool bFromBoss, bool bParryable);
@@ -315,6 +344,13 @@ namespace Boa
 		void Release(EPrinciple Which, double Strength);	// what each power does when it goes off
 		bool Open(double X, double Y, double R) const;
 		bool BossNear(double Reach) const;
+		void UpdateSign();
+		void ReleaseSign(const FSign& S);
+		void Touch(const FSign& S);			// what a spell of theirs leaves on the boss besides the damage
+		void UpdateTraits();
+		void Struck(double Damage);			// a weapon blow went home
+		void Mend(double Health) { P.HP = std::min(MaxHP(), P.HP + Health); }
+		void OpenBook() { Chosen = C.Signs.empty() ? EArt::Free : EArt::Sign; Signed = 0; Free = C.Spells.empty() ? C.Principle : C.Spells[0]; }
 		void UpdateArts();
 		void UpdateHabits();
 		double Taste(const FCombo& S) const;
