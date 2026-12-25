@@ -64,6 +64,12 @@ namespace Boa
 		for (int I = 0; I < Powers; ++I) if (Name == PowerNames[I]) { Out = EPrinciple(I); return true; }
 		return false;
 	}
+	std::vector<EPrinciple> FindPowers(const std::string& Names)
+	{
+		std::vector<EPrinciple> Out; std::istringstream In(Names); std::string Word; EPrinciple Which;
+		while (In >> Word) if (FindPower(Word, Which)) Out.push_back(Which);
+		return Out;
+	}
 	int RingGap(EPrinciple A, EPrinciple B) { const int D = std::abs(int(A) - int(B)); return std::min(D, Powers - D); }
 
 	// ---------- Powers and evolutions ----------
@@ -117,7 +123,8 @@ namespace Boa
 	{
 		std::vector<FSpell> All;
 		if (!C.bBook) { for (EArt Art : Arts()) All.push_back({ Art, Art == EArt::Own ? C.Principle : Second() }); return All; }
-		for (int I = 0; I < Powers; ++I) All.push_back({ EArt::Free, EPrinciple((int(C.Principle) + I) % Powers) });
+		for (EPrinciple Which : C.Spells) All.push_back({ EArt::Free, Which });
+		if (C.Spells.empty()) for (int I = 0; I < Powers; ++I) All.push_back({ EArt::Free, EPrinciple((int(C.Principle) + I) % Powers) });
 		if (Stage() > 0) All.push_back({ EArt::Fused, Second() });	// last, so the other keys never move
 		return All;
 	}
@@ -187,7 +194,9 @@ namespace Boa
 		if (!bOn) { const bool bTap = bDodgeWait; bDodge = bDodgeWait = bWinded = false; if (bTap) Press(EAct::Roll); return; }
 		if (bDodge) return;
 		bDodge = true; DodgeAt = Now;
-		if (P.State == EPlayer::Idle && P.bMoving) bDodgeWait = true; else Press(EAct::Roll);
+		// In a fight a dodge answers the press, not the release. Keep holding to run out of it.
+		const bool bNow = C.T.QuickDodge > 0 && B.bActive && B.bAlive && !P.bSprint;
+		if (P.State == EPlayer::Idle && P.bMoving && !bNow) bDodgeWait = true; else Press(EAct::Roll);
 	}
 	void FSim::ToggleLock() { bLock = !bLock && B.bAlive && B.bActive && Len(B.X - P.X, B.Y - P.Y) < 520; }
 
@@ -233,8 +242,17 @@ namespace Boa
 		TakeUp();
 		if (Act == EAct::Roll)
 		{
+			if (C.T.DodgeWays > 0 && !bMoving && Len(WantX, WantY) > .1) { IX = WantX; IY = WantY; bMoving = true; }
 			if (P.Stamina <= 0) return false;
-			P.Stamina -= RollCost(); P.StaminaWait = C.T.StaminaDelay; P.RollDir = bMoving ? std::atan2(IY, IX) : P.Face;
+			P.RollDir = bMoving ? std::atan2(IY, IX) : P.Face; P.Way = EWay::Ahead;
+			if (C.T.DodgeWays > 0)
+			{
+				if (bLock && !B.bUnder) P.Face = std::atan2(B.Y - P.Y, B.X - P.X);
+				if (!bMoving) { P.Way = EWay::Back; P.RollDir = P.Face + 3.14159265358979323846; }
+				else { const double Off = Wrap(P.RollDir - P.Face); P.Way = std::fabs(Off) < .87 ? EWay::Ahead : std::fabs(Off) > 2.27 ? EWay::Back : Off > 0 ? EWay::Right : EWay::Left; }
+				P.bSafe = true; ++P.Dodged;
+			}
+			P.Stamina -= RollCost() * (C.T.DodgeWays > 0 ? C.Dodges[int(P.Way)].Cost : 1); P.StaminaWait = C.T.StaminaDelay;
 			P.bRefunded = false; Start(EPlayer::Roll); RollHabit += 1; Habits.Rolls += 1; Say(EEvent::Roll, P.X, P.Y, P.RollDir);
 			return true;
 		}
@@ -430,6 +448,15 @@ namespace Boa
 		case EPlayer::GuardBreak: MoveP(P.KX * Dt, P.KY * Dt); P.KX *= .88; P.KY *= .88; if (P.T > T.GuardBreakTime) Start(EPlayer::Idle); break;
 		case EPlayer::Roll:
 		{
+			if (T.DodgeWays > 0)
+			{
+				// Only a dodge ahead turns you round. The others keep your eyes on the fight.
+				const FDodge& G = C.Dodges[int(P.Way)]; P.bSafe = P.T < G.SafeTo;
+				const double Speed = P.T < G.FastTime ? G.Fast : G.Slow; MoveP(std::cos(P.RollDir) * Speed * Dt, std::sin(P.RollDir) * Speed * Dt);
+				if (P.Way == EWay::Ahead) P.Face = P.RollDir; else if (bLock && !B.bUnder) P.Face = TurnTo(P.Face, Aim(), T.TurnRate * Dt);
+				if (P.T > G.Time) Start(EPlayer::Idle);
+				break;
+			}
 			P.bSafe = P.T > T.RollSafeFrom && P.T < T.RollSafeTo;
 			const double Speed = P.T < T.RollFastTime ? T.RollFast : T.RollSlow;
 			MoveP(std::cos(P.RollDir) * Speed * Dt, std::sin(P.RollDir) * Speed * Dt); P.Face = P.RollDir;
@@ -450,7 +477,10 @@ namespace Boa
 			}
 			if (P.State == State)
 			{
-				const double Share = bLight && Now_ == EAct::Light ? T.ChainCancel : T.RollCancel;
+				// A dodge gets you out of a swing you regret: early in the wind-up, or soon after the blow
+				const bool bFlee = Now_ == EAct::Roll && T.DodgeWays > 0;
+				if (bFlee && P.T < M.WindUp * T.DodgeWindUp) { if (Try(Now_, IX, IY, bMoving)) Want = EAct::None; break; }
+				const double Share = bFlee ? T.DodgeCancel : bLight && Now_ == EAct::Light ? T.ChainCancel : T.RollCancel;
 				if (P.T > M.WindUp + M.Active + M.Recover * Share && Now_ != EAct::None && Now_ != EAct::Flask) { if (Try(Now_, IX, IY, bMoving)) Want = EAct::None; }
 				else if (P.T > M.WindUp + M.Active + M.Recover) Start(EPlayer::Idle);
 			}
@@ -459,9 +489,9 @@ namespace Boa
 		case EPlayer::Heal:
 			if (bMoving) MoveP(IX * T.HealSpeed * Dt, IY * T.HealSpeed * Dt);
 			if (P.T > T.HealAt && !P.bHealed) { P.bHealed = true; P.HP = std::min(MaxHP(), P.HP + std::max(T.HealFlat, MaxHP() * T.HealShare) * (1 + T.WaterFlask * Gift(EPrinciple::Water))); Say(EEvent::Heal, P.X, P.Y); }
-			if (P.T > T.HealTime) Start(EPlayer::Idle);
+			if (P.T > T.HealTime || (T.DodgeWays > 0 && P.bHealed && Now_ == EAct::Roll)) Start(EPlayer::Idle);
 			break;
-		case EPlayer::Hurt: MoveP(P.KX * Dt, P.KY * Dt); P.KX *= .86; P.KY *= .86; if (P.T > T.HurtTime) Start(EPlayer::Idle); break;
+		case EPlayer::Hurt: MoveP(P.KX * Dt, P.KY * Dt); P.KX *= .86; P.KY *= .86; if (P.T > T.HurtTime || (Now_ == EAct::Roll && P.T > T.DodgeHurt)) Start(EPlayer::Idle); break;
 		case EPlayer::Dead: if (P.T > T.DeadTime) Respawn(); break;
 		}
 		if (P.State == EPlayer::Idle || P.State == EPlayer::Block || P.State == EPlayer::Heal || P.State == EPlayer::Hurt)
@@ -524,7 +554,7 @@ namespace Boa
 		const FStrike& S = C.Strikes[B.String[B.Index]];
 		double Chance = C.T.BossDelayChance + std::min(C.T.BossDelayMost, RollHabit * C.T.BossDelayPerRoll);
 		if (C.T.Brain > 0 && B.Phase >= 2) Chance = std::max(Chance, B.Phase == 2 ? C.T.Offbeat2 : C.T.Offbeat3) + std::min(C.T.OffbeatMost, Habits.Rolls * C.T.OffbeatPerRoll);
-		B.Held = S.Delay > 0 && Rand() < Chance ? S.Delay : 0;
+		B.Held = S.Delay > 0 && Rand() < Chance * C.Level.Tricks ? S.Delay : 0;
 	}
 	void FSim::UpdateHabits()
 	{
@@ -542,7 +572,7 @@ namespace Boa
 		const double Drinks = P.State == EPlayer::Heal ? 1 : std::min(.5, Habits.Drinks / 3);
 		return (1 + (S.Rush - 1) * std::min(1.0, Habits.Rush / 1.5)) * (1 + (S.Drinks - 1) * Drinks) * (Habits.bClose ? S.Close : 1) * (Habits.bMid ? S.MidRange : 1) * (Habits.bFar ? S.Distant : 1);
 	}
-	double FSim::StrikeWindUp() const { return C.Strikes[B.String[B.Index]].WindUp * (B.Phase == 1 ? 1 : B.Phase == 2 ? C.T.BossTempo2 : C.T.BossTempo3) + B.Held; }
+	double FSim::StrikeWindUp() const { return C.Level.Warn * C.Strikes[B.String[B.Index]].WindUp * (B.Phase == 1 ? 1 : B.Phase == 2 ? C.T.BossTempo2 : C.T.BossTempo3) + B.Held; }
 	double FSim::Tolls(int Beat) const
 	{
 		const double One[] = { C.T.Toll1A }, Two[] = { C.T.Toll2A, C.T.Toll2B, C.T.Toll2C }, Three[] = { C.T.Toll3A, C.T.Toll3B, C.T.Toll3C, C.T.Toll3D };

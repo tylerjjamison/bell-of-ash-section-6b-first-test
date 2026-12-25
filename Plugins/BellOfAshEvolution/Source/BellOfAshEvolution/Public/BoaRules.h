@@ -52,7 +52,7 @@
 	X(CorvaneGraveSpeed) X(CorvaneGraveTurn) X(CorvaneGraveLife) X(CorvaneGraveDamage) X(CorvaneGraveFocus) X(CorvaneSink) \
 	X(CorvaneBuryEvery) X(CorvaneBuryAim) X(CorvaneBuryRise) X(CorvaneBuryCount) X(CorvaneBuryDamage) X(CorvaneBuryRadius) \
 	X(CorvaneBuryRest) \
-	X(SpellRegen) X(SpellFloor) X(MercyMost)
+	X(SpellRegen) X(SpellFloor) X(MercyMost) X(QuickDodge) X(DodgeWays) X(DodgeCancel) X(DodgeWindUp) X(DodgeHurt)
 
 namespace Boa
 {
@@ -74,6 +74,7 @@ namespace Boa
 	constexpr int Powers = 8;
 	const char* PowerName(EPrinciple Power);
 	bool FindPower(const std::string& Name, EPrinciple& Out);
+	std::vector<EPrinciple> FindPowers(const std::string& Names);	// with spaces between
 	bool SetAll(struct FTuning& T, const std::string& Pairs);	// one boss's own numbers, such as "BossHealth=640 BossRadius=17"
 	int RingGap(EPrinciple A, EPrinciple B);	// 0 to 4 steps
 	// One evolution. The first one picks a second power, the next two deepen one of the pair.
@@ -104,11 +105,16 @@ namespace Boa
 	bool FindDeed(const std::string& Memory, EBoss& Out);	// what a row of DT_BoaStrings without strikes does
 	bool FindSpell(const std::string& Name, ESpell& Out);	// empty is None
 	bool FindFoe(const std::string& Name, EFoe& Out);		// by its row in DT_BoaBosses
-	struct FDifficulty { double DamageTaken = 1, EnemyHealth = 1, ParryWindow = 0, BossRest = 1; int Flasks = 0; double Mercy = 0; };
+	struct FDifficulty { double DamageTaken = 1, EnemyHealth = 1, ParryWindow = 0, BossRest = 1; int Flasks = 0; double Mercy = 0;
+		double Tricks = 1, Warn = 1; };	// how often a boss holds a blow back, and how much longer it takes to raise one
+	// Four dodges for each fighter, by where you go compared with where you look
+	enum class EWay { Ahead, Left, Right, Back };
+	struct FDodge { double Time = .5, Fast = 400, Slow = 110, FastTime = .34, SafeTo = .36, Cost = 1; };
 	struct FConfig
 	{
 		FTuning T;
 		FMove Light[3], Heavy;
+		FDodge Dodges[4];
 		FWeapon Weapon;
 		EPrinciple Principle = EPrinciple::Stillness;
 		std::vector<FStrike> Strikes;
@@ -116,7 +122,8 @@ namespace Boa
 		FDifficulty Level;
 		double Vigor = 10, Endurance = 10, Strength = 10, Intelligence = 10;
 		std::vector<FEvolution> Path;
-		bool bBook = false;						// knows all eight spells from the start
+		bool bBook = false;						// knows spells from the start
+		std::vector<EPrinciple> Spells;			// which ones, their own first. No two fighters share a spell. Empty is all eight
 		EFoe Foe = EFoe::Ossric;
 		EPrinciple Gift = EPrinciple::Anger;	// the power this boss held
 		int FindStrike(const std::string& Name) const;
@@ -134,7 +141,8 @@ namespace Boa
 	{
 		double X = 0, Y = 0, Face = 0, VX = 0, VY = 0, KX = 0, KY = 0, HP = 0, HPShown = 0, Stamina = 0, StaminaWait = 0, Focus = 0;
 		double T = 0, RollDir = 0, GuardPush = 0, Recoil = 0, Riposte = 0, Breath = 0, Slip = 0, Spent = 0, Share = 1;
-		int Flasks = 0, Chain = 0;
+		int Flasks = 0, Chain = 0, Dodged = 0;
+		EWay Way = EWay::Ahead;
 		EPlayer State = EPlayer::Idle;
 		EArt Art = EArt::Own;
 		bool bSafe = false, bHitBoss = false, bHealed = false, bCastDone = false, bShot = false, bMoving = false, bSprint = false, bLanded = false, bRefunded = false;
@@ -194,7 +202,7 @@ namespace Boa
 		EPrinciple GiftOf = EPrinciple::Anger;
 
 		void Reset(unsigned Seed);
-		void Press(EAct Act) { Want = Act; WantAt = Now; }
+		void Press(EAct Act) { if (Act == EAct::Roll) { WantX = MoveX; WantY = MoveY; } Want = Act; WantAt = Now; }
 		void Guard(bool bOn);
 		void Dodge(bool bOn);		// tap to dodge, hold to sprint
 		void ToggleLock();
@@ -219,7 +227,7 @@ namespace Boa
 		std::vector<EArt> Arts() const;
 		EArt Next() const;								// the art Magic2 casts
 		// ---------- The spell book ----------
-		std::vector<FSpell> Book() const;				// all eight from your own round the ring, then the fused art if you have one
+		std::vector<FSpell> Book() const;				// the fighter's own spells, then the fused art if you have one
 		FSpell Held() const { return bTaken ? Taken : FSpell{ Chosen, Free }; }
 		void Pick(FSpell Spell);						// waits for a cast in progress to finish
 		void PickNext();
@@ -250,6 +258,7 @@ namespace Boa
 	private:
 		unsigned Seed_ = 1;
 		EAct Want = EAct::None;
+		double WantX = 0, WantY = 0;	// where you were heading when you pressed dodge, for one that has to wait its turn
 		double WantAt = -9, GuardAt = -9, GuardPressed = -9, DodgeAt = -9;
 		bool bGuard = false, bDodge = false, bDodgeWait = false, bWinded = false;
 

@@ -7,8 +7,10 @@ bool UBoaTables::LoadFight(FName ClassRow, FName Difficulty, FName BuildRow, FNa
 	LoadTable(TEXT("BoaStrikes"), FBoaStrikesRow::StaticStruct());
 	LoadTable(TEXT("BoaStrings"), FBoaStringsRow::StaticStruct());
 	LoadTable(TEXT("BoaBosses"), FBoaBossesRow::StaticStruct());
+	LoadTable(TEXT("BoaPlaces"), FBoaPlacesRow::StaticStruct());
 	LoadTable(TEXT("BoaDifficulty"), FBoaDifficultyRow::StaticStruct());
 	LoadTable(TEXT("BoaClasses"), FBoaClassesRow::StaticStruct());
+	LoadTable(TEXT("BoaDodges"), FBoaDodgesRow::StaticStruct());
 	LoadTable(TEXT("BoaBuilds"), FBoaBuildsRow::StaticStruct());
 	LoadTable(TEXT("BoaPowers"), FBoaPowersRow::StaticStruct());
 	LoadTable(TEXT("BoaFusions"), FBoaFusionsRow::StaticStruct());
@@ -25,6 +27,7 @@ bool UBoaTables::LoadFight(FName ClassRow, FName Difficulty, FName BuildRow, FNa
 	}
 	BossRow = InBossRow;
 	Boss = Row<FBoaBossesRow>(TEXT("BoaBosses"), BossRow);
+	Place = Row<FBoaPlacesRow>(TEXT("BoaPlaces"), BossRow);
 	BossColor = FLinearColor(FColor::FromHex(Boss.ColorHex));
 	const FString BossName = BossRow.ToString();
 	if (!Boa::FindFoe(TCHAR_TO_UTF8(*BossName), Fight.Foe)) { Problems.Add(FString::Printf(TEXT("DT_BoaBosses row '%s' has no fight in BoaRules"), *BossName)); }
@@ -52,6 +55,13 @@ bool UBoaTables::LoadFight(FName ClassRow, FName Difficulty, FName BuildRow, FNa
 		Boa::FMove& M = I < 3 ? Fight.Light[I] : Fight.Heavy;
 		M.WindUp = FMath::Max(R.WindUp, 0.01); M.Active = FMath::Max(R.Active, 0.01); M.Recover = R.Recover; M.Stamina = R.Stamina;
 		M.Reach = R.Reach; M.Arc = R.Arc; M.Lunge = R.Lunge; M.Damage = R.Damage; M.bBig = R.bBig; M.bHop = R.bHop;
+	}
+	const TCHAR* Ways[] = { TEXT("Ahead"), TEXT("Left"), TEXT("Right"), TEXT("Back") };
+	for (int32 I = 0; I < 4; ++I)
+	{
+		const FBoaDodgesRow R = Row<FBoaDodgesRow>(TEXT("BoaDodges"), FName(*(ClassRow.ToString() + Ways[I])));
+		Boa::FDodge& G = Fight.Dodges[I];
+		G.Time = FMath::Max(R.Time, 0.05); G.Fast = R.Fast; G.Slow = R.Slow; G.FastTime = R.FastTime; G.SafeTo = R.SafeTo; G.Cost = R.Cost;
 	}
 	Tables[TEXT("BoaStrikes")]->ForeachRow<FBoaStrikesRow>(TEXT("Bell of Ash"), [this](const FName& Key, const FBoaStrikesRow& R)
 	{
@@ -87,7 +97,9 @@ bool UBoaTables::LoadFight(FName ClassRow, FName Difficulty, FName BuildRow, FNa
 	const FBoaDifficultyRow Level = Row<FBoaDifficultyRow>(TEXT("BoaDifficulty"), Difficulty);
 	Fight.Level.DamageTaken = Level.DamageTaken; Fight.Level.EnemyHealth = Level.EnemyHealth; Fight.Level.ParryWindow = Level.ParryWindow;
 	Fight.Level.BossRest = Level.BossRest; Fight.Level.Flasks = Level.Flasks; Fight.Level.Mercy = Level.Mercy;
-	Fight.bBook = true;	// every fighter knows all eight spells
+	Fight.Level.Tricks = Level.Tricks; Fight.Level.Warn = Level.Warn;
+	Fight.bBook = true;
+	Fight.Spells = Boa::FindPowers(TCHAR_TO_UTF8(*Hero.Spells));	// no two fighters share one
 	return Problems.Num() == 0;
 }
 

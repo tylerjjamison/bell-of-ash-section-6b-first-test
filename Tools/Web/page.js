@@ -22,10 +22,11 @@ float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h
 float grain(vec3 p){return n3(p)*.5+n3(p*2.7+4.)*.3+n3(p*7.1+9.)*.2;}
 `;
 const at=(x,y,z)=>new T.Vector3(y/100,z/100,-x/100),coarse=touch?1.5:1;
-let r,scene,cam,co,bloom,grade,sun,P,groups={},mats={},spell,lamp,key,lamps=[],glow,solid,built=new Set();
+let sky,dome,r,scene,cam,co,bloom,grade,sun,P,groups={},mats={},spell,lamp,key,lamps=[],glow,solid,built=new Set();
 // Up against a big warden your fighter would stand inside the robes, so there he is drawn a little nearer than he is
 const ahead={value:0},AHEAD='#include <project_vertex>\nvec4 zz=projectionMatrix*(mvPosition+vec4(0.,0.,uZ,0.));gl_Position.z=zz.z/zz.w*gl_Position.w;';
-function material(who,s){const q=P[s];mats[who]??={};if(mats[who][s])return mats[who][s];let m;
+const hex=(h,k=1)=>new T.Color('#'+h).toArray().concat(k),placeOf=w=>w.startsWith('arena')?DATA.Places[+w[5]]:null;
+function material(who,s){let q=P[s];const here=placeOf(who);if(here&&s=='Glass')q=hex(here.GlassHex,q[3]);const st={Stone:1,StoneLight:1.6,StoneDark:.45}[s];if(here&&st)q=hex(here.StoneHex,0).map((v,i)=>i<3?v*st:v);if(here&&s=='GlassDeep')q=hex(here.GlassDeepHex,q[3]);mats[who]??={};if(mats[who][s])return mats[who][s];let m;
  if(q[3]>0){m=new T.MeshBasicMaterial();m.color.setRGB(q[0]*q[3],q[1]*q[3],q[2]*q[3]);if(s.startsWith('Ecl')||s=='Window')m.fog=false;if(HERO.includes(who)){m.onBeforeCompile=h=>{h.uniforms.uZ=ahead;h.vertexShader='uniform float uZ;\n'+h.vertexShader.replace('#include <project_vertex>',AHEAD)};m.customProgramCacheKey=()=>'ahead'}}
  else{m=new T.MeshLambertMaterial();m.color.setRGB(q[0],q[1],q[2]);const live_=HERO.includes(who)||FOE.includes(who),u={uZ:HERO.includes(who)?ahead:{value:0},uK:{value:live_?new T.Vector4(7,.13,.5,.5):new T.Vector4(1.7,.34,1.5,0)},uA:{value:new T.Color().setRGB(...P.Ash.slice(0,3))},uF:{value:new T.Color()}};m.userData.u=u;
   m.onBeforeCompile=h=>{Object.assign(h.uniforms,u);h.vertexShader='attribute vec3 ash;varying vec3 vA;varying vec3 vO;uniform float uZ;\n'+h.vertexShader.replace('#include <project_vertex>',AHEAD).replace('#include <begin_vertex>','#include <begin_vertex>\nvA=ash;vO=position;');h.fragmentShader=NOISE+'varying vec3 vA;varying vec3 vO;uniform mat3 normalMatrix;uniform vec4 uK;uniform vec3 uA;uniform vec3 uF;\n'+h.fragmentShader.replace('#include <color_fragment>','float gr=grain(vO*uK.x);diffuseColor.rgb=mix(diffuseColor.rgb,uA,vA.x)*vA.y*(1.-.6*vA.z)*(1.+uK.y*(gr*2.-1.)*1.4);').replace('#include <emissivemap_fragment>',`totalEmissiveRadiance+=uF*vA.z*vA.z;vec3 q0=vO*uK.x*1.7;float b0=n3(q0);vec3 bg=vec3(n3(q0+vec3(.12,0.,0.)),n3(q0+vec3(0.,.12,0.)),n3(q0+vec3(0.,0.,.12)))-b0;normal=normalize(normal-normalMatrix*bg*uK.z*smoothstep(22.,5.,length(vViewPosition)));
@@ -52,8 +53,8 @@ function dust(){const N=touch?260:700,a=new Float32Array(N*3),b=new Float32Array
 function stage(){
  r=new T.WebGLRenderer({canvas:$('view'),antialias:false,powerPreference:'high-performance'});r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=.92;r.shadowMap.enabled=true;r.shadowMap.type=T.PCFShadowMap;
  scene=new T.Scene();scene.fog=new T.FogExp2(0x33203a,.017);const G=JSON.parse(str(X.scene()));P=G.pal;
- scene.add(new T.Mesh(new T.SphereGeometry(500,32,16),new T.ShaderMaterial({side:1,depthWrite:false,vertexShader:'varying vec3 v;void main(){v=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec3 v;void main(){float h=max(v.y,0.);gl_FragColor=vec4(mix(vec3(.23,.075,.075),vec3(.018,.014,.05),smoothstep(-.02,.45,h)),1.);}'})));
- scene.add(new T.HemisphereLight(0x7d78c0,0x2a1820,.62));sun=new T.DirectionalLight(0xff9a62,2.3);sun.position.copy(at(...G.sun.map(x=>x*-4000)));sun.castShadow=true;sun.shadow.mapSize.setScalar(touch?1024:2048);Object.assign(sun.shadow.camera,{left:-20,right:20,top:20,bottom:-20,far:120});sun.shadow.normalBias=.03;scene.add(sun);
+ scene.add(new T.Mesh(new T.SphereGeometry(500,32,16),dome=new T.ShaderMaterial({side:1,depthWrite:false,uniforms:{low:{value:new T.Color(.23,.075,.075)}},vertexShader:'varying vec3 v;void main(){v=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec3 v;uniform vec3 low;void main(){float h=max(v.y,0.);gl_FragColor=vec4(mix(low,vec3(.018,.014,.05),smoothstep(-.02,.45,h)),1.);}'})));
+ sky=new T.HemisphereLight(0x7d78c0,0x2a1820,.62);scene.add(sky);sun=new T.DirectionalLight(0xff9a62,2.3);sun.position.copy(at(...G.sun.map(x=>x*-4000)));sun.castShadow=true;sun.shadow.mapSize.setScalar(touch?1024:2048);Object.assign(sun.shadow.camera,{left:-20,right:20,top:20,bottom:-20,far:120});sun.shadow.normalBias=.03;scene.add(sun);
  const moon=new T.DirectionalLight(0x6f7cff,.55);moon.position.set(-8,14,10);scene.add(moon);
  const light=(c,i,d,x,y,z)=>{const l=new T.PointLight(c,i,d);l.position.copy(at(x,y,z));l.userData.i=i;scene.add(l);return l};
  for(const t of G.torches)lamps.push(light(0xff7a2c,26,11,t[0]*.96,t[1]*.96,t[2]+45));for(const f of G.fires)lamps.push(light(0xff7a2c,34,9,f[0]*.95,f[1]*.95,160));
@@ -68,7 +69,10 @@ function stage(){
   void main(){vec2 d=u-.5;vec3 c=vec3(texture2D(tDiffuse,u+d*split).r,texture2D(tDiffuse,u).g,texture2D(tDiffuse,u-d*split).b);
   c=mix(vec3(dot(c,vec3(.213,.715,.072))),c,sat);c=((c-.5)*1.08+.5)*gain;float v=smoothstep(.42,1.02,length(d*vec2(asp,1.)));c=mix(c,vec3(.016,.004,.024),v*dark);
   c+=(n(gl_FragCoord.xy)-.5)*.035;c=mix(c,vec3(1.,.925,.84),flash);gl_FragColor=vec4(c,1.);}`});co.addPass(grade);
- shape('arena',0);shape('room',1);for(const[w,i]of[['arena',0],['room',1]]){const p=X.still(i);place(w,new Float32Array(mem.buffer,p),0,X.matrixCount());heat(w,.5)}}
+ shape('room',1);still('room',1)}
+const still=(w,i)=>{const p=X.still(i);place(w,new Float32Array(mem.buffer,p),0,X.matrixCount());heat(w,.5)};
+// Each warden has their own place: its dressing, its glass and its air
+function settle(n){const w='arena'+n,q=DATA.Places[n];if(!built.has(w)){shape(w,0);still(w,0)}for(let i=0;i<FOE.length;i++)for(const o of groups['arena'+i]||[])o.visible=i==n;scene.fog.color.set('#'+q.FogHex);scene.fog.density=+q.Fog;sun.color.set('#'+q.SunHex);sky.color.set('#'+q.SkyHex);dome.uniforms.low.value.set('#'+q.FogHex).multiplyScalar(2.1)}
 function size(){const w=innerWidth,h=innerHeight;turned=touch&&h>w;W=turned?h:w;H=turned?w:h;const s=$('stage').style;s.width=W+'px';s.height=H+'px';s.transform=turned?`translateX(${w}px) rotate(90deg)`:'';$('stage').classList.toggle('low',H<460);
  document.documentElement.style.setProperty('--u',Math.min(H/1080,W/1500)+'px');DPR=Math.min(devicePixelRatio||1,2);const c=$('hud');c.width=W*DPR;c.height=H*DPR;
  const most=touch?800:1440,k=Math.min(DPR,most/H)*scale;r.setPixelRatio(1);r.setSize(Math.round(W*k),Math.round(H*k),false);co.setPixelRatio(1);co.setSize(Math.round(W*k),Math.round(H*k));cam.aspect=W/H;grade.uniforms.asp.value=W/H}
@@ -76,7 +80,7 @@ function size(){const w=innerWidth,h=innerHeight;turned=touch&&h>w;W=turned?h:w;
 // ---------- States: menu, play, pause, evolve, won ----------
 let mode='title',watch=false,climb=false,run=store.get('run',null),intro=0,fell=null,F=null,live=null,seed=()=>1+Math.random()*2e9>>>0,seenWins=0,wonAt=0,orbit=.6;
 const show=m=>{mode=m;for(const i of['title','menu','story','pause','keys','evolve','won'])$(i).hidden=i!=m;$('stop').hidden=m!='play';if(m!='play'){X.letGo();clear();if(document.pointerLockElement)document.exitPointerLock()}snd.hush(m=='pause'||m=='evolve'||m=='keys')};
-function begin(tester,keep=0,points=3){const h=HERO[pick.hero],f=FOE[pick.foe];X.start(pick.hero,pick.foe,pick.level,pick.build,tester,points,keep,seed());shape(h,2+pick.hero);shape(f,6+pick.foe);for(const w of[...HERO,...FOE])if(groups[w])for(const o of groups[w])o.visible=w==h||w==f;live={h,f};seenWins=0;wonAt=0;watch=tester>=0;X.touching(touch?1:0)}
+function begin(tester,keep=0,points=3){const h=HERO[pick.hero],f=FOE[pick.foe];X.start(pick.hero,pick.foe,pick.level,pick.build,tester,points,keep,seed());settle(pick.foe);shape(h,2+pick.hero);shape(f,6+pick.foe);for(const w of[...HERO,...FOE])if(groups[w])for(const o of groups[w])o.visible=w==h||w==f;live={h,f};seenWins=0;wonAt=0;watch=tester>=0;X.touching(touch?1:0)}
 function fight(keep){snd.wake();store.set('pick',pick);begin(-1,keep);show('play');grab();intro=keep==1?0:INTRO;fell=null}
 const INTRO=4.2,idle=()=>mode=='title'||mode=='menu';
 // ---------- The climb: every warden in turn, one new power after each ----------
@@ -96,8 +100,8 @@ const best=()=>store.get('best',{}),bestKey=()=>`${live.h}-${live.f}-${pick.leve
 function options(){const rows=[['heroes',DATA.Classes,'hero',c=>c.Title],['foes',DATA.Bosses,'foe',c=>c.Title],['levels',DATA.Difficulty,'level',c=>c['---']],['builds',DATA.Builds,'build',c=>c['---']=='Fresh'?'No build':c['---']]];
  for(const[id,l,k,n]of rows){const b=$(id);b.replaceChildren(...l.map((c,i)=>{const e=el('button','',n(c));e.type='button';e.setAttribute('aria-pressed',pick[k]==i);e.onclick=()=>{snd.wake();if(pick[k]==i)return;pick[k]=i;store.set('pick',pick);options();if(k=='hero'||k=='foe')demo()};return e}))}
  const c=DATA.Classes[pick.hero],b=best()[`${HERO[pick.hero]}-${FOE[pick.foe]}-${pick.level}`];$('who').textContent=c.Line;$('how').textContent=HOW[pick.level];$('best').textContent=b?`Your best: ${clock(b.t)}, ${b.g} rank`:'Not beaten yet';
- const own=DATA.Powers.findIndex(p=>p['---']==c.Principle),tell=i=>{const p=DATA.Powers[i];$('gift').textContent=`${p.Art}. ${p.Does}${i==own?' Your strongest.':''}`;$('gift').style.color='#'+p.ColorHex;[...$('book').children].forEach((k,n)=>paintIcon(k,(own+n)%8,(own+n)%8==i))};
- $('book').replaceChildren(...DATA.Powers.map((_,n)=>{const k=document.createElement('canvas');k.width=k.height=108;k.title=DATA.Powers[(own+n)%8].Art;k.onclick=k.onmouseenter=()=>tell((own+n)%8);return k}));tell(own)}
+ const mine=c.Spells.split(' ').map(s=>DATA.Powers.findIndex(p=>p['---']==s)),own=mine[0],tell=i=>{const p=DATA.Powers[i];$('gift').textContent=`${p.Art}. ${p.Does}${i==own?' Your strongest.':''}`;$('gift').style.color='#'+p.ColorHex;[...$('book').children].forEach((k,n)=>paintIcon(k,mine[n],mine[n]==i))};
+ $('book').replaceChildren(...mine.map(i=>{const k=document.createElement('canvas');k.width=k.height=108;k.title=DATA.Powers[i].Art;k.onclick=k.onmouseenter=()=>tell(i);return k}));tell(own)}
 const HOW=['Gentle wardens, six flasks. Each fall makes the next try easier.','A fair fight, five flasks. Each fall helps you a little.','No help. They hit hard and you have four flasks.','For people who have beaten Hard. Three flasks.'];
 const grades=[['S','#ffd36b'],['A','#f3a35a'],['B','#d8c8b0'],['C','#a99c8d']];
 function won(){const[t,h,p,f]=F.won,s=(h==0?3:h<=2?2:h<=5?1:0)+(t<45?2:t<90?1:0)+(p>=3?1:0)+(f==0?1:0),g=grades[s>=5?0:s>=3?1:s>=1?2:3],b=best(),k=bestKey(),old=b[k];const isNew=!old||t<old.t;if(isNew){b[k]={t,g:g[0]};store.set('best',b)}
@@ -131,7 +135,15 @@ for(const n of['touchstart','touchmove','touchend','touchcancel'])view.addEventL
 function pads(dt){let a=0,s=0,y=0,p=0;padGuard=padDodge=false;const g=[...(navigator.getGamepads?.()||[])].find(g=>g&&g.mapping=='standard');if(!g)return[a,s,y,p];
  const v=x=>Math.abs(x)>.18?x:0,on=g.buttons.map(b=>b.pressed),hit=i=>on[i]&&!padWas[i];
  if(mode=='play'){s=v(g.axes[0]);a=-v(g.axes[1]);y=v(g.axes[2])*3*dt;p=v(g.axes[3])*1.6*dt;padGuard=on[4];padDodge=on[1];if(hit(5))press|=1;if(hit(7))press|=2;if(hit(2))press|=4;if(hit(6))press|=8;if(hit(10))press|=16;if(hit(3))press|=32;if(hit(11))press|=64;if(hit(0))press|=128;if(intro>0&&on.some((b,i)=>b&&!padWas[i])){intro=Math.min(intro,.5);press=0}if(hit(14))F?.near?ring():press|=256;if(hit(15))press|=256;if(hit(9))pause()}
- else if(hit(0)||hit(9))$({title:'climb',menu:'fight',story:'on',won:'next',keys:'keysClose'}[mode]||'resume').click();padWas=on;return[a,s,y,p]}
+ else{const x=(on[15]||g.axes[0]>.6?1:0)-(on[14]||g.axes[0]<-.6?1:0),z=(on[13]||g.axes[1]>.6?1:0)-(on[12]||g.axes[1]<-.6?1:0),now=performance.now();if(!x&&!z)padStep=0;else if(now>padStep){padStep=now+(padStep?170:380);padMove(x,z)}
+  if(hit(9))$(START[mode]||'resume').click();else if(hit(0)){const e=document.activeElement;(e&&$(mode).contains(e)&&e.matches('button')?e:$(START[mode]||'resume')).click()}else if(hit(1)){const b={menu:'back',keys:'keysClose',evolve:'close',pause:'resume',won:'leave'}[mode];if(b)$(b).click()}}
+ padWas=on;return[a,s,y,p]}
+// A controller walks the menus: the stick or D-pad goes to the nearest button that way, A presses it, B goes back
+const START={title:'climb',menu:'fight',story:'on',won:'next',keys:'keysClose',evolve:'close'};let padStep=0;
+function padMove(x,z){const all=[...$(mode).querySelectorAll('button,input')].filter(e=>!e.disabled&&e.offsetParent),c=e=>{const b=e.getBoundingClientRect();return[b.x+b.width/2,b.y+b.height/2]},from=document.activeElement;
+ if(!all.includes(from)){const first=$(START[mode]||'resume');(all.includes(first)?first:all[0])?.focus({focusVisible:true});return}
+ if(from.type=='range'&&x){x>0?from.stepUp():from.stepDown();from.oninput?.();return}
+ const[ax,ay]=c(from);let best=null,low=1e9;for(const e of all){if(e==from)continue;const[bx,by]=c(e),along=(bx-ax)*x+(by-ay)*z,off=Math.abs((bx-ax)*z)+Math.abs((by-ay)*x);if(along<4)continue;const w=along+off*2.2;if(w<low){low=w;best=e}}best?.focus({focusVisible:true});best?.scrollIntoView({block:'nearest'})}
 const rumble=(s,ms)=>{const g=[...(navigator.getGamepads?.()||[])].find(g=>g);g?.vibrationActuator?.playEffect?.('dual-rumble',{duration:ms,strongMagnitude:s,weakMagnitude:s*.6}).catch(()=>{});if(touch)try{navigator.vibrate?.(ms*.4)}catch{}};
 
 // ---------- The HUD ----------
@@ -147,7 +159,7 @@ let slots=[],tapped=[-1,0],foeGhost=1,redEdge=0;
 // Short lessons, one at a time, until each has been done once
 let taught=new Set(store.get('taught',[])),lesson=null,lessonAge=0,moved=0,lx=0,ly=0;
 const LESSONS=[['move','W A S D to walk, mouse to look. The warden waits ahead','Drag on the left to walk, on the right to look',()=>true],['hit','Left click to attack. Right click hits harder','Tap Attack. Strong hits harder',()=>F.boss],['roll','Space to roll. Go through the blows, not away from them','Tap Roll. Go through the blows, not away from them',()=>F.boss],
- ['cast','Press 1 to 8 for a spell. Every one is different','Tap a round icon for a spell. Every one is different',()=>F.boss],['guard','Gold edge: tap Shift as it lands and you parry it','Gold edge: tap Guard as it lands and you parry it',()=>F.boss],['drink','F drinks a flask','Tap Flask to heal',()=>F.boss&&F.hp<.5&&F.fl>0]];
+ ['cast','Press 1 for your first spell. Nobody else knows it','Tap a round icon to cast. Nobody else knows your spells',()=>F.boss],['guard','Gold edge: tap Shift as it lands and you parry it','Gold edge: tap Guard as it lands and you parry it',()=>F.boss],['drink','F drinks a flask','Tap Flask to heal',()=>F.boss&&F.hp<.5&&F.fl>0]];
 function coach(dt){if(intro>0)return;moved+=Math.min(20,Math.hypot(F.hero[0]-lx,F.hero[1]-ly));[lx,ly]=F.hero;const done=k=>{if(!taught.has(k)){taught.add(k);store.set('taught',[...taught]);if(lesson?.[0]==k)lesson=null}};
  if(moved>260&&!F.near)done('move');for(const e of F.ev){if(e=='Hit')done('hit');if(e=='Roll')done('roll');if(e=='Parry')done('guard');if(e=='Heal'||e=='Drink')done('drink');if(['Cinder','Sun','Rage','Gale','Tide','Rime','Breath','Cut'].includes(e))done('cast')}
  lessonAge+=dt;if(lesson&&(lessonAge>9||!lesson[3]())){if(lessonAge>9&&lesson[0]!='move')done(lesson[0]);lesson=null}if(!lesson){const n=LESSONS.find(l=>!taught.has(l[0])&&l[3]());if(n&&(taught.has('move')||n[0]=='move')){lesson=n;lessonAge=0}}}
@@ -188,7 +200,7 @@ export function frame(dt,draw=true){
  if(mode=='play'){const k=c=>down.has(c)?1:0,s=.0025*set.sens;const yaw=mx*s+py*set.sens+(k('ArrowRight')-k('ArrowLeft'))*2.4*dt,pit=my*.0018*set.sens+pp*set.sens+(k('ArrowDown')-k('ArrowUp'))*1.2*dt;const w=W/H*1080;
   const ask=X.input(k('KeyW')-k('KeyS')+pa,k('KeyD')-k('KeyA')+ps,yaw,pit,(k('ShiftLeft')||k('ShiftRight')||padGuard?1:0)|(k('Space')||padDodge?2:0),press,w,Math.min(150,Math.max(0,(w-1920)*.35)));press=mx=my=0;if(ask==1)ring();else if(ask==2)pause()}
  if(!stop||!F){const o=str(X.frame(stop?0:dt,W/H,mode=='play'?1:0));F=JSON.parse(o);const f=new Float32Array(mem.buffer,X.matrices(),X.matrixCount()),e=F.ends;
-  place(live.h,f,0,e[0]);place(live.f,f,e[0],e[1]);place('arena',f,e[1],e[2]);place('room',f,e[2],e[3]);for(const o of groups[live.f])o.visible=!F.him.hide;heat(live.h,F.me.heat);heat(live.f,F.him.heat);paint(live.h,F.me.tint,F.me.blade);paint(live.f,F.him.tint,F.him.blade);
+  place(live.h,f,0,e[0]);place(live.f,f,e[0],e[1]);place('arena'+FOE.indexOf(live.f),f,e[1],e[2]);place('room',f,e[2],e[3]);for(const o of groups[live.f])o.visible=!F.him.hide&&!window.boaAlone;heat(live.h,F.me.heat);heat(live.f,F.him.heat);paint(live.h,F.me.tint,F.me.blade);paint(live.f,F.him.tint,F.him.blade);
   glow(X.glows(),X.glowCount());solid(X.solids(),X.solidCount());
   if(!idle()){for(const[a,b,c]of F.snd)snd.own(a,b,c);snd.events(F.ev);for(const e of F.ev){if(e=='Hurt'||e=='GuardBreak')rumble(.8,180);else if(e=='Parry'||e=='PostureBreak')rumble(1,130);else if(e=='Hit')rumble(.3,60)}walked+=Math.hypot(F.hero[0]-wx,F.hero[1]-wy);if(walked>95){walked=0;if(!F.dead)snd.step()}}[wx,wy]=F.hero;
   if(mode=='play'&&!watch){coach(dt);for(const e of F.ev)if(e=='Died')fell={by:F.by,mercy:F.mercy}}
@@ -207,7 +219,7 @@ export function frame(dt,draw=true){
  ashes.material.uniforms.t.value+=stop?0:dt;ashes.material.uniforms.px.value=r.domElement.height;for(const m of shafts)m.material.uniforms.t.value+=dt;
  const q=at(F.hero[0],F.hero[1],260).lerp(cam.position,.55);q.y+=.8;key.position.copy(q);
  const low=mode=='play'?.045*(intro>0?Math.max(0,1-intro/1.3):1):0;low?cam.setViewOffset(W,H,0,H*low,W,H):cam.clearViewOffset();
- cam.fov=2*Math.atan(Math.tan(fov*Math.PI/360)*H/W)*180/Math.PI;cam.updateProjectionMatrix();bloom.strength=.42+F.flash*.7;
+ cam.fov=2*Math.atan(Math.tan(fov*Math.PI/360)*H/W)*180/Math.PI;cam.updateProjectionMatrix();window.boaLook?.(cam,F,at);bloom.strength=.42+F.flash*.7;
  const g=grade.uniforms;g.sat.value=1.12*(1-(idle()?0:.7*F.dread))*(1-(idle()?0:.45*F.calm))*(stop?.5:1);g.gain.value=(1-(idle()?0:.42*F.gloom))*(stop?.55:1);g.dark.value=Math.min(1,.62+.25*F.dread+.12*F.calm+.2*F.gloom);g.flash.value=Math.min(.3,F.flash*.35);g.split.value=.0012+F.flash*.012+F.dread*.004;g.t.value=performance.now()%1000/160;
  if(draw)co.render();hud()}
 function loop(t){const ms=t-last;last=t;pace(ms);try{frame(Math.min(.1,ms/1000))}catch(e){fail(e);return}requestAnimationFrame(loop)}
@@ -215,7 +227,7 @@ const fail=e=>{console.error(e);$('load').hidden=false;$('load').textContent='So
 
 const pause=()=>{$('retry').hidden=watch;$('pauseTitle').textContent=watch?'Watching':'Paused';$('quit').textContent=climb?'Save and leave':watch?'Stop watching':'Leave the fight';show('pause')};
 let keysFrom='title';const KEYS=()=>touch?[['Left side','Drag to move'],['Right side','Drag to look'],['Attack, Strong','A quick chain, or one slow heavy blow'],['Roll','Tap to dodge. Hold to sprint'],['Guard','Hold to block. Just in time: parry'],['Round icons','Tap a spell to cast it'],['Cast','Your last spell again'],['Gold edge','Parry it or roll'],['Red edge','Roll. A guard will not stop it'],['White ring','A trap. Hold your attack and wait']]
- :[['W A S D, mouse','Move and look'],['Left click or J','Attack, three in a row'],['Right click or K','Strong attack'],['Space','Dodge. Hold it to sprint'],['Shift','Guard. Just in time: parry'],['1 to 8','Cast a spell. 9 is your fused one'],['Wheel, X','Choose a spell, cast it again'],['R','Quick shot'],['F','Drink a flask'],['Q','Lock on'],['Gold edge','Parry it or roll'],['Red edge','Roll. A guard will not stop it'],['White ring','A trap. Hold your attack and wait'],['Esc','Pause']];
+ :[['W A S D, mouse','Move and look'],['Left click or J','Attack, three in a row'],['Right click or K','Strong attack'],['Space','Dodge. Hold it to sprint'],['Shift','Guard. Just in time: parry'],['1, 2, 3','Cast your own spells. The last number is your fused one'],['Wheel, X','Choose a spell, cast it again'],['R','Quick shot'],['F','Drink a flask'],['Q','Lock on'],['Gold edge','Parry it or roll'],['Red edge','Roll. A guard will not stop it'],['White ring','A trap. Hold your attack and wait'],['Esc','Pause']];
 function openKeys(){keysFrom=mode;$('keyTable').replaceChildren(...KEYS().map(([a,b])=>{const q=el('tr');q.append(el('td','',a),el('td','',b));return q}));show('keys')}
 $('keysClose').onclick=()=>keysFrom=='play'?resume():show(keysFrom);$('keysOpen').onclick=()=>openKeys();
 $('help').onclick=()=>{keysFrom='title';$('pauseTitle').textContent='Sound and controls';for(const i of['retry','quit'])$(i).hidden=true;$('resume').textContent='Back';show('pause')};

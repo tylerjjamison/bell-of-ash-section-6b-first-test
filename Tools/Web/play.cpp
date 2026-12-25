@@ -33,7 +33,7 @@ static float Wide = 1920, Margin = 0;
 
 static std::string Quote(const char* S) { std::string O = "\""; for (; *S; ++S) { if (*S == '"' || *S == '\\') { O += '\\'; } O += *S; } return O + "\""; }
 static void Add(const char* Format, ...) { char B[900]; va_list A; va_start(A, Format); vsnprintf(B, sizeof B, Format, A); va_end(A); Text += B; }
-static FV3 LanternAt(const Boa::FConfig& C) { return BoaLook::Scene(BoaLook::At(C.T.StartX - 45, Boa::Room.Y)); }
+static FV3 LanternAt(const Boa::FConfig& C) { return BoaLook::Scene(BoaLook::At(C.T.StartX - 45, Boa::Room.Y - 62)); }
 static std::vector<FV3> FiresAt() { std::vector<FV3> O; for (double A : Boa::Braziers) { O.push_back({ float(std::cos(A) * (RoomWide - 56)), float(std::sin(A) * (RoomWide - 56)), 0 }); } return O; }
 
 // ---------- Starting ----------
@@ -47,7 +47,7 @@ OUT(start) void Start(int Class, int Boss, int Level, int Build, int Tester, int
 	FRow Extra = Csv("/DT_BoaBuilds.csv").at(size_t(Build)); const auto N = [&](const char* K) { return std::atof(Extra.at(K).c_str()); };
 	Tab.Fight.Vigor += N("Vigor"); Tab.Fight.Endurance += N("Endurance"); Tab.Fight.Strength += N("Strength"); Tab.Fight.Intelligence += N("Intelligence");
 	ABoaPawn& Pw = G->Pw; Pw.Tables = &Tab; Pw.Sim.C = Tab.Fight; Pw.Sim.C.Path = Path; Pw.Sim.C.bBook = true; Pw.Sim.Chosen = Chosen; Pw.Sim.Free = Free; Pw.Sim.Falls = Falls; Pw.Sim.Points = Points; Pw.Sim.bBossGift = bGift; Pw.Sim.GiftOf = GiftOf;
-	G->Lantern = LanternAt(Tab.Fight); G->Fires = FiresAt(); G->Arena = BuildArena(RoomWide, G->Lantern, Tab.Look); G->Room = BuildBellRoom(RoomWide, G->Lantern, G->Fires);
+	G->Lantern = LanternAt(Tab.Fight); G->Fires = FiresAt(); G->Arena = BuildArena(RoomWide, G->Lantern, Tab.Look, Tab.Dress); G->Room = BuildBellRoom(RoomWide, G->Lantern, G->Fires);
 	for (FModel* M : { &G->Arena.Model, &G->Room }) { for (auto& Node : M->Nodes) { for (auto& Part : Node.Parts) { Part.Clear(); } } }
 	G->Hero.Model = BuildHero(Heroes[Class]); G->Foe.Model = BuildBoss(Foes[Boss]);
 	Pw.Camera = &G->Cam; Pw.MagicLight = &G->Spell; Pw.LampLight = &G->Lamp; Pw.Fx = &G->Fx; Pw.Hero = &G->Hero; Pw.Foe = &G->Foe; Pw.bTouch = bTouch;
@@ -71,7 +71,7 @@ static FModel Shape;
 OUT(shape) const char* MakeShape(int Which, float Coarse)
 {
 	const FTables& Tab = G->Tab; Shape = FModel();
-	if (Which == 0) { Shape = BuildArena(RoomWide, G->Lantern, Tab.Look).Model; Sculpt(Shape, Tab.Look, 150); }
+	if (Which == 0) { Shape = BuildArena(RoomWide, G->Lantern, Tab.Look, Tab.Dress).Model; Sculpt(Shape, Tab.Look, 150 * Coarse); }
 	else if (Which == 1) { Shape = BuildBellRoom(RoomWide, G->Lantern, G->Fires); Sculpt(Shape, Tab.Look, 30); }
 	else if (Which < 6) { Shape = BuildHero(Heroes[Which - 2]); Sculpt(Shape, Tab.Look, 4.5f * Coarse); }
 	else { Shape = BuildBoss(Foes[Which - 6]); Sculpt(Shape, Tab.Look, (Which == 7 ? 4.5f : 9.f) * Coarse); }

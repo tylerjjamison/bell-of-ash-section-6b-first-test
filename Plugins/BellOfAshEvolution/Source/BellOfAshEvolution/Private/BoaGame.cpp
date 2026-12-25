@@ -63,7 +63,7 @@ void ABoaPawn::BeginPlay()
 	bAutoplay = FParse::Param(FCommandLine::Get(), TEXT("BoaAutoplay"));
 
 	UWorld* World = GetWorld();
-	const FVector Lantern = BoaLook::At(Sim.C.T.StartX - 45.0, Boa::Room.Y);
+	const FVector Lantern = BoaLook::At(Sim.C.T.StartX - 45.0, Boa::Room.Y - 62.0);
 	for (const double Angle : Boa::Braziers)
 	{
 		const double R = Boa::Room.R - Boa::BrazierInset;
@@ -73,8 +73,7 @@ void ABoaPawn::BeginPlay()
 	if (bBuildArena)
 	{
 		const float Radius = static_cast<float>(Boa::Room.R * BoaLook::Scale);
-		Arena = World->SpawnActor<AEvoArena>();
-		Arena->Build(Radius, Lantern, *Tables);
+		SpawnArena();
 		BellRoom = World->SpawnActor<AEvoModelActor>();
 		BellRoom->Show(EvoScene::BuildBellRoom(Radius, BoaLook::Scene(Lantern), Fires), *Tables, 30.f);
 	}
@@ -109,6 +108,18 @@ void ABoaPawn::SpawnHero()
 	Hero = GetWorld()->SpawnActor<AEvoFighterVisual>();
 	Hero->Show(EvoScene::BuildHero(TCHAR_TO_UTF8(*Tables->HeroRow.ToString())), *Tables, 4.5f);
 	Hero->SetActorHiddenInGame(HeroCustom != nullptr);
+}
+
+// The same room for every boss, dressed and lit as their own place
+void ABoaPawn::SpawnArena()
+{
+	if (!bBuildArena) { return; }
+	if (Arena) { Arena->Destroy(); }
+	const FBoaPlacesRow& Place = Tables->Place;
+	const auto Hex = [](const FString& Text) { return FLinearColor(FColor::FromHex(Text)); };
+	Arena = GetWorld()->SpawnActor<AEvoArena>();
+	Arena->Build(static_cast<float>(Boa::Room.R * BoaLook::Scale), BoaLook::At(Sim.C.T.StartX - 45.0, Boa::Room.Y - 62.0), *Tables, EvoScene::FindDress(TCHAR_TO_UTF8(*Place.Dress)));
+	Arena->Tone(Hex(Place.GlassHex), Hex(Place.GlassDeepHex), Hex(Place.FogHex), Hex(Place.SunHex), Hex(Place.SkyHex), Hex(Place.StoneHex));
 }
 
 void ABoaPawn::SpawnBoss()
@@ -170,9 +181,9 @@ void ABoaPawn::Restart(FName ClassRow, FName BuildRow, FName BossRow)
 	Sim.Points = Points; Sim.bBossGift = bGift; Sim.GiftOf = GiftOf;
 	Sim.Reset(static_cast<unsigned>(FMath::Rand()) + 1u);
 	HeroAt = HeroWas = BoaLook::At(Sim.P.X, Sim.P.Y); BossAt = BossWas = BoaLook::At(Sim.B.X, Sim.B.Y);
-	Rises.Reset(); ClearEffects(); BossDeadFor = 0.f; Yaw = 0.f; bCameraPlaced = false;
+	Rises.Reset(); ClearEffects(); BossDeadFor = 0.f; Yaw = 0.f; Pitch = 0.2f; bCameraPlaced = false;
 	if (!bSame) { SpawnHero(); }
-	if (BossRow != BossWasRow) { SpawnBoss(); }
+	if (BossRow != BossWasRow) { SpawnArena(); SpawnBoss(); }
 	RefreshMagic();
 }
 void ABoaPawn::ClearEffects() { Spikes.Reset(); Cracks.Reset(); Trail.Reset(); Pulses.Reset(); Slashes.Reset(); }
@@ -379,7 +390,7 @@ void ABoaPawn::ReadInput(float DeltaSeconds)
 		if (Sim.Stage() == 0 && !Sim.C.bBook) { Say(bTouch ? TEXT("OneArtTouch") : TEXT("OneArt")); }
 		else { Sim.PickNext(); RefreshMagic(); MessageText = Tables->ArtName(Sim, Sim.Held().Art); MessageAge = 0.f; }
 	}
-	// 1 to 9 cast straight from the book, in the order the HUD shows them
+	// The number keys cast straight from the book, in the order the HUD shows them
 	if (Sim.C.bBook)
 	{
 		const FKey Numbers[] = { EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five, EKeys::Six, EKeys::Seven, EKeys::Eight, EKeys::Nine };
@@ -430,6 +441,33 @@ void ABoaPawn::ShedAsh(const FVector& At, const FVector& Way, int32 Count, float
 	}
 }
 
+// What each fighter leaves in the air while they dodge
+void ABoaPawn::DodgeTrail(float K, float Was, float Dt)
+{
+	const FName Who = Tables->HeroRow;
+	const bool bIron = Who == TEXT("Unbroken"), bWater = Who == TEXT("Shrimp"), bCurse = Who == TEXT("Curseborn");
+	if (bIron && Was < 0.36f && K >= 0.36f)
+	{
+		// Plate on stone
+		EvoAudio::Play(this, EEvoSound::Whack, 0.45f, 0.75f); Shake = FMath::Max(Shake, 2.5f);
+		if (Sim.P.Way != Boa::EWay::Back) { Fx->Burst(HeroAt + FVector(0, 0, 8), FVector(0, 0, 1), 9, 260.f, 1.f, 2.2f, 0.35f, BoaLook::Gold, 8.f); }
+	}
+	if (Was < 0.8f && K >= 0.8f) { Fx->Burst(HeroAt + FVector(0, 0, 6), FVector(0, 0, 1), bIron ? 9 : 5, 130.f, 1.f, bIron ? 6.f : 4.f, 0.5f, BoaLook::Rock, 0.f); }
+	const FVector Along(FMath::Cos(Sim.P.RollDir), FMath::Sin(Sim.P.RollDir), 0.0);
+	for (float Left = Dt * 150.f; Left > 0.f && K < 0.8f; Left -= 1.f)
+	{
+		if (Left < 1.f && FMath::FRandRange(0.f, 1.f) > Left) { break; }
+		FRise Bit;
+		Bit.At = HeroAt + FVector(FMath::FRandRange(-22.f, 22.f), FMath::FRandRange(-22.f, 22.f), FMath::FRandRange(6.f, bIron ? 70.f : 130.f));
+		Bit.Age = 0.f; Bit.Life = FMath::FRandRange(0.25f, 0.6f); Bit.Size = FMath::FRandRange(1.2f, 2.8f);
+		Bit.Velocity = Along * -FMath::FRandRange(20.f, 90.f) + FVector(0, 0, bWater ? FMath::FRandRange(-60.f, 10.f) : FMath::FRandRange(0.f, 40.f));
+		const bool bLit = FMath::FRandRange(0.f, 1.f) < (bIron ? 0.1f : 0.45f);
+		Bit.Color = !bLit ? Tables->Palette.Colors[EvoScene::S_Ash] : bIron ? BoaLook::Ember : bCurse ? Tables->Palette.Colors[EvoScene::S_Ruby] : Tables->PowerColor(bWater ? Boa::EPrinciple::Water : Boa::EPrinciple::Wind);
+		Bit.Glow = bLit ? 5.f : 0.f;
+		Rises.Add(Bit);
+	}
+}
+
 void ABoaPawn::HandleEvents()
 {
 	using Boa::EEvent;
@@ -461,7 +499,12 @@ void ABoaPawn::HandleEvents()
 			Fx->Burst(Where + FVector(0, 0, 100), Way, 12, 480.f, 0.7f, 5.f, 0.5f, FLinearColor(0.45f, 0.02f, 0.03f), 2.f);
 			break;
 		case EEvent::Land: Sound(EEvoSound::Whack, 0.3f, 0.6f); Shake = FMath::Max(Shake, 4.f); Fx->Burst(Where, FVector(0, 0, 0.4), 7, 260.f, 0.9f, 6.f, 0.6f, BoaLook::Rock, 0.f); break;
-		case EEvent::Roll: Moment = TEXT("Roll"); Fx->Burst(Where, -Way, 6, 180.f, 0.6f, 5.f, 0.5f, BoaLook::Rock, 0.f); break;
+		case EEvent::Roll:
+			// The shape you were standing in stays behind for a moment, in ash
+			Moment = TEXT("Roll"); Fx->Burst(Where, -Way, 8, 200.f, 0.6f, 5.f, 0.5f, BoaLook::Rock, 0.f); ShedAsh(Where, Way, 26, 34.f);
+			Sound(EEvoSound::Whack, 0.28f, 2.3f);
+			if (Tables->HeroRow == TEXT("Unbroken")) { Sound(EEvoSound::Clang, 0.16f, 0.45f); }
+			break;
 		case EEvent::Drink: Moment = TEXT("Drink"); break;
 		case EEvent::Heal: Linger(Where + FVector(0, 0, 60), 45.f, 22, FLinearColor(0.27f, 0.77f, 1.f), 6.f); break;
 		case EEvent::Breath:
@@ -641,7 +684,7 @@ void ABoaPawn::ShowHero(float Dt)
 		break;
 	}
 	case Boa::EPlayer::Block: WantYaw = -52.f; WantPitch = 42.f; Lean = -4.f; Rate = 30.f; break;
-	case Boa::EPlayer::Roll: Spin = -360.f * FMath::Clamp(T / 0.42f, 0.f, 1.f); if (Spin <= -360.f) { Spin = 0.f; } break;
+	case Boa::EPlayer::Roll: Rate = 30.f; break;	// the body is posed by DodgePose
 	case Boa::EPlayer::Cast:
 	{
 		if (IsGale()) { WantYaw = 109.f; WantPitch = 0.f; Lean = T < static_cast<float>(Sim.C.T.GaleDash) ? -34.f : -8.f; Rate = 40.f; break; }
@@ -662,6 +705,15 @@ void ABoaPawn::ShowHero(float Dt)
 	const float Face = BoaLook::Deg(P.Face);
 	const FVector Forward(FMath::Cos(P.Face), FMath::Sin(P.Face), 0.0);
 	const bool bWind = Sim.Has(Boa::EPrinciple::Wind);
+	EvoScene::FDodgeCue& Leap = Hero->Dodge;
+	const float WasAt = Leap.bOn ? Leap.K : 0.f;
+	Leap.bOn = P.State == Boa::EPlayer::Roll;
+	if (Leap.bOn)
+	{
+		Leap.Class = TCHAR_TO_UTF8(*Tables->HeroRow.ToString()); Leap.Way = static_cast<int>(P.Way); Leap.bMirror = P.Dodged % 2 == 0;
+		Leap.K = FMath::Clamp(T / static_cast<float>(Sim.C.Dodges[Leap.Way].Time), 0.f, 1.f);
+		DodgeTrail(Leap.K, WasAt, Dt);
+	}
 	if (Hero->IsJointed())
 	{
 		EvoScene::FCue& Cue = Hero->Cue;
@@ -1220,7 +1272,7 @@ void ABoaPawn::UpdateCamera(float Dt)
 	if (Sim.bLock)
 	{
 		if (!Sim.B.bUnder) { Yaw = BoaLook::TurnTo(Yaw, FMath::Atan2(BossAt.Y - HeroAt.Y, BossAt.X - HeroAt.X), 5.f * Dt); }	// under the floor he is right beneath you
-		Pitch = FMath::Lerp(Pitch, 0.42f, BoaLook::Near(2.4f, Dt));
+		Pitch = FMath::Lerp(Pitch, 0.34f, BoaLook::Near(2.4f, Dt));
 	}
 	// Pull in when a wall is behind the camera, and rise to look over the hero
 	const float Full = static_cast<float>(Sim.C.T.CameraDistance), Flat = FMath::Cos(Pitch);
@@ -1229,7 +1281,7 @@ void ABoaPawn::UpdateCamera(float Dt)
 	for (float K = 0.8f; K <= Full; K += 0.2f)
 	{
 		const FVector At = HeroAt + Back * (K * Flat * 100.f);
-		const bool bOpen = FVector2D(At.X, At.Y).Size() < Boa::Room.R * BoaLook::Scale - 12.0 || (At.X < 0.0 && At.X > -1290.0 && FMath::Abs(static_cast<float>(At.Y)) < 148.f);
+		const bool bOpen = FVector2D(At.X, At.Y).Size() < Boa::Room.R * BoaLook::Scale - 12.0 || (At.X < 0.0 && At.X > -1660.0 && FMath::Abs(static_cast<float>(At.Y)) < 148.f);
 		if (bBuildArena && !bOpen) { break; }
 		Room = K;
 	}
@@ -1368,7 +1420,7 @@ void ABoaHUD::DrawHUD()
 	}
 	if (bTouch) { DrawTouch(*Pawn); return; }
 	if (!Pawn->bShowHelp) { Text(TEXT("H  Keys"), Wide - 160.f, 50, 22, Dim); return; }
-	const FString Magic = Sim.C.bBook ? FString(TEXT("1 to 9  Spells        X  Last spell        R  Shoot")) : Sim.Stage() > 0 ? FString::Printf(TEXT("X  %s     C  %s     R  Shoot"), *Pawn->Tables->ArtName(Sim, Sim.Held().Art), *Pawn->Tables->ArtName(Sim, Sim.Next())) : FString::Printf(TEXT("X  %s        R  Shoot"), *Pawn->Tables->ArtName(Sim, Sim.Held().Art));
+	const FString Magic = Sim.C.bBook ? FString(TEXT("1, 2, 3  Your spells        X  Last spell        R  Shoot")) : Sim.Stage() > 0 ? FString::Printf(TEXT("X  %s     C  %s     R  Shoot"), *Pawn->Tables->ArtName(Sim, Sim.Held().Art), *Pawn->Tables->ArtName(Sim, Sim.Next())) : FString::Printf(TEXT("X  %s        R  Shoot"), *Pawn->Tables->ArtName(Sim, Sim.Held().Art));
 	const TCHAR* Lines[] = {
 		TEXT("WASD  Move        Mouse  Camera"), TEXT("Left click / J  Attack (three-hit chain)"), TEXT("Right click / K  Strong attack"), TEXT("Shift  Guard. Just in time: parry"),
 		TEXT("Space  Dodge. Hold: sprint"), TEXT("Q / middle click  Lock on"), *Magic, TEXT("F  Flask        E  Rest at the lantern"), TEXT("At the lantern:  C  Class   V  Build   T  Evolve   N  Boss"), TEXT("T  Next spell        C  Cast the next one"), TEXT("P  Watch a playtester"), TEXT(""),

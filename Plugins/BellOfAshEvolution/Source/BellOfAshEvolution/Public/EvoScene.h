@@ -9,7 +9,7 @@
 	X(Eclipse) X(EclipseDisc) X(Bone) X(Cloth) X(Dark) X(Shard) X(FoeSkin) X(FoeIron) X(FoeCloth) X(FoeEye) \
 	X(Steel) X(Mail) X(Cape) X(Robe) X(RobeTrim) X(Wax) X(RedEye) X(Ash) X(AshFire) \
 	X(Coat) X(CoatDark) X(Skin) X(Hat) X(Prawn) X(PrawnDark) X(Hoodie) X(HoodieDark) X(Trouser) X(Ruby) X(Leather) X(LeatherDark) X(Hair) X(PaleSkin) \
-	X(Vestment) X(VestmentDark) X(GraveFire)
+	X(Vestment) X(VestmentDark) X(GraveFire) X(Glass) X(GlassDeep)
 
 #define EVO_LOOK(X) \
 	X(SunIntensity) X(SunPitch) X(SunYaw) X(SkyIntensity) X(FogDensity) X(FogFalloff) X(VolumetricFog) X(FogThickness) \
@@ -87,7 +87,8 @@ namespace EvoScene
 	};
 	struct FModel { std::vector<FNode> Nodes; float BladeLength = 0, Grain = 0; bool bJointed = false; FV3 Glass{ 13.6f, 0, 54 }; };	// Grain picks where the cracks run. Glass is where a carried lamp shines, on the piece that hangs
 
-	struct FPose { float SwingYaw = 0, SwingPitch = 0, Lean = 0, Spin = 0, Run = 0, Phase = 0, Time = 0, Trail = 0, Reach = 0, Grip = 0, GripRoll = 0; bool bBare = false; FPlace Bones[NumBones]; };
+	struct FPose { float SwingYaw = 0, SwingPitch = 0, Lean = 0, Spin = 0, Run = 0, Phase = 0, Time = 0, Trail = 0, Reach = 0, Grip = 0, GripRoll = 0; bool bBare = false; FPlace Bones[NumBones];
+		bool bDodge = false; FPlace Body; FTurn Legs[2], Neck; };	// a dodge moves the whole body, set by DodgePose in EvoMotion.h
 	FPlace PoseNode(const FNode& N, const FPose& P);
 
 	void Sculpt(FModel& Model, const FLook& Look, float Detail);	// Detail is the longest edge left, in cm
@@ -107,7 +108,10 @@ namespace EvoScene
 	FModel BuildBellRoom(float Radius, FV3 Lantern, const std::vector<FV3>& Braziers);	// what the first boss room adds to the arena
 
 	struct FArena { FModel Model; std::vector<FV3> Torches; FV3 Ember; };
-	FArena BuildArena(float Radius, FV3 Ember, const FLook& Look);
+	// Each boss's place is the same room, dressed by who was burned there
+	enum class EDress { Bells, Lanterns, Bones };
+	EDress FindDress(const char* Name);	// Bells when the name is unknown
+	FArena BuildArena(float Radius, FV3 Ember, const FLook& Look, EDress Dress = EDress::Bells);
 	FTurn SunTurn(const FLook& Look);
 	void AddFlame(FPart& Outer, FPart& Core, FV3 At, float Size, float Time, float Seed);
 	// Orbiting pieces around a fighter. Style: 0 calm rings (Stillness), 1 fast slivers (Wind), 2 rising embers (Fire)

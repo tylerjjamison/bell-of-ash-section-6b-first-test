@@ -162,6 +162,7 @@ void AEvoFighterVisual::Animate(const FVector& Location, float YawDegrees, float
 	Pose.Phase = Phase; Pose.Time = Clock;
 	Pose.Trail = Gust + CloakTrail * FMath::Clamp(Speed / 700.f, 0.f, 1.f);
 	if (Model.bJointed) { Mover.Step(Pose, Cue, DeltaSeconds); }
+	if (Dodge.bOn) { EvoScene::DodgePose(Dodge, Model.bJointed, Pose); }
 	SetActorLocationAndRotation(Location, FRotator(0, YawDegrees, 0));
 	ApplyPose(Pose);
 }
@@ -338,10 +339,10 @@ UPointLightComponent* AEvoArena::AddLight(const FVector& Location, const FLinear
 	return Light;
 }
 
-void AEvoArena::Build(float Radius, const FVector& Ember, const UEvoTables& Tables)
+void AEvoArena::Build(float Radius, const FVector& Ember, const UEvoTables& Tables, EvoScene::EDress Dress)
 {
 	const EvoScene::FLook& Look = Tables.Look;
-	const EvoScene::FArena Made = EvoScene::BuildArena(Radius, FromWorld(Ember), Look);
+	const EvoScene::FArena Made = EvoScene::BuildArena(Radius, FromWorld(Ember), Look, Dress);
 	Show(Made.Model, Tables, 75.f);
 	Torches = Made.Torches;
 	EmberAt = Made.Ember;
@@ -367,6 +368,7 @@ void AEvoArena::Build(float Radius, const FVector& Ember, const UEvoTables& Tabl
 	Dusk->bAtmosphereSunLight = true;
 	Dusk->VolumetricScatteringIntensity = 1.5f;
 	Dusk->RegisterComponent();
+	SunLight = Dusk;
 
 	USkyLightComponent* Ambient = NewObject<USkyLightComponent>(this);
 	Ambient->SetMobility(EComponentMobility::Movable);
@@ -375,6 +377,7 @@ void AEvoArena::Build(float Radius, const FVector& Ember, const UEvoTables& Tabl
 	Ambient->Intensity = Look.SkyIntensity;
 	Ambient->LightColor = FColor(190, 180, 255);
 	Ambient->RegisterComponent();
+	SkyLight = Ambient;
 
 	UExponentialHeightFogComponent* Fog = NewObject<UExponentialHeightFogComponent>(this);
 	Fog->SetMobility(EComponentMobility::Movable);
@@ -385,6 +388,23 @@ void AEvoArena::Build(float Radius, const FVector& Ember, const UEvoTables& Tabl
 	Fog->SetFogCutoffDistance(Look.EclipseDistance * 0.9f);	// keeps the eclipse sharp
 	Fog->SetVolumetricFog(Look.VolumetricFog > 0.f);
 	Fog->SetVolumetricFogExtinctionScale(Look.FogThickness);
+	FogPart = Fog;
+}
+
+void AEvoArena::Tone(const FLinearColor& Glass, const FLinearColor& GlassDeep, const FLinearColor& FogColor, const FLinearColor& SunColor, const FLinearColor& SkyColor, const FLinearColor& Stone)
+{
+	const auto Tint = [this](int32 Slot, const FLinearColor& Color)
+	{
+		if (SlotMaterials.IsValidIndex(Slot) && SlotMaterials[Slot]) { Colors.Colors[Slot] = Color; Paint(SlotMaterials[Slot], Color, Colors.Glow[Slot]); }
+	};
+	Tint(EvoScene::S_Glass, Glass);
+	Tint(EvoScene::S_StoneLight, Stone * 1.6f);
+	Tint(EvoScene::S_StoneDark, Stone * 0.45f);
+	Tint(EvoScene::S_Stone, Stone);
+	Tint(EvoScene::S_GlassDeep, GlassDeep);
+	if (SunLight) { SunLight->SetLightColor(SunColor); }
+	if (SkyLight) { SkyLight->SetLightColor(SkyColor); }
+	if (FogPart) { FogPart->SetFogInscatteringColor(FogColor); }
 }
 
 void AEvoArena::Breathe(AEvoFx& Fx, const EvoScene::FLook& Look, const FLinearColor& Mood, float MoodAmount, float Time)

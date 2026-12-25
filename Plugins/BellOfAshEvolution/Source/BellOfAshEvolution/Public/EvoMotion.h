@@ -16,6 +16,10 @@ namespace EvoScene
 	float StrikeFrame(const FClip& Clip, float T, float WindUp, float Active, float Recover);
 	void PlaceBody(const FBody& Body, FPose& Pose);
 
+	// A dodge, from 0 to 1. Way is 0 ahead, 1 left, 2 right, 3 back. Each fighter has their own four, in EvoMotion.cpp.
+	struct FDodgeCue { bool bOn = false, bMirror = false; std::string Class; int Way = 0; float K = 0; };
+	void DodgePose(const FDodgeCue& Cue, bool bJointed, FPose& Pose);
+
 	// What the fighter is doing now. WindUp above 0 makes it a blow.
 	struct FCue { const char* Clip = "Idle"; float T = 0, WindUp = 0, Active = 0, Recover = 0, Reach = 0; bool bRope = false; };
 

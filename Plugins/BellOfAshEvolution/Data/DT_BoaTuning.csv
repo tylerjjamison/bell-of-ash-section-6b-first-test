@@ -15,7 +15,7 @@ SprintStamina,15,Per second
 SprintDelay,0.2,Hold dodge this long to sprint
 TurnRate,14,
 SwingTurnRate,8,
-RollCost,22,
+RollCost,18,17.3 is 22. Each dodge multiplies this by its Cost in DT_BoaDodges
 RollTime,0.5,
 RollFast,400,
 RollSlow,110,
@@ -301,5 +301,10 @@ CorvaneBuryDamage,34,
 CorvaneBuryRadius,88,
 CorvaneBuryRest,1.7,The opening after the last one
 SpellRegen,4,New: focus that comes back each second when you know every spell
-SpellFloor,0.8,"New: a spell far from your nature is never weaker than this share. Your own is 1"
+SpellFloor,1,New: every spell in a fighter's own list is at least this strong
 MercyMost,5,New: falls that make the next try gentler
+QuickDodge,1,New: in a fight a dodge starts when the button goes down. 0 waits for its release as 17.3 does
+DodgeWays,1,New: four different dodges for each fighter from DT_BoaDodges. 0 is the one roll of 17.3
+DodgeCancel,0.1,New: share of a swing's recovery before you can dodge out of it
+DodgeWindUp,0.6,New: share of a swing's wind-up in which you can still change your mind and dodge
+DodgeHurt,0.2,New: seconds after being hit before you can dodge

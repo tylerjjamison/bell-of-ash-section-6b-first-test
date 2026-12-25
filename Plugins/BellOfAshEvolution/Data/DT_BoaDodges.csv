@@ -1,0 +1,17 @@
+---,Title,Time,Fast,Slow,FastTime,SafeTo,Cost
+UnbrokenAhead,Shoulder roll,0.5,415,120,0.36,0.4,1
+UnbrokenLeft,Barrel roll,0.46,400,110,0.32,0.36,0.95
+UnbrokenRight,Barrel roll,0.46,400,110,0.32,0.36,0.95
+UnbrokenBack,Guarded step,0.38,390,60,0.26,0.32,0.7
+ZenksAhead,Deck slide,0.46,470,150,0.34,0.38,0.95
+ZenksLeft,Cartwheel,0.46,440,120,0.34,0.38,0.9
+ZenksRight,Cartwheel,0.46,440,120,0.34,0.38,0.9
+ZenksBack,Back handspring,0.48,430,90,0.36,0.4,0.85
+ShrimpAhead,Bow and glide,0.5,400,160,0.4,0.42,1
+ShrimpLeft,Eddy,0.46,390,130,0.36,0.38,0.9
+ShrimpRight,Eddy,0.46,390,130,0.36,0.38,0.9
+ShrimpBack,Tail snap,0.4,560,70,0.26,0.34,0.8
+CursebornAhead,Dive roll,0.48,450,130,0.34,0.38,1
+CursebornLeft,Aerial,0.48,430,110,0.36,0.4,0.95
+CursebornRight,Aerial,0.48,430,110,0.36,0.4,0.95
+CursebornBack,Back tuck,0.5,420,80,0.38,0.42,0.9

@@ -8,9 +8,12 @@ static void Check(bool bOk, const std::string& What) { ++Checks; if (!bOk) { ++F
 int main(int, char** Arg)
 {
 	const std::string Dir = Arg[1]; const EEvent Tells[] = { EEvent::Cinder, EEvent::Sun, EEvent::Rage, EEvent::Gale, EEvent::Tide, EEvent::Rime, EEvent::Breath, EEvent::Cut };
+	int Known[Powers] = {};
 	for (const char* Class : { "Unbroken", "Zenks", "Shrimp", "Curseborn" })
 	{
 		FSim S; S.C = LoadBoa(Dir, 1, Class); S.C.bBook = true; S.Reset(3);
+		Check(S.Book().size() == S.C.Spells.size() && !S.C.Spells.empty(), std::string(Class) + " knows only their own spells"); for (EPrinciple One : S.C.Spells) { ++Known[int(One)]; }
+		S.C.Spells.clear(); S.Reset(3);	// from here on, every spell in every hand
 		Check(S.Book().size() == 8 && S.Book()[0].Which == S.C.Principle && S.Lead() == S.C.Principle, std::string(Class) + " opens the book at their own spell");
 		for (int I = 0; I < Powers; ++I)
 		{
@@ -21,7 +24,8 @@ int main(int, char** Arg)
 			if (EPrinciple(I) != EPrinciple::Water && EPrinciple(I) != EPrinciple::Stillness) Check(S.B.HP < Before, std::string(Class) + " hurts with " + PowerName(EPrinciple(I)));
 		}
 	}
-	FSim S; S.C = LoadBoa(Dir, 1, "Unbroken"); S.C.bBook = true; S.Reset(3); S.P.Focus = 100;
+	for (int N : Known) Check(N == 1, "every spell belongs to exactly one fighter");
+	FSim S; S.C = LoadBoa(Dir, 1, "Unbroken"); S.C.Spells.clear(); S.C.bBook = true; S.Reset(3); S.P.Focus = 100;
 	// Choosing in the middle of a cast does not change that cast
 	S.Pick({ EArt::Free, EPrinciple::Cold }); S.Press(EAct::Magic); S.Tick(); S.Tick(); Check(S.Casting(EPrinciple::Cold), "casting cold");
 	S.Pick({ EArt::Free, EPrinciple::Fire }); Check(S.Casting(EPrinciple::Cold) && S.Lead() == EPrinciple::Fire, "a new choice waits for the cast"); for (int I = 0; I < 90; ++I) S.Tick(); Check(S.Free == EPrinciple::Fire, "and is taken up after it");

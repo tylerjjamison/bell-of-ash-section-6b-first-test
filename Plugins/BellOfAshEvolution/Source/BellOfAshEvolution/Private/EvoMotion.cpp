@@ -1,6 +1,7 @@
 #include "EvoMotion.h"
 #include <algorithm>
 #include <cmath>
+#include <vector>
 
 namespace EvoScene
 {
@@ -67,6 +68,142 @@ namespace EvoScene
 			Out[I ? B_ThighR : B_ThighL] = Bone(Hip + D[D_Hips] * (Side * HipHalf), Leg, Knee);
 			Out[I ? B_ShinR : B_ShinL] = Bone(Hip + (I ? KneeR : KneeL), Low, Knee);
 		}
+	}
+
+	// ---------- Dodges ----------
+	// One moment of a dodge. Angles are in degrees, and right-hand: a dodge to the left is the same one in a mirror.
+	// Pitch below 0 tips forward, Roll above 0 tips to the right. Legs and Knees swing forward above 0. Hop is cm off the floor.
+	struct FKey { float T, Pitch, Roll, Yaw, LegL, LegR, Spread, KneeL, KneeR, Neck, ArmYaw, ArmPitch, Hop, Size, Trail; };
+	struct FDodgeAnim { const char* Class; int Way; std::vector<FKey> Keys; };
+	static const std::vector<FDodgeAnim>& Dodges()
+	{
+		static const std::vector<FDodgeAnim> All =
+		{
+			// The Unbroken: weight. He throws a shoulder at the floor and lets the armor carry him over.
+			{ "Unbroken", 0, {
+				{ 0,	-14, 0, 0,		24, -26, 0,		0, 0,		-10,	10, -8,		0, 1, 20 },
+				{ .14f,	-62, 16, -10,	50, 8, 4,		-50, -30,	-50,	44, -28,	0, .97f, 46 },
+				{ .34f,	-158, 26, -16,	98, 84, 6,		-100, -95,	-58,	64, -40,	0, .9f, 60 },
+				{ .56f,	-262, 14, -8,	104, 92, 6,		-105, -100,	-52,	58, -34,	0, .9f, 50 },
+				{ .76f,	-330, 4, 0,		62, 4, 4,		-70, -40,	-26,	30, -14,	0, .97f, 30 },
+				{ 1,	-360, 0, 0,		6, -6, 0,		0, 0,		0,		0, 0,		0, 1, 8 } } },
+			{ "Unbroken", 2, {
+				{ 0,	-10, 8, 0,		8, -8, 8,		0, 0,		-6,		8, 0,		0, 1, 14 },
+				{ .16f,	-24, 74, 0,		40, 30, 10,		-50, -40,	-24,	30, -20,	0, .97f, 26 },
+				{ .4f,	-30, 190, 0,	84, 78, 8,		-95, -90,	-40,	56, -34,	0, .92f, 30 },
+				{ .64f,	-26, 292, 0,	72, 60, 10,		-80, -70,	-30,	40, -24,	0, .94f, 24 },
+				{ .84f,	-20, 346, 0,	30, -8, 14,		-30, -20,	-10,	14, -8,		0, 1, 14 },
+				{ 1,	0, 360, 0,		0, 0, 0,		0, 0,		0,		0, 0,		0, 1, 6 } } },
+			{ "Unbroken", 3, {
+				{ 0,	-12, 0, 0,		10, -14, 0,		0, 0,		4,		-40, 26,	0, 1, 0 },
+				{ .3f,	-20, 0, -14,	40, -20, 4,		-24, -30,	12,		-84, 54,	17, 1, -22 },
+				{ .62f,	-16, 0, -16,	34, -34, 6,		-20, -36,	12,		-84, 50,	8, 1, -26 },
+				{ .8f,	-24, 0, -12,	36, -40, 8,		-34, -20,	14,		-76, 44,	0, .97f, -8 },
+				{ 1,	0, 0, 0,		0, 0, 0,		0, 0,		0,		0, 0,		0, 1, 4 } } },
+			// Zenks: under it, over it, gone. He never puts his whole weight anywhere.
+			{ "Zenks", 0, {
+				{ 0,	-20, 0, 0,		34, -30, 0,		-10, -30,	0,		20, 0,		0, 1, 26 },
+				{ .2f,	46, 8, -24,		36, 14, 6,		0, -70,		-34,	72, 20,		0, 1, 34 },
+				{ .5f,	62, 10, -32,	28, 2, 8,		0, -84,		-46,	96, 28,		0, 1, 30 },
+				{ .74f,	44, 6, -22,		30, 6, 6,		-10, -70,	-32,	66, 14,		0, 1, 26 },
+				{ 1,	0, 0, 0,		6, -6, 0,		0, 0,		0,		0, 0,		0, 1, 16 } } },
+			{ "Zenks", 2, {
+				{ 0,	0, 10, 0,		0, 0, 14,		0, 0,		0,		20, -20,	0, 1, 16 },
+				{ .22f,	-6, 86, 0,		0, 0, 44,		0, 0,		-10,	-40, 30,	6, 1, 24 },
+				{ .5f,	-8, 184, 0,		0, 0, 56,		0, 0,		-14,	-60, 40,	12, 1, 34 },
+				{ .76f,	-4, 282, 0,		0, 0, 40,		0, 0,		-6,		-30, 20,	6, 1, 24 },
+				{ 1,	0, 360, 0,		0, 0, 0,		0, 0,		0,		0, 0,		0, 1, 10 } } },
+			{ "Zenks", 3, {
+				{ 0,	-14, 0, 0,		14, 14, 0,		-30, -30,	0,		10, 10,		0, 1, -6 },
+				{ .24f,	72, 0, 0,		-20, -26, 2,	-20, -30,	34,		-20, 70,	20, 1, -30 },
+				{ .5f,	182, 0, 0,		-14, 24, 2,		-6, -10,	30,		-10, 90,	10, 1, -36 },
+				{ .76f,	286, 0, 0,		34, 52, 2,		-14, -14,	10,		10, 40,		8, 1, -20 },
+				{ 1,	360, 0, 0,		0, 0, 0,		0, 0,		0,		0, 0,		0, 1, 4 } } },
+			// The Religious Shrimp: it does not flee. It bows, turns aside like water, or snaps its tail and is elsewhere.
+			{ "Shrimp", 0, {
+				{ 0,	-10, 0, 0,		8, -8, 0,		0, 0,		-10,	0, 10,		0, 1, 20 },
+				{ .22f,	-64, 0, 0,		50, 30, 4,		-60, -40,	24,		34, 74,		0, .98f, 40 },
+				{ .55f,	-74, 0, 0,		56, 26, 4,		-66, -44,	34,		40, 86,		3, .97f, 46 },
+				{ .8f,	-40, 0, 0,		36, 6, 2,		-40, -20,	14,		20, 44,		0, .99f, 26 },
+				{ 1,	0, 0, 0,		0, 0, 0,		0, 0,		0,		0, 0,		0, 1, 8 } } },
+			{ "Shrimp", 2, {
+				{ 0,	0, 0, 0,		0, 0, 4,		0, 0,		0,		0, 0,		0, 1, 20 },
+				{ .3f,	-8, 20, 118,	16, -14, 12,	-20, -20,	-4,		40, 30,		5, 1, 66 },
+				{ .62f,	-8, 22, 254,	-12, 16, 14,	-20, -20,	-4,		50, 34,		6, 1, 72 },
+				{ .86f,	-3, 8, 336,		6, -4, 6,		-8, -8,		0,		16, 10,		0, 1, 40 },
+				{ 1,	0, 0, 360,		0, 0, 0,		0, 0,		0,		0, 0,		0, 1, 10 } } },
+			{ "Shrimp", 3, {
+				{ 0,	-20, 0, 0,		20, 20, 0,		-20, -20,	-20,	10, 0,		0, 1, 0 },
+				{ .16f,	-58, 0, 0,		102, 96, 4,		-60, -60,	-56,	30, 30,		8, .96f, -30 },
+				{ .44f,	-46, 0, 0,		112, 106, 6,	-20, -20,	-52,	38, 40,		34, .96f, -46 },
+				{ .72f,	-20, 0, 0,		56, 40, 6,		-20, -20,	-16,	16, 18,		12, 1, -24 },
+				{ 1,	0, 0, 0,		0, 0, 0,		0, 0,		0,		0, 0,		0, 1, 4 } } },
+			// The Curseborn: a kid with quick hands who has jumped off every roof in the city.
+			{ "Curseborn", 0, {
+				{ 0,	-24, 0, 0,		50, -34, 0,		-40, -40,	0,		-10, 30,	0, 1, 14 },
+				{ .2f,	-84, 0, 0,		-8, -20, 4,		-10, -20,	10,		-70, 96,	24, 1, 26 },
+				{ .44f,	-190, 6, 0,		96, 90, 8,		-116, -110,	-46,	40, 50,		0, 1, 34 },
+				{ .68f,	-296, 4, 0,		110, 96, 8,		-124, -116,	-40,	40, 40,		0, 1, 30 },
+				{ .86f,	-344, 0, 0,		84, 0, 4,		-96, -60,	-12,	10, 10,		0, 1, 18 },
+				{ 1,	-360, 0, 0,		10, -10, 0,		-14, -10,	0,		0, 0,		0, 1, 8 } } },
+			{ "Curseborn", 2, {
+				{ 0,	-8, 10, 0,		20, -20, 6,		-30, -30,	0,		0, 0,		0, 1, 10 },
+				{ .24f,	-18, 88, 20,	40, -40, 26,	-10, -30,	0,		50, 20,		26, 1, 20 },
+				{ .5f,	-14, 182, 34,	52, -52, 34,	-6, -20,	0,		70, 30,		40, 1, 26 },
+				{ .76f,	-10, 280, 20,	30, -30, 22,	-20, -20,	0,		40, 10,		20, 1, 18 },
+				{ 1,	0, 360, 0,		8, -8, 0,		-14, -14,	0,		0, 0,		0, 1, 8 } } },
+			{ "Curseborn", 3, {
+				{ 0,	6, 0, 0,		36, 36, 4,		-70, -70,	0,		-20, 60,	0, 1, -4 },
+				{ .24f,	82, 0, 0,		84, 84, 8,		-100, -100,	-16,	20, 70,		44, 1, -20 },
+				{ .5f,	196, 0, 0,		116, 116, 10,	-126, -126,	-34,	50, 40,		60, 1, -26 },
+				{ .74f,	300, 0, 0,		70, 70, 6,		-70, -70,	-10,	20, 30,		32, 1, -16 },
+				{ .88f,	350, 0, 0,		44, 26, 4,		-66, -60,	0,		10, 10,		0, 1, 0 },
+				{ 1,	360, 0, 0,		0, 0, 0,		0, 0,		0,		0, 0,		0, 1, 4 } } },
+		};
+		return All;
+	}
+	static FKey KeyAt(const std::vector<FKey>& Keys, float T)
+	{
+		size_t B = 1; while (B + 1 < Keys.size() && Keys[B].T < T) ++B;
+		const FKey& L = Keys[B - 1]; const FKey& H = Keys[B]; const FKey& LL = Keys[B > 1 ? B - 2 : 0]; const FKey& HH = Keys[std::min(Keys.size() - 1, B + 1)];
+		const float D = H.T - L.T, K = Clamp01((T - L.T) / D), K2 = K * K, K3 = K2 * K;
+		// A smooth curve through every key, so nothing stops and starts on the way round
+		const auto Curve = [&](float FKey::* M) { const float M0 = B > 1 ? (H.*M - LL.*M) / (H.T - LL.T) * D : H.*M - L.*M, M1 = B + 1 < Keys.size() ? (HH.*M - L.*M) / (HH.T - L.T) * D : 0; return (2 * K3 - 3 * K2 + 1) * (L.*M) + (K3 - 2 * K2 + K) * M0 + (3 * K2 - 2 * K3) * (H.*M) + (K3 - K2) * M1; };
+		FKey O{}; for (float FKey::* M : { &FKey::Pitch, &FKey::Roll, &FKey::Yaw, &FKey::LegL, &FKey::LegR, &FKey::Spread, &FKey::KneeL, &FKey::KneeR, &FKey::Neck, &FKey::ArmYaw, &FKey::ArmPitch, &FKey::Hop, &FKey::Size, &FKey::Trail }) O.*M = Curve(M);
+		return O;
+	}
+	void DodgePose(const FDodgeCue& Cue, bool bJointed, FPose& Pose)
+	{
+		const int Way = Cue.Way == 1 ? 2 : Cue.Way; const FDodgeAnim* Anim = nullptr;
+		for (const FDodgeAnim& A : Dodges()) if (A.Way == Way && (!Anim || Cue.Class == A.Class)) Anim = &A;
+		FKey Q = KeyAt(Anim->Keys, Clamp01(Cue.K));
+		if (Cue.Way == 1 || (Way != 2 && Cue.bMirror)) { Q.Roll *= -1; Q.Yaw *= -1; std::swap(Q.LegL, Q.LegR); std::swap(Q.KneeL, Q.KneeR); }
+		Pose.bDodge = true; Pose.Run = 0; Pose.Lean = Pose.Spin = 0; Pose.Trail = Q.Trail; Pose.Neck = { Q.Neck, 0, 0 };
+		Pose.SwingYaw += Q.ArmYaw; Pose.SwingPitch += Q.ArmPitch;
+		Pose.Legs[0] = { Q.LegL, 0, Q.Spread }; Pose.Legs[1] = { Q.LegR, 0, -Q.Spread };
+
+		// Where the body reaches, to rest it on the floor whichever way up it is
+		std::vector<FV3> Ends;
+		if (bJointed)
+		{
+			const auto Way3 = [](float Deg, float Out) { const FV3 V = Rotate({ Deg, 0, Out }, { 0, 0, -1 }); return Unit(V); };
+			FBody B; const float Curl = std::min(70.f, std::fabs(Q.Neck) + std::max(0.f, (Q.LegL + Q.LegR) * .2f)); const FV3 Spine3 = Unit(Rotate({ -Curl * .5f, 0, 0 }, { 0, 0, 1 }));
+			B.Dir[D_Hips] = B.Dir[D_Shoulders] = { 0, 1, 0 }; B.Dir[D_Spine] = Spine3; B.Dir[D_HeadUp] = Unit(Rotate({ -Curl, 0, 0 }, { 0, 0, 1 })); B.Dir[D_Face] = Unit(Rotate({ -Curl, 0, 0 }, { 1, 0, 0 }));
+			B.Dir[D_ThighL] = Way3(Q.LegL, Q.Spread); B.Dir[D_ThighR] = Way3(Q.LegR, -Q.Spread); B.Dir[D_ShinL] = Way3(Q.LegL + Q.KneeL, Q.Spread); B.Dir[D_ShinR] = Way3(Q.LegR + Q.KneeR, -Q.Spread);
+			for (int I = 0; I < 2; ++I) { const float Side = I ? 1.f : -1.f, Up = Q.ArmPitch * (I ? 1.f : .85f); B.Dir[I ? D_UpperArmR : D_UpperArmL] = Unit(Rotate({ Up, 0, 0 }, { .15f, Side * (.4f + Q.Spread * .014f), -1 })); B.Dir[I ? D_ForearmR : D_ForearmL] = Unit(Rotate({ Up + 46, 0, 0 }, { .2f, Side * .1f, -1 })); }
+			PlaceBody(B, Pose);
+			const FPlace* J = Pose.Bones; Ends = { J[B_Head].Apply({ 0, 0, 30 }), J[B_Chest].Apply({ -14, 0, 0 }), J[B_Chest].Apply({ -13, 0, -22 }), J[B_Pelvis].Apply({ -13, 0, 0 }), J[B_Pelvis].Apply({ 0, 15, 0 }), J[B_Pelvis].Apply({ 0, -15, 0 }), J[B_ShinL].Apply({ 0, 0, Shin + Sole }), J[B_ShinR].Apply({ 0, 0, Shin + Sole }), J[B_ShinL].Apply({ 4, 0, 0 }), J[B_ShinR].Apply({ 4, 0, 0 }), J[B_UpperArmL].At, J[B_UpperArmR].At, J[B_ForearmL].Apply({ 0, 0, Forearm + 8 }), J[B_ForearmR].Apply({ 0, 0, Forearm + 8 }) };
+		}
+		else
+		{
+			const FV3 Neck{ 1, 0, 138 }; Ends = { Neck + Rotate(Pose.Neck, { 0, 0, 40 }), Neck + Rotate(Pose.Neck, { 16, 0, 20 }), Neck + Rotate(Pose.Neck, { -16, 0, 24 }), { 0, 34, 124 }, { 0, -34, 124 }, { -21, 0, 112 }, { 21, 0, 112 }, { -20, 0, 62 }, { 18, 0, 66 }, { 0, 24, 66 }, { 0, -24, 66 } };
+			for (int I = 0; I < 2; ++I) { const FV3 Hip{ 0, I ? 11.f : -11.f, 73 }; for (const FV3& Toe : { FV3{ 12, 0, -73 }, FV3{ -7, 0, -73 }, FV3{ 6, 0, -36 } }) Ends.push_back(Hip + Rotate(Pose.Legs[I], Toe)); }
+		}
+		FPlace& B = Pose.Body; B.Scale = Q.Size; B.Turn = { Q.Pitch, Q.Yaw, Q.Roll }; B.At = {};
+		// Turn about the belly, not the feet
+		const FV3 Middle = B.Apply({ 0, 0, 84 }); B.At = { -Middle.X, -Middle.Y, 0 };
+		float Low = 1e9f; for (const FV3& E : Ends) Low = std::min(Low, B.Apply(E).Z);
+		B.At.Z = Q.Hop - Low;
 	}
 
 	void FMover::Step(FPose& Pose, const FCue& Cue, float Dt)

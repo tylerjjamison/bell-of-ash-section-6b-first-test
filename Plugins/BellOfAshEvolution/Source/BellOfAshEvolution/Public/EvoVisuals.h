@@ -7,6 +7,9 @@
 #include "EvoVisuals.generated.h"
 
 class UDirectionalLightComponent;
+class UDirectionalLightComponent;
+class USkyLightComponent;
+class UExponentialHeightFogComponent;
 class UMaterialInstanceDynamic;
 class UPointLightComponent;
 class UProceduralMeshComponent;
@@ -57,6 +60,8 @@ public:
 	/** SwingYaw turns the weapon side to side, SwingPitch raises it, Lean tips the body. All in degrees. */
 	void Animate(const FVector& Location, float YawDegrees, float SwingYaw, float SwingPitch, float Lean, float Spin, float CloakTrail, float DeltaSeconds, float Reach = 0.f, float Gust = 0.f);
 	/** What a jointed fighter performs. Set it before Animate. Other fighters ignore it. */
+	/** Set while they dodge. The whole body follows it instead of the walk */
+	EvoScene::FDodgeCue Dodge;
 	EvoScene::FCue Cue;
 	bool IsJointed() const { return Model.bJointed; }
 	/** How a long weapon sits in the hand, in degrees, and whether the hand is empty. Set them before Animate. */
@@ -122,7 +127,9 @@ class BELLOFASHEVOLUTION_API AEvoArena : public AEvoModelActor
 	GENERATED_BODY()
 
 public:
-	void Build(float Radius, const FVector& Ember, const UEvoTables& Tables);
+	void Build(float Radius, const FVector& Ember, const UEvoTables& Tables, EvoScene::EDress Dress = EvoScene::EDress::Bells);
+	/** The colors of one place, from DT_BoaPlaces */
+	void Tone(const FLinearColor& Glass, const FLinearColor& GlassDeep, const FLinearColor& FogColor, const FLinearColor& SunColor, const FLinearColor& SkyColor, const FLinearColor& Stone);
 	void Breathe(AEvoFx& Fx, const EvoScene::FLook& Look, const FLinearColor& Mood, float MoodAmount, float Time);
 
 private:
@@ -130,6 +137,12 @@ private:
 	TArray<TObjectPtr<UPointLightComponent>> TorchLights;
 	UPROPERTY()
 	TObjectPtr<UPointLightComponent> EmberLight;
+	UPROPERTY()
+	TObjectPtr<UDirectionalLightComponent> SunLight;
+	UPROPERTY()
+	TObjectPtr<USkyLightComponent> SkyLight;
+	UPROPERTY()
+	TObjectPtr<UExponentialHeightFogComponent> FogPart;
 	std::vector<EvoScene::FV3> Torches;
 	EvoScene::FV3 EmberAt;
 

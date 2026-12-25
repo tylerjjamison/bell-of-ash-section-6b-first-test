@@ -136,13 +136,14 @@ namespace EvoScene
 		case ENode::Fixed:
 			if (N.Parent < 0 && N.Index == 1)	// a fighter's body
 			{
+				if (P.bDodge) { O = P.Body; break; }
 				O.Turn = { P.Lean + P.Spin, 0, 0 };
 				if (P.Spin != 0) { O.Scale = .55f; O.At = FV3{ 0, 0, 50 } - Rotate(O.Turn, FV3{ 0, 0, 50 }); }
 				else O.At.Z += std::fabs(std::sin(P.Phase)) * 5 * P.Run + std::sin(P.Time * 2.2f) * .8f * (1 - P.Run);
 			}
 			break;
-		case ENode::Head: O.Turn.Pitch -= P.Lean * .6f; O.Turn.Yaw += std::sin(P.Time * .7f) * 4 * (1 - P.Run); break;
-		case ENode::Leg: O.Turn.Pitch += std::sin(P.Phase + (N.Index ? Tau * .5f : 0)) * 38 * P.Run - P.Lean * .7f; break;
+		case ENode::Head: if (P.bDodge) { O.Turn = { O.Turn.Pitch + P.Neck.Pitch, P.Neck.Yaw, P.Neck.Roll }; break; } O.Turn.Pitch -= P.Lean * .6f; O.Turn.Yaw += std::sin(P.Time * .7f) * 4 * (1 - P.Run); break;
+		case ENode::Leg: if (P.bDodge) { O.Turn = P.Legs[N.Index ? 1 : 0]; break; } O.Turn.Pitch += std::sin(P.Phase + (N.Index ? Tau * .5f : 0)) * 38 * P.Run - P.Lean * .7f; break;
 		case ENode::Strip:	// cloth lags behind movement and ripples; positive trail lifts it backward
 			O.Turn.Pitch -= P.Trail * (.75f + .25f * Hash(I)) + std::sin(P.Time * (2.1f + 5 * P.Run) + I * 1.3f) * (2.5f + 6 * P.Run);
 			O.Turn.Roll += std::sin(P.Time * 1.7f + I * 2.1f) * 3;
@@ -1017,7 +1018,8 @@ namespace EvoScene
 			FPart* Q = A.Parts;
 			Shell(Q[S_Vestment], Put(-6, 0, 0, -90), 12, { { 0, 15, 15, 0 }, { 22, 14, 14, 0 }, { 46, 25, 19, 4 }, { 58, 31, 22, 8 } }); Shell(Q[S_Gold], Put(49, 0, 0, -90), 12, { { 0, 31, 22, 7.4f }, { 4, 32, 23, 8.2f } }); Shell(Q[S_EclipseDisc], Put(50, 0, 0, -90), 12, { { 0, 28, 19.5f, 7.6f }, { 3.8f, 28, 19.5f, 8.2f } });
 			for (int I = 0; I < 5; ++I) Q[S_VestmentDark].Prism(Put(46 - float(I % 2) * 8, (float(I) - 2) * 7.4f, -20, 178), 3, 8, 2.4f, 0, 0, 24 + 20 * Hash(float(I) + 11));
-			for (float Side : { -1.f, 1.f }) Q[S_Bone].Prism(Put(40, Side * 3, Side * 1.2f, -90), 6, 3.4f, 2.6f, 2.4f, 2, 44); Q[S_Bone].Gem({ 83, 0, 0 }, { 5, 6.2f, 4.6f }, {});
+			for (float Side : { -1.f, 1.f }) { Q[S_Bone].Prism(Put(40, Side * 3, Side * 1.2f, -90), 6, 3.4f, 2.6f, 2.4f, 2, 44); }
+			Q[S_Bone].Gem({ 83, 0, 0 }, { 5, 6.2f, 4.6f }, {});
 			Q[S_Bone].Box(Put(90, 0, 0, -90), { 5, 11.4f, 12 }, .9f);
 			for (int I = 0; I < 4; ++I) { const float Y = (float(I) - 1.5f) * 3.4f; Q[S_Bone].Prism(Put(94, Y, 3.4f, -118), 5, 1.9f, 1.9f, 1.5f, 1.5f, 9); Q[S_Bone].Prism(Put(101.6f, Y, -1, -196), 5, 1.6f, 1.6f, .7f, .7f, 10); }
 			Q[S_Bone].Prism(Put(91, -6, 0, -150, -20), 5, 1.9f, 1.9f, .8f, .8f, 11);
@@ -1123,14 +1125,12 @@ namespace EvoScene
 	FModel BuildBellRoom(float Radius, FV3 Lantern, const std::vector<FV3>& Braziers)
 	{
 		FModel M; Node(M, ENode::Fixed, -1, {}); FPart* Q = M.Nodes[0].Parts;
-		// The way in, a hand wider than the player can walk
-		for (int I = 0; I < 5; ++I) for (int J = 0; J < 3; ++J) { const float H = Hash(float(I * 3 + J)); Q[H < .5f ? S_Stone : S_StoneLight].Box(Put(-Radius - 450 + float(I) * 100, (float(J) - 1) * 114, -40), { 95, 109, 39.f - H * 3 }); }
 		for (const FV3& B : Braziers)
 		{
 			for (int I = 0; I < 3; ++I) Q[S_FoeIron].Prism({ B + Rotate({ 0, float(I) * 120, 0 }, { 24, 0, 0 }), { 14, float(I) * 120, 0 }, 1 }, 4, 3.5f, 3.5f, 3, 3, 92);
 			Q[S_FoeIron].Prism({ B + FV3{ 0, 0, 84 }, {}, 1 }, 8, 14, 14, 42, 42, 26); Q[S_Gold].Prism({ B + FV3{ 0, 0, 108 }, {}, 1 }, 8, 44, 44, 44, 44, 5);
 		}
-		const FV3 L = Lantern + FV3{ -20, 70, 0 };
+		const FV3 L = Lantern + FV3{ -10, 268, 0 };	// across the passage from the fire
 		Q[S_Bark].Prism({ L, {}, 1 }, 6, 6, 6, 4, 4, 230); Q[S_Bark].Box({ L + FV3{ 0, -24, 214 }, {}, 1 }, { 6, 62, 6 }); Q[S_Bell].Prism({ L + FV3{ 0, -48, 150 }, {}, 1 }, 6, 13, 13, 13, 13, 4); Q[S_Window].Prism({ L + FV3{ 0, -48, 154 }, {}, 1 }, 6, 9, 9, 9, 9, 30); Q[S_Bell].Prism({ L + FV3{ 0, -48, 184 }, {}, 1 }, 6, 15, 15, 3, 3, 14);
 		for (int I = 0; I < 6; ++I) Q[S_Bell].Prism({ L + FV3{ 0, -48, 154 } + Rotate({ 0, float(I) * 60, 0 }, { 11, 0, 0 }), {}, 1 }, 4, 1.4f, 1.4f, 1.4f, 1.4f, 30);
 		return M;
@@ -1312,10 +1312,6 @@ namespace EvoScene
 			}
 		}
 	}
-	static void Cross3(FPart& P, const FPlace& W, float H)
-	{
-		P.Box(W, { H * .13f, H * .16f, H }); FPlace Bar = W; Bar.At = W.Apply({ 0, 0, H * .6f }); P.Box(Bar, { H * .13f, H * .62f, H * .15f });
-	}
 	static void Tree(FPart& P, FPlace W, float H, int Depth, float Seed)
 	{
 		P.Prism(W, 5, H * .09f, H * .09f, H * .05f, H * .05f, H);
@@ -1328,7 +1324,56 @@ namespace EvoScene
 		}
 	}
 
-	FArena BuildArena(float Radius, FV3 Ember, const FLook& Look)
+	EDress FindDress(const char* Name) { const std::string N = Name; return N == "Lanterns" ? EDress::Lanterns : N == "Bones" ? EDress::Bones : EDress::Bells; }
+
+	// A wall across the local Y axis with a pointed window through it. Half is half its width, Hole half the window's.
+	static void PiercedWall(FPart& Q, FPart& Edge, const FPlace& W, float Half, float Top, float Hole, float Sill, float Spring, float Rise, float Deep)
+	{
+		const float D = Deep * .5f; std::vector<FV3> Cut{ { 0, Hole, Sill } };
+		for (int I = 0; I <= 6; ++I) { const float A = float(I) / 6 * Tau / 6; Cut.push_back({ 0, (std::cos(A) - .5f) * Hole * 2, Spring + std::sin(A) * Rise / .866f }); }
+		for (float Face : { -1.f, 1.f })
+		{
+			const FV3 F{ Face * D, 0, 0 }, Out = Rotate(W.Turn, { Face, 0, 0 }); const auto At = [&](float Y, float Z) { return W.Apply(F + FV3{ 0, Y, Z }); };
+			Q.Face({ At(-Half, -20), At(Half, -20), At(Half, Sill), At(-Half, Sill) }, Out);
+			Q.Face({ At(-Half, Spring + Rise), At(Half, Spring + Rise), At(Half, Top), At(-Half, Top) }, Out);
+			for (float Side : { -1.f, 1.f }) for (size_t I = 1; I < Cut.size(); ++I) Q.Face({ At(Side * Cut[I - 1].Y, Cut[I - 1].Z), At(Side * Half, Cut[I - 1].Z), At(Side * Half, Cut[I].Z), At(Side * Cut[I].Y, Cut[I].Z) }, Out);
+		}
+		for (float Side : { -1.f, 1.f }) for (size_t I = 1; I < Cut.size(); ++I)
+		{
+			const FV3 A{ -D, Side * Cut[I - 1].Y, Cut[I - 1].Z }, B{ -D, Side * Cut[I].Y, Cut[I].Z }, G{ Deep, 0, 0 };
+			Edge.Face({ W.Apply(A), W.Apply(B), W.Apply(B + G), W.Apply(A + G) }, Rotate(W.Turn, { 0, -Side, -.3f }));
+		}
+		Edge.Box({ W.Apply({ -D - 6, 0, Sill - 12 }), W.Turn, 1 }, { Deep + 34, Hole * 2 + 26, 16 });
+		Q.Box({ W.Apply({ 0, 0, Top }), W.Turn, 1 }, { Deep, Half * 2, 4 });
+	}
+	// A stone rib bent through a row of points in the local XZ plane
+	static void Rib(FPart& Q, const FPlace& W, const std::vector<FV3>& Way, float Wide, float Tall)
+	{
+		for (size_t I = 1; I < Way.size(); ++I)
+		{
+			const FV3 A = Way[I - 1], B = Way[I], U = Unit(B - A), N = Unit(Cross({ 0, 1, 0 }, U)) * (Tall * .5f), S{ 0, Wide * .5f, 0 };
+			const FV3 E[4] = { N + S, N - S, N * -1.f - S, N * -1.f + S };
+			for (int K = 0; K < 4; ++K) { const FV3 L = E[K], R = E[(K + 1) % 4]; Q.Face({ W.Apply(A + L), W.Apply(A + R), W.Apply(B + R), W.Apply(B + L) }, Rotate(W.Turn, L + R)); }
+			if (I == 1 || I + 1 == Way.size()) { const FV3 At = I == 1 ? A : B; Q.Face({ W.Apply(At + E[0]), W.Apply(At + E[1]), W.Apply(At + E[2]), W.Apply(At + E[3]) }, Rotate(W.Turn, U * (I == 1 ? -1.f : 1.f))); }
+		}
+	}
+	static void Skull(FPart* P, FV3 At, float Yaw, float Size)
+	{
+		const FPlace W{ At, { 0, Yaw, 0 }, Size };	// looks along local X
+		P[S_Bone].Gem(W.Apply({ 0, 0, 1 }), FV3{ 1, .86f, .95f } * Size, { 0, Yaw, 0 }); P[S_Bone].Box({ W.Apply({ .42f, 0, -.75f }), W.Turn, Size }, { .8f, .85f, .8f }, 1.2f);
+		for (float Side : { -1.f, 1.f }) P[S_EclipseDisc].Gem(W.Apply({ .72f, Side * .32f, .72f }), FV3{ .2f, .22f, .24f } * Size, W.Turn);
+	}
+	static void Candles(FPart* P, FV3 At, float Seed, int Count)
+	{
+		for (int I = 0; I < Count; ++I)
+		{
+			const float H = Hash(Seed + float(I)), A = Tau * (float(I) / float(Count) + H * .1f), R = I ? 9 + 7 * H : 0, Tall = 12 + 22 * Hash(Seed + float(I) + 9); const FV3 C = At + FV3{ std::cos(A) * R, std::sin(A) * R, 0 };
+			P[S_Wax].Prism({ C, {}, 1 }, 6, 3.6f, 3.6f, 3, 3, Tall); P[S_FlameCore].Gem(C + FV3{ 0, 0, Tall + 5 }, { 1.5f, 1.5f, 4.6f }, {});
+		}
+	}
+	static void HungChain(FPart& Q, FV3 From, float Length) { for (float Z = 0; Z < Length; Z += 26) ChainLink(Q, From + FV3{ 0, 0, -Z - 13 }, { 90, std::fmod(Z / 26, 2.f) > .5f ? 90.f : 0.f, 0 }, 30, 12, 4); }
+
+	FArena BuildArena(float Radius, FV3 Ember, const FLook& Look, EDress Dress)
 	{
 		FArena A; A.Ember = Ember; FModel& M = A.Model;
 		Node(M, ENode::Fixed, -1, {});
@@ -1336,79 +1381,181 @@ namespace EvoScene
 		{
 			FNode& G = M.Nodes[0]; FPart* P = G.Parts;
 			P[S_Shadow].Prism(Put(0, 0, -160), 40, 14000, 14000, 14000, 14000, 100);
-			P[S_StoneDark].Prism(Put(0, 0, -62), 32, Radius + 460, Radius + 460, Radius + 390, Radius + 390, 50);
-			// Paving in rings, each slab with its own tone and height
-			const int Rings = 9; const float First = 170, Step = (Radius + 60 - First) / float(Rings);
+			P[S_StoneDark].Prism(Put(0, 0, -62), 28, Radius + 420, Radius + 420, Radius + 330, Radius + 330, 55);
+			// Paving in rings. The slabs meet, so the floor reads as one worn surface with fine joints.
+			const int Rings = 8; const float First = 182, Edge = Radius + 40, Step = (Edge - First) / float(Rings);
 			for (int R = 0; R < Rings; ++R)
 			{
-				const float In = First + Step * float(R), Mid = In + Step * .5f; const int N = std::max(14, int(Mid * Tau / 135));
+				const float In = First + Step * float(R), Mid = In + Step * .5f; const int N = 14 * std::max(1, int(Mid * Tau / 150 / 14 + .5f)); const bool bBorder = R == Rings - 1 || R == 3;
 				for (int I = 0; I < N; ++I)
 				{
-					const float Seed = float(R * 71 + I), Ang = Tau * (float(I) + (R % 2 ? .5f : 0.f)) / float(N), Half = Tau * .5f / float(N) - 4.5f / Mid, Drop = Hash(Seed) * 4.5f;
-					const auto At = [&](float Rad, float Off, float Z) { return FV3{ std::cos(Ang + Off) * Rad, std::sin(Ang + Off) * Rad, Z }; };
-					const float R0 = In + 4, R1 = In + Step - 4;
-					const float Tone = Hash(Seed + 40); FPart& Q = P[Tone < .55f ? S_Stone : Tone < .8f ? S_StoneDark : S_StoneLight];
-					const FV3 T0 = At(R0, -Half, -Drop), T1 = At(R1, -Half, -Drop), T2 = At(R1, Half, -Drop), T3 = At(R0, Half, -Drop);
-					Q.Face({ T0, T1, T2, T3 }, { 0, 0, 1 });
-					const FV3 D{ 0, 0, -14 };
-					Q.Face({ T1, T2, T2 + D, T1 + D }, At(1, 0, 0)); Q.Face({ T0, T3, T3 + D, T0 + D }, At(-1, 0, 0));
+					const float Seed = float(R * 71 + I), Ang = Tau * (float(I) + (R % 2 ? .5f : 0.f)) / float(N), Half = Tau * .5f / float(N) - 1.3f / Mid, Drop = 1.4f * Hash(Seed), Tone = Hash(Seed + 40);
+					const auto At = [&](float Rad, float Off) { return FV3{ std::cos(Ang + Off) * Rad, std::sin(Ang + Off) * Rad, -Drop }; };
+					P[bBorder ? S_StoneDark : Tone < .8f ? S_Stone : S_StoneLight].Face({ At(In + 1.3f, -Half), At(In + Step - 1.3f, -Half), At(In + Step - 1.3f, Half), At(In + 1.3f, Half) }, { 0, 0, 1 });
 				}
 			}
-			// Gold set into the floor: a sun around a bell
-			P[S_StoneDark].Prism(Put(0, 0, -14), 24, 168, 168, 168, 168, 12);
-			P[S_Gold].Ring({ 0, 0, .8f }, 150, 162, 0, Tau, 32); P[S_Gold].Ring({ 0, 0, .8f }, Step * 4 + First - 3, Step * 4 + First + 3, 0, Tau, 64); P[S_Gold].Ring({ 0, 0, .8f }, Radius + 40, Radius + 52, 0, Tau, 72);
+			P[S_Dark].Ring({ 0, 0, -4 }, 0, Edge, 0, Tau, 56);	// what shows in the joints
+			// Metal set into the floor: a sun around a bell. The bell never burned, so this did not either.
+			P[S_StoneDark].Prism(Put(0, 0, -12), 28, 180, 180, 180, 180, 11.4f);
+			P[S_Gold].Ring({ 0, 0, .8f }, 158, 168, 0, Tau, 40); P[S_Gold].Ring({ 0, 0, .8f }, First + Step * 3 - 2.5f, First + Step * 3 + 2.5f, 0, Tau, 72); P[S_Gold].Ring({ 0, 0, .8f }, First + Step * 4 - 2.5f, First + Step * 4 + 2.5f, 0, Tau, 72); P[S_Gold].Ring({ 0, 0, .8f }, Edge - Step - 3, Edge - Step + 3, 0, Tau, 84);
 			P[S_Gold].Face({ { -62, -48, .9f }, { -48, -48, .9f }, { 10, -34, .9f }, { 58, -14, .9f }, { 66, 0, .9f }, { 58, 14, .9f }, { 10, 34, .9f }, { -48, 48, .9f }, { -62, 48, .9f } }, { 0, 0, 1 });
 			P[S_Gold].Ring({ -76, 0, .9f }, 0, 11, 0, Tau, 8);
-			for (int I = 0; I < 16; ++I)
+			for (int I = 0; I < 14; ++I)	// one ray for each pier
 			{
-				const float Ang = Tau * float(I) / 16, L = I % 2 ? 90.f : 170.f, W = I % 2 ? .035f : .05f;
-				P[S_Gold].Face({ FV3{ std::cos(Ang - W), std::sin(Ang - W), 0 } * 172 + FV3{ 0, 0, .8f }, FV3{ std::cos(Ang), std::sin(Ang), 0 } * (172 + L) + FV3{ 0, 0, .8f }, FV3{ std::cos(Ang + W), std::sin(Ang + W), 0 } * 172 + FV3{ 0, 0, .8f } }, { 0, 0, 1 });
+				const float Ang = Tau * (float(I) + .5f) / 14, L = Step * 3 - 14, W = .034f; const auto At = [&](float Off, float R) { return FV3{ std::cos(Ang + Off) * R, std::sin(Ang + Off) * R, .8f }; };
+				P[S_Gold].Face({ At(-W, 184), At(0, 184 + L), At(W, 184) }, { 0, 0, 1 }); P[S_Gold].Face({ At(-.006f, First + Step * 4 + 8), At(-.004f, Edge - Step - 8), At(.004f, Edge - Step - 8), At(.006f, First + Step * 4 + 8) }, { 0, 0, 1 });
 			}
-			// Gothic arcade. Some bays have fallen.
-			const int Bays = 14; const float Wall = Radius + 230, Bay = 2 * Wall * std::sin(Tau * .5f / Bays);
+
+			// A round chapter house of fourteen bays: wall, windows and the ribs of a vault that has fallen in.
+			// The way in is bay 6. Bays 13, 0 and 1 have come down, and the dusk and the bell tower stand in the gap.
+			const int Bays = 14; const float Wall = Radius + 150, Half = Wall * std::tan(Tau * .5f / Bays), Corner = Wall / std::cos(Tau * .5f / Bays), Deep = 70, Top = 930, Spring = 590, Sill = 340, Hole = 122;
 			for (int I = 0; I < Bays; ++I)
 			{
-				const float Deg = 360.f * (float(I) + .5f) / Bays, Next = 360.f * float(I + 1) / Bays; const bool bFallen = I % 5 == 2;
-				const FPlace Pillar{ Rotate({ 0, Deg, 0 }, { Wall, 0, 0 }), { 0, Deg, 0 }, 1 };
-				const auto On = [&](float X, float Y, float Z) { FPlace Q = Pillar; Q.At = Pillar.Apply({ X, Y, Z }); return Q; };
-				const float H = 430;
-				P[S_StoneDark].Prism(On(0, 0, -14), 8, 78, 78, 62, 62, 50); P[S_Stone].Prism(On(0, 0, 36), 8, 44, 44, 40, 40, H - 60);
-				for (int K = 0; K < 4; ++K) P[S_StoneLight].Prism(On(K % 2 ? 0 : (K ? 44.f : -44.f), K % 2 ? (K > 1 ? 44.f : -44.f) : 0, 36), 6, 13, 13, 12, 12, H - 60);
-				P[S_Gold].Prism(On(0, 0, H - 24), 8, 60, 60, 64, 64, 10); P[S_StoneLight].Prism(On(0, 0, H - 14), 8, 62, 62, 80, 80, 34);
-				P[S_StoneDark].Prism(On(0, 0, H + 20), 4, 58, 58, 46, 46, 330, 45); P[S_Gold].Prism(On(0, 0, H + 350), 4, 52, 52, 52, 52, 9, 45); P[S_StoneDark].Prism(On(0, 0, H + 359), 4, 44, 44, 0, 0, 190, 45);
-				P[S_Gold].Gem(Pillar.Apply({ 0, 0, H + 556 }), { 9, 9, 18 }, {});
-				const FPlace Mid{ Rotate({ 0, Next, 0 }, { Wall * std::cos(Tau * .5f / Bays), 0, 0 }), { 0, Next, 0 }, 1 };
-				Arch(P[S_Stone], Mid, Bay - 90, H, 390, 46, 74, bFallen ? .0f : -1, bFallen ? .24f : 2);
-				Arch(P[S_Gold], Mid, Bay - 104, H, 380, 8, 84, bFallen ? .0f : -1, bFallen ? .24f : 2);
-				if (bFallen) for (int K = 0; K < 9; ++K)
+				const float Deg = 360.f * (float(I) + .5f) / Bays, Next = 360.f * float(I + 1) / Bays; const bool bDoor = I == 6, bOpen = I == 13 || I == 0 || I == 1;
+				const FPlace Bay{ Rotate({ 0, Next, 0 }, { Wall, 0, 0 }), { 0, Next, 0 }, 1 }, Pier{ Rotate({ 0, Deg, 0 }, { Corner, 0, 0 }), { 0, Deg, 0 }, 1 };
+				const auto In = [&](float X, float Y, float Z, float Turn = 0) { return FPlace{ Bay.Apply({ X, Y, Z }), { 0, Next + Turn, 0 }, 1 }; };
+				const auto On = [&](float X, float Y, float Z) { return FPlace{ Pier.Apply({ X, Y, Z }), Pier.Turn, 1 }; };
+				const float Face = -Deep * .5f;
+				if (!bDoor)	// two steps round the foot of the wall
 				{
-					const float Q = float(I * 13 + K); FPlace Rub = Mid; Rub.At = Mid.Apply({ 60 - 200 * Hash(Q) + 90, (Hash(Q + 1) - .5f) * Bay * .7f, -14 }); Rub.Turn = { Hash(Q + 2) * 40 - 20, Hash(Q + 3) * 360, Hash(Q + 4) * 30 };
-					const float Sz = 28 + 62 * Hash(Q + 5); P[K % 3 ? S_Stone : S_StoneLight].Box(Rub, { Sz, Sz * .8f, Sz * .7f }, .85f);
+					P[S_StoneDark].Box(In(Face - 34, 0, -4), { 72, Half * 2 - 14, 18 }); P[S_Stone].Box(In(Face - 18, 0, 14), { 38, Half * 2 - 30, 17 });
 				}
-				else if (I % 2 == 0 && I != 6)	// bay 6 is the way in, kept clear
+				if (bDoor)
 				{
-					FNode Cloth; Cloth.Kind = ENode::Banner; Cloth.Index = I; Cloth.Pivot = Mid.Apply({ -46, 0, H + 150 }); Cloth.Rest = { 0, Next, 0 };
-					Cloth.Parts[S_Banner].Sheet({ { 0, -56, 0 }, { 0, 56, 0 }, { 0, 56, -290 }, { 0, 0, -345 }, { 0, -56, -290 } });
+					Arch(P[S_StoneLight], Bay, 380, 440, 270, 44, 104, -1, 2); Arch(P[S_Gold], Bay, 366, 440, 262, 8, 116, -1, 2);
+					for (float Side : { -1.f, 1.f }) P[S_StoneLight].Box(In(0, Side * 212, -10), { 104, 44, 452 });
+					PiercedWall(P[S_Stone], P[S_StoneLight], Bay, Half, Top - 40, 208, -20, 440, 300, Deep);
+				}
+				else if (bOpen)
+				{
+					// The sill is all that is left, and the bare tracery above it
+					const float High = I == 0 ? 96.f : 150.f;
+					P[S_Stone].Box(In(0, 0, -20), { Deep, Half * 2, High + 20 });
+					for (int K = 0; K < 7; ++K) { const float Q = float(I * 17 + K), Sz = 34 + 40 * Hash(Q); P[K % 3 ? S_Stone : S_StoneLight].Box(In((Hash(Q + 1) - .5f) * 14, (float(K) - 3) * Half * .29f, High, (Hash(Q + 2) - .5f) * 26), { Deep * .9f, Half * .28f, Sz * (I == 0 ? .5f : 1.f) }, .86f); }
+					Arch(P[S_StoneLight], Bay, Half * 2 - 96, Spring, 300, 40, 66, I == 1 ? 0.f : -1, I == 1 ? .3f : 2);
+					for (int K = 0; K < 9; ++K)	// what fell, swept against the wall
+					{
+						const float Q = float(I * 13 + K), Sz = 20 + 34 * Hash(Q + 5); FPlace Rub = In(-44 - 34 * Hash(Q), (Hash(Q + 1) - .5f) * Half * 1.7f, 4, Hash(Q + 3) * 360); Rub.Turn.Pitch = Hash(Q + 2) * 40 - 20; Rub.Turn.Roll = Hash(Q + 4) * 40 - 20;
+						P[K % 3 ? S_Stone : S_StoneLight].Box(Rub, { Sz, Sz * .8f, Sz * .7f }, .85f);
+					}
+				}
+				else
+				{
+					PiercedWall(P[S_Stone], P[S_StoneLight], Bay, Half, Top, Hole, Sill, Spring, 220, Deep);
+					// Two lights and a rose, leaded in small panes
+					for (float Side : { -1.f, 1.f }) { FPlace One = In(6, Side * Hole * .5f, 0); Arch(P[S_StoneDark], One, Hole - 12, Spring - 20, 96, 9, 24, -1, 2); P[S_StoneDark].Box(In(6, Side * (Hole - 5), Sill), { 24, 10, Spring - 20 - Sill }); }
+					P[S_StoneDark].Box(In(6, 0, Sill), { 26, 13, Spring - 20 - Sill });
+					for (int Row = 0; Row < 8; ++Row) for (int Col = 0; Col < 4; ++Col)
+					{
+						const float Y0 = -Hole + float(Col) * Hole * .5f, Z0 = Sill + 4 + float(Row) * 34, H = Hash(float(I * 41 + Row * 7 + Col)), Far = Z0 + 34 > Spring - 14 ? .18f : 0;
+						if (H > .93f) continue;	// a pane is out here and there
+						const float L = Y0 + 4 + (Col == 0 ? Far * 60 : 0), R = Y0 + Hole * .5f - 4 - (Col == 3 ? Far * 60 : 0); const bool bDeep = Row % 4 == 3 ? Col == 1 || Col == 2 : Col == 0 || Col == 3;
+						for (float F : { -1.f, 1.f }) P[bDeep ? S_GlassDeep : S_Glass].Face({ Bay.Apply({ 8 + F, L, Z0 + 2 }), Bay.Apply({ 8 + F, R, Z0 + 2 }), Bay.Apply({ 8 + F, R, Z0 + 32 }), Bay.Apply({ 8 + F, L, Z0 + 32 }) }, Rotate(Bay.Turn, { F, 0, 0 }));
+					}
+					{
+						const float Z = Spring + 108, R0 = 15, R1 = 44;
+						const auto Pane = [&](float Rad, float Ang) { return Bay.Apply({ 7, std::cos(Ang) * Rad, Z + std::sin(Ang) * Rad }); };
+						for (int K = 0; K < 8; ++K) { const float B = Tau * float(K) / 8, C = B + Tau / 8 - .1f; P[K % 2 ? S_Glass : S_GlassDeep].Sheet({ Pane(R0, B), Pane(R1, B), Pane(R1, C), Pane(R0, C) }); }
+						for (int K = 0; K < 12; ++K) { const float B = Tau * (float(K) + .5f) / 12; FPlace O{ Bay.Apply({ 4, std::cos(B) * 51, Z + std::sin(B) * 51 - 7 }), { 0, Next, 0 }, 1 }; P[S_StoneDark].Box(O, { 22, 27, 14 }); }
+						P[S_Glass].Sheet({ Pane(11, 0), Pane(11, 1.57f), Pane(11, 3.14f), Pane(11, 4.71f) });
+					}
+					// Blind arches along the foot of the wall
+					for (int K = -1; K <= 1; ++K)
+					{
+						const float Y = float(K) * 126; const FPlace N = In(Face - 7, Y, 0); Arch(P[S_StoneLight], N, 92, 196, 74, 12, 20, -1, 2);
+						for (float Side : { -1.f, 1.f }) { P[S_StoneLight].Prism(In(Face - 9, Y + Side * 53, 31), 6, 8, 8, 7, 7, 160); P[S_StoneLight].Box(In(Face - 9, Y + Side * 53, 188), { 22, 24, 12 }); }
+						P[S_StoneDark].Face({ Bay.Apply({ Face - 1, Y - 46, 31 }), Bay.Apply({ Face - 1, Y + 46, 31 }), Bay.Apply({ Face - 1, Y + 46, 196 }), Bay.Apply({ Face - 1, Y + 24, 244 }), Bay.Apply({ Face - 1, Y, 270 }), Bay.Apply({ Face - 1, Y - 24, 244 }), Bay.Apply({ Face - 1, Y - 46, 196 }) }, Rotate(Bay.Turn, { -1, 0, 0 }));
+						if (Dress == EDress::Bones) for (int Z = 0; Z < 5; ++Z) for (int C = -1; C <= 1; ++C) { const float Q = float(I * 101 + K * 31 + Z * 7 + C); if (Hash(Q) > .1f) Skull(P, Bay.Apply({ Face - 5, Y + float(C) * 27 + (Z % 2 ? 6.f : -6.f), 42 + float(Z) * 31 }), Next + 180 + (Hash(Q + 3) - .5f) * 40, 13); }
+					}
+					P[S_StoneLight].Box(In(Face - 6, 0, 296), { 26, Half * 2 - 60, 14 }); P[S_Gold].Box(In(Face - 7, 0, 310), { 20, Half * 2 - 60, 5 });
+					// The broken top of the wall
+					for (int K = 0; K < 5; ++K) { const float Q = float(I * 19 + K); if (Hash(Q) > .25f) P[K % 2 ? S_Stone : S_StoneDark].Box(In(0, (float(K) - 2) * Half * .4f, Top, 0), { Deep * .92f, Half * .39f, 26 + 74 * Hash(Q + 1) }, .94f); }
+				}
+
+				// Piers, with a rib springing from each
+				P[S_StoneDark].Prism(On(0, 0, -14), 8, 92, 92, 78, 78, 62); P[S_StoneLight].Prism(On(0, 0, 48), 8, 78, 78, 66, 66, 12);
+				P[S_Stone].Prism(On(0, 0, 58), 8, 58, 58, 55, 55, 640);
+				for (float Side : { -1.f, 0.f, 1.f }) { P[S_StoneLight].Prism(On(Side == 0 ? -58.f : -38.f, Side * 42, 50), 6, 14, 14, 13, 13, 630); P[S_Gold].Prism(On(Side == 0 ? -58.f : -38.f, Side * 42, 338), 6, 17, 17, 17, 17, 9); }
+				P[S_Gold].Prism(On(0, 0, 672), 8, 74, 74, 78, 78, 9); P[S_StoneLight].Prism(On(0, 0, 681), 8, 76, 76, 94, 94, 36);
+				{
+					// Whole on the side you come in by, broken off toward the gap
+					const float Off = std::fabs(std::fmod(Deg + 180, 360.f) - 180) / 180, Share = Off < .12f ? .2f : Off < .3f ? .42f : I == 4 || I == 10 ? .66f : 1.f; const int N = 9; std::vector<FV3> Way, Trim;
+					for (int K = 0; K <= N; ++K) { const float T = float(K) / N; if (T > Share + .01f) break; const float B = T * 1.36f; const FV3 V{ -(Corner - 250) * (1 - std::cos(B)) / (1 - std::cos(1.36f)), 0, 716 + 560 * std::sin(B) / std::sin(1.36f) }; Way.push_back(V); Trim.push_back(V + FV3{ 0, 0, -31 }); }
+					Rib(P[S_StoneLight], Pier, Way, 46, 58); Rib(P[S_Gold], Pier, Trim, 12, 9);
+					// What hangs from the ribs
+					if (Share > .6f && I != 5 && I != 6 + 1)
+					{
+						const FV3 Hook = Pier.Apply(Way[size_t(I % 2 ? 4 : 5)]); const float Drop = 90 + 120 * Hash(Deg);
+						if (Dress == EDress::Bells)
+						{
+							HungChain(P[S_FoeIron], Hook, Drop); const FV3 B = Hook + FV3{ 0, 0, -Drop }; const float Sz = .55f + .35f * Hash(Deg + 3);
+							const auto Ring = [&](float Z, float R0, float R1, float H) { P[S_Bell].Prism({ B + FV3{ 0, 0, Z * Sz }, {}, 1 }, 12, R0 * Sz, R0 * Sz, R1 * Sz, R1 * Sz, H * Sz); };
+							Ring(-14, 20, 12, 14); Ring(-34, 52, 20, 20); Ring(-100, 62, 52, 66); Ring(-124, 86, 62, 24); P[S_Gold].Prism({ B + FV3{ 0, 0, -128 * Sz }, {}, 1 }, 12, 88 * Sz, 88 * Sz, 88 * Sz, 88 * Sz, 6); P[S_Dark].Gem(B + FV3{ 0, 0, -132 * Sz }, FV3{ 13, 13, 16 } * Sz, {});
+						}
+						else if (Dress == EDress::Lanterns)
+						{
+							for (int K = 0; K < 2; ++K)
+							{
+								const FV3 Top1 = K ? Pier.Apply(Way[2]) : Hook; const float Long = Drop * (K ? .5f : 1.2f); HungChain(P[S_FoeIron], Top1, Long); const FV3 B = Top1 + FV3{ 0, 0, -Long };
+								P[S_FoeIron].Prism({ B + FV3{ 0, 0, -16 }, {}, 1 }, 6, 26, 26, 4, 4, 18); P[S_Window].Prism({ B + FV3{ 0, 0, -58 }, {}, 1 }, 6, 14, 14, 16, 16, 42); P[S_FoeIron].Prism({ B + FV3{ 0, 0, -66 }, {}, 1 }, 6, 22, 22, 22, 22, 8);
+								for (int C = 0; C < 6; ++C) P[S_FoeIron].Prism({ B + FV3{ 0, 0, -60 } + Rotate({ 0, float(C) * 60, 0 }, { 20, 0, 0 }), {}, 1 }, 4, 1.8f, 1.8f, 1.8f, 1.8f, 46);
+							}
+						}
+						else
+						{
+							HungChain(P[S_FoeIron], Hook, Drop); const FV3 B = Hook + FV3{ 0, 0, -Drop };	// a wheel of bones and candles
+							for (int C = 0; C < 10; ++C) { const FV3 O = Rotate({ 0, float(C) * 36, 0 }, { 62, 0, 0 }); P[S_Bone].Box({ B + O + FV3{ 0, 0, -30 }, { 0, float(C) * 36, 0 }, 1 }, { 9, 40, 9 }); if (C % 2) Candles(P, B + O + FV3{ 0, 0, -22 }, float(C) + Deg, 1); else Skull(P, B + O * 1.1f + FV3{ 0, 0, -40 }, float(C) * 36, 11); }
+							for (int C = 0; C < 5; ++C) { const FV3 O = Rotate({ 0, float(C) * 72, 0 }, { 60, 0, -28 }); const float L = std::sqrt(Dot(O, O)); P[S_FoeIron].Box({ B + O, { std::atan2(60.f, 28.f) * 57.3f, float(C) * 72, 0 }, 1 }, { 3, 3, L }); }
+						}
+					}
+				}
+				if (I == 1 || I == 3 || I == 5 || I == 8 || I == 10 || I == 12)
+				{
+					const FV3 T = Rotate({ 0, Deg, 0 }, { Corner - 118, 0, 196 }); const FPlace W{ T, { 0, Deg, 0 }, 1 };	// an iron basket on a bracket
+					P[S_FoeIron].Box({ W.Apply({ 26, 0, -14 }), W.Turn, 1 }, { 62, 9, 9 }); P[S_FoeIron].Prism({ T + FV3{ 0, 0, -22 }, W.Turn, 1 }, 8, 12, 12, 34, 34, 26); P[S_Gold].Prism({ T + FV3{ 0, 0, 3 }, W.Turn, 1 }, 8, 36, 36, 36, 36, 6);
+					A.Torches.push_back(T + FV3{ 0, 0, 8 });
+				}
+				else if (I != 0 && I != 13)
+				{
+					FNode Cloth; Cloth.Kind = ENode::Banner; Cloth.Index = I; Cloth.Pivot = Pier.Apply({ -80, 0, 640 }); Cloth.Rest = { 0, Deg, 0 };
+					Cloth.Parts[Dress == EDress::Bones ? S_Vestment : Dress == EDress::Lanterns ? S_Coat : S_Banner].Sheet({ { 0, -46, 0 }, { 0, 46, 0 }, { 0, 46, -300 }, { 0, 0, -350 }, { 0, -46, -300 } });
 					for (float F : { -1.5f, 1.5f })
 					{
 						Cloth.Parts[S_Gold].Sheet({ { F, -20, -170 }, { F, 0, -125 }, { F, 20, -170 }, { F, 28, -180 }, { F, -28, -180 } }); Cloth.Parts[S_Gold].Sheet({ { F, -7, -184 }, { F, 7, -184 }, { F, 0, -200 } });
-						for (float Side : { -1.f, 1.f }) Cloth.Parts[S_Gold].Sheet({ { F, Side * 48, 0 }, { F, Side * 52, 0 }, { F, Side * 52, -290 }, { F, Side * 48, -292 } });
+						for (float Side : { -1.f, 1.f }) Cloth.Parts[S_Gold].Sheet({ { F, Side * 39, 0 }, { F, Side * 43, 0 }, { F, Side * 43, -298 }, { F, Side * 39, -302 } });
 					}
-					Cloth.Parts[S_Gold].Prism({ { 0, -70, 0 }, { 0, 0, -90 }, 1 }, 6, 4, 4, 4, 4, 140);
+					Cloth.Parts[S_Gold].Prism({ { 0, -58, 0 }, { 0, 0, -90 }, 1 }, 6, 4, 4, 4, 4, 116);
 					Extra.push_back(Cloth);
 				}
-				// Tombs with gold crosses, and dead trees, past the arches
-				const FPlace Tomb{ Mid.Apply({ 300 + 160 * Hash(Deg), (Hash(Deg + 1) - .5f) * 260, -62 }), { 0, Next + 40 * (Hash(Deg + 2) - .5f), Hash(Deg + 3) * 10 - 5 }, 1 };
-				if (I != 6) { P[S_StoneLight].Box(Tomb, { 70, 120, 60 }, .92f); FPlace Lid = Tomb; Lid.At = Tomb.Apply({ 0, 0, 60 }); P[S_Stone].Box(Lid, { 84, 134, 14 }); Lid.At = Tomb.Apply({ 0, 0, 74 }); Cross3(P[S_Gold], Lid, 95); }
-				if (I % 3 == 0) Tree(P[S_Bark], { Rotate({ 0, Deg + 6, 0 }, { Radius + 760, 0, -70 }), { 4, Deg * 7, 0 }, 1 }, 300, 3, Deg);
-				if (I % 2)
+				if (!bDoor && !bOpen && I % 2 == 0) for (float Side : { -1.f, 1.f }) Candles(P, Bay.Apply({ Face - 24, Side * (Half - 64), 31 }), Deg + Side, 5);
+				if (Dress == EDress::Lanterns && !bDoor && !bOpen)	// a tide mark, and weed the water left behind
 				{
-					const FV3 T = Rotate({ 0, Deg, 0 }, { Radius + 95, 0, 0 }); const FPlace W{ T, { 0, Deg, 0 }, 1 };
-					P[S_FoeIron].Prism(W, 6, 26, 26, 9, 9, 22); P[S_FoeIron].Prism({ T + FV3{ 0, 0, 20 }, { 0, Deg, 0 }, 1 }, 6, 6, 6, 7, 7, 96); P[S_FoeIron].Prism({ T + FV3{ 0, 0, 114 }, { 0, Deg, 0 }, 1 }, 6, 10, 10, 36, 36, 26);
-					P[S_Gold].Prism({ T + FV3{ 0, 0, 138 }, { 0, Deg, 0 }, 1 }, 6, 37, 37, 37, 37, 5);
-					A.Torches.push_back(T + FV3{ 0, 0, 142 });
+					P[S_Bone].Box(In(Face - 1, 0, 276), { 4, Half * 2 - 60, 5 });
+					for (int K = 0; K < 9; ++K) { const float Q = float(I * 23 + K), W0 = 5 + 7 * Hash(Q), Y = (float(K) - 4) * Half * .19f, L = 40 + 120 * Hash(Q + 1); P[S_VestmentDark].Sheet({ Bay.Apply({ Face - 23, Y - W0, 306 }), Bay.Apply({ Face - 23, Y + W0, 306 }), Bay.Apply({ Face - 25, Y + W0 * .6f, 306 - L }), Bay.Apply({ Face - 25, Y - W0 * .2f, 296 - L }) }); }
 				}
+				if (Dress == EDress::Bones && !bDoor) for (int K = 0; K < 8; ++K) { const float Q = float(I * 29 + K); const FV3 At = Bay.Apply({ Face - 22, (Hash(Q) - .5f) * Half * 1.6f, 36 }); if (Hash(Q + 1) > .55f) Skull(P, At + FV3{ 0, 0, 2 }, Next + 180 + 90 * (Hash(Q + 2) - .5f), 12); else P[S_Bone].Prism({ At, { 0, Hash(Q + 3) * 360, 84 }, 1 }, 5, 3, 3, 3.6f, 3.6f, 44); }
+				// Trees that burned where they stood, seen through the gap
+				if (bOpen || I == 12 || I == 2) Tree(P[S_Bark], { Rotate({ 0, Deg + 6, 0 }, { Radius + 620 + 160 * Hash(Deg), 0, -70 }), { 4, Deg * 7, 0 }, 1 }, 300, 3, Deg);
 			}
+			// The ring at the crown of the vault, half of it still up
+			for (int I = 0; I < 9; ++I) { const float D = 360.f * (float(I) - 4) / 14 + 180; P[S_StoneLight].Box({ Rotate({ 0, D, 0 }, { 262, 0, 1250 }), { 0, D, 0 }, 1 }, { 44, 118, 56 }); P[S_Gold].Box({ Rotate({ 0, D, 0 }, { 238, 0, 1246 }), { 0, D, 0 }, 1 }, { 8, 112, 10 }); }
+
+			// The passage you come in by: paved, walled and shut behind you
+			const float Out = -Radius - 900, Here = -Radius - 118, Side0 = 214;
+			for (float X = Out + 40; X < -Radius + 6; X += 88) for (int J = 0; J < 4; ++J) { const float H = Hash(X * .13f + float(J)), Y = (float(J) - 1.5f) * 107, Z = -.4f - H; P[H < .75f ? S_Stone : S_StoneLight].Face({ { X - 43, Y - 52.4f, Z }, { X + 43, Y - 52.4f, Z }, { X + 43, Y + 52.4f, Z }, { X - 43, Y + 52.4f, Z } }, { 0, 0, 1 }); }
+			P[S_Dark].Box(Put((Out - Radius) * .5f, 0, -30), { -Radius - Out, Side0 * 2, 26 });
+			for (float Side : { -1.f, 1.f })
+			{
+				P[S_Stone].Box(Put((Out + Here) * .5f, Side * (Side0 + 24), -40), { Here - Out, 48, 540 }); P[S_StoneLight].Box(Put((Out + Here) * .5f, Side * (Side0 - 4), 150), { Here - Out, 16, 12 }); P[S_StoneDark].Box(Put((Out + Here) * .5f, Side * (Side0 - 6), -4), { Here - Out, 20, 34 });
+				P[S_Gold].Box(Put((Out + Here) * .5f, Side * (Side0 - 4), 162), { Here - Out, 13, 4 });
+			}
+			for (int I = 0; I < 4; ++I)
+			{
+				const float X = Here - 70 - float(I) * 200; Arch(P[S_StoneLight], Put(X, 0, 0), Side0 * 2 - 34, 400, 250, 34, 44, -1, 2);
+				for (float Side : { -1.f, 1.f }) { P[S_StoneLight].Box(Put(X, Side * (Side0 - 4), 0), { 40, 30, 404 }); P[S_Gold].Box(Put(X, Side * (Side0 - 6), 386), { 48, 36, 8 }); if (I < 3) Candles(P, { X - 100, Side * (Side0 - 6), 166 }, X + Side, 5); }
+			}
+			P[S_Stone].Box(Put(Out, 0, -40), { 60, Side0 * 2 + 90, 720 }); Arch(P[S_StoneLight], Put(Out + 40, 0, 0), 230, 260, 170, 26, 40, -1, 2);
+			for (float Side : { -1.f, 1.f }) { P[S_Leather].Box(Put(Out + 34, Side * 57, -4), { 14, 112, 300 }); P[S_Leather].Box(Put(Out + 34, Side * 40, 296), { 14, 78, 96 }, .5f); for (float Z : { 50.f, 150.f, 250.f }) P[S_FoeIron].Box(Put(Out + 43, Side * 60, Z), { 5, 104, 10 }); P[S_StoneLight].Box(Put(Out + 40, Side * 128, -4), { 40, 28, 266 }); P[S_Gold].Gem({ Out + 48, Side * 14, 140 }, { 5, 5, 8 }, {}); }
 			// The ember: a ring of stones, ash and a buried sword
 			for (int I = 0; I < 9; ++I) { const float D = float(I) * 40; P[I % 2 ? S_StoneDark : S_StoneLight].Box({ Ember + Rotate({ 0, D, 0 }, { 58, 0, -4 }), { 0, D, 0 }, 1 }, { 24, 34, 18.f + 10 * Hash(float(I)) }, .8f); }
 			P[S_Shadow].Prism({ Ember + FV3{ 0, 0, -4 }, {}, 1 }, 9, 50, 50, 26, 26, 14);

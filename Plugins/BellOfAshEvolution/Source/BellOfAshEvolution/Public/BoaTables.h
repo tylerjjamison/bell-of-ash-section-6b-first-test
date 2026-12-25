@@ -119,6 +119,25 @@ struct BELLOFASHEVOLUTION_API FBoaBossesRow : public FTableRowBase
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Tuning;
 };
 
+// Table: DT_BoaPlaces. One row for each boss: the room they are fought in
+USTRUCT(BlueprintType)
+struct BELLOFASHEVOLUTION_API FBoaPlacesRow : public FTableRowBase
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Title;
+	/** Bells, Lanterns or Bones */
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Dress;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString GlassHex;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString GlassDeepHex;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString FogHex;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString SunHex;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString SkyHex;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double Fog = 0.015;	// browser only. Unreal uses FogDensity in DT_Look
+	/** The plain stone. The light and dark stone follow it */
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString StoneHex;
+};
+
 // Table: DT_BoaDifficulty
 USTRUCT(BlueprintType)
 struct BELLOFASHEVOLUTION_API FBoaDifficultyRow : public FTableRowBase
@@ -131,6 +150,23 @@ struct BELLOFASHEVOLUTION_API FBoaDifficultyRow : public FTableRowBase
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double BossRest = 1.0;
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") int32 Flasks = 4;
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double Mercy = 0.0;	// how much less each fall makes the next try hurt
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double Tricks = 1.0;	// how often a boss holds a blow back to catch an early dodge
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double Warn = 1.0;	// how much longer a boss takes to raise a blow
+};
+
+// Table: DT_BoaDodges. A row is the fighter's name, then Ahead, Left, Right or Back
+USTRUCT(BlueprintType)
+struct BELLOFASHEVOLUTION_API FBoaDodgesRow : public FTableRowBase
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Title;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double Time = 0.5;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double Fast = 400.0;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double Slow = 110.0;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double FastTime = 0.34;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double SafeTo = 0.36;	// seconds nothing can touch you
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double Cost = 1.0;	// share of RollCost in DT_BoaTuning
 };
 
 // Table: DT_BoaClasses
@@ -150,6 +186,8 @@ struct BELLOFASHEVOLUTION_API FBoaClassesRow : public FTableRowBase
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Weapon;
 	/** Stillness or Wind */
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Principle;
+	/** The spells only this fighter knows, their own first, with spaces between. Names are rows of DT_BoaPowers */
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Spells;
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Lore1;
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Lore2;
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Lore3;
@@ -279,6 +317,7 @@ public:
 	FBoaBuildsRow Build;
 	FName HeroRow;
 	FBoaBossesRow Boss;
+	FBoaPlacesRow Place;
 	FName BossRow;
 	FLinearColor BossColor = FLinearColor::White;
 	FBoaMovesRow Moves[4];	// three lights, then the heavy

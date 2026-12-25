@@ -1,10 +1,10 @@
 # Bell of Ash in Unreal: version 42
 
-The first slice of the native port of version 17.3: **The Unbroken, the Zenks Pirate, the Religious Shrimp or the Curseborn against Ossric, the Bellwarden, Vesna, the Lamplighter, or Corvane, the Ossuary Saint**. It has stamina, dodge, parry, lock-on, all eight spells with their evolutions and fused forms, a quick shot, flasks and Ossric's three phases, with his version 18 habits. The browser and Godot versions are separate and are not touched.
+The first slice of the native port of version 17.3: **The Unbroken, the Zenks Pirate, the Religious Shrimp or the Curseborn against Ossric, the Bellwarden, Vesna, the Lamplighter, or Corvane, the Ossuary Saint**. It has stamina, dodge, parry, lock-on, spells of each fighter's own, evolutions and fused forms, a quick shot, flasks and Ossric's three phases, with his version 18 habits. The browser and Godot versions are separate and are not touched.
 
 **Bosses:** you start against Ossric. Press **N** at the lantern for Vesna, and again for Corvane.
 
-**Status:** with the new dodging switched off, the fight rules match the browser game frame for frame, every spell and evolution included. The Unreal side has not yet been compiled or played on a Mac.
+**Status:** with the new dodging and difficulty switched off, the fight rules match the browser game frame for frame, every spell and evolution included. The Unreal side has not yet been compiled or played on a Mac.
 
 ## Play it in a browser
 Open `Play.html` on a computer. No Unreal and no internet needed. It runs this game's own fight, animation, effects and camera code, with all four fighters and all three bosses, by keyboard and mouse, controller or touch. **Begin the climb** fights every boss in turn, saves as you go, and gives you a new power after each. **Fight one boss** lets you pick. To put it on itch.io, rename it to `index.html`, zip it and upload the zip as an HTML game. `bash Tools/Web/build.sh <work folder>` makes it again after a change to the code or the tables. The lighting and sound are the browser's own, so Unreal will look different.
@@ -28,7 +28,7 @@ On Windows, open the `.uproject`, say **Yes** to rebuilding, and press **Play**.
 | Guard, parry if timed | Shift | LB |
 | Dodge, hold to sprint | Space | B |
 | Lock on | Q or middle click | Click right stick |
-| Cast a spell | 1 to 8, and 9 for your fused one | |
+| Cast a spell | 1, 2, 3: your own, then any you evolve | |
 | Cast the last spell again | X | X |
 | Cast the next spell, choose the next spell | C or V, T | LT, D-pad left |
 | Shoot | R | Click left stick |
@@ -72,26 +72,39 @@ The setup step puts these in `/Game/BellOfAsh`, and never replaces one that alre
 Each boss is a row of `DT_BoaBosses`, with its own strikes in `DT_BoaStrikes` and `DT_BoaStrings`. *Tuning* lists the numbers of `DT_BoaTuning` that differ for that boss. `Tests/vesna_test.cpp` and `Tests/corvane_test.cpp` check their tricks without Unreal, and `BOA_BOSS=Vesna` or `BOA_BOSS=Corvane` sends the playtesters at them.
 
 ### Classes and builds
-- **The Unbroken** (Stillness): greatsword, a wider parry window, and Held Breath, which slows the world.
-- **Zenks Pirate** (Wind): a fast rapier that is deadly from behind or after a parry, quicker feet, cheaper rolls, and Gale Step, an untouchable dash that cuts.
-
-- **Religious Shrimp** (Water): a long crozier that breaks posture, more focus than anyone, flasks that heal more, and Tidewell, a pool that heals you and drags on foes. Free from the start, like the other two.
-- **The Curseborn** (Anger): a hooded fighter with a ruby signet ring and a rope dart. Long, quick swings, a side kick to end the combo and a spinning kick for the heavy, but little health to hide behind. Red Toll spends health on a shockwave. Every movement comes from a filmed performance. Leave them standing for eight seconds and they go through the whole routine.
+- **The Unbroken** (Stillness): greatsword, a wider parry window, and Held Breath, which slows the world. Also has One Cut.
+- **Zenks Pirate** (Wind): a fast rapier that is deadly from behind or after a parry, quicker feet, cheaper rolls, and one spell, Gale Step, an untouchable dash that cuts.
+- **Religious Shrimp** (Water): a long crozier that breaks posture, more focus than anyone, flasks that heal more, and Tidewell, a pool that heals you and drags on foes. Also has Rime Ring and Sunshot. Free from the start, like the other two.
+- **The Curseborn** (Anger): a hooded fighter with a ruby signet ring and a rope dart. Long, quick swings, a side kick to end the combo and a spinning kick for the heavy, but little health to hide behind. Red Toll spends health on a shockwave. Also has Cinder Wake. Every movement comes from a filmed performance. Leave them standing for eight seconds and they go through the whole routine.
 
 A build adds 10 points to a class. Strength raises weapon damage. Intelligence raises magic damage, and each point above 10 also adds focus, a longer Held Breath and stronger blows while it is held. **Fresh** adds nothing. The numbers are in `DT_BoaClasses`, `DT_BoaWeapons` and `DT_BoaBuilds`.
 
 ### Difficulty
-**Easy**, **Normal**, **Hard** and **Brutal** are rows of `DT_BoaDifficulty`. Hard is the old Normal and Brutal is the old Hard. On Easy and Normal each fall makes the next try hurt a little less, up to five times. Playtesters beat a boss on the first try about 99% of the time on Easy, 82% on Normal and 44% on Hard.
+**Easy**, **Normal**, **Hard** and **Brutal** are rows of `DT_BoaDifficulty`. Easy and Normal were made kinder: blows hurt less, warnings last longer (*Warn*) and bosses use their nastiest tricks less often (*Tricks*). On both, each fall makes the next try hurt a little less, up to five times. Playtesters beat a boss on the first try nearly always on Easy and Normal, and about 70% of the time on Hard. They react better than most people, so use them to compare, not to predict.
 
 ### Spells and evolutions
-Every fighter knows all eight spells from the start. Your own is the strongest, and none is weaker than `SpellFloor`. Focus comes back slowly by itself, and faster when you land blows. `Tests/spells_test.cpp` checks this without Unreal.
+Each spell belongs to one fighter, and fighters do not have the same number of them: the *Spells* column of `DT_BoaClasses`, strongest first. Evolving can teach a fighter another power. Focus comes back slowly by itself, and faster when you land blows. `Tests/spells_test.cpp` checks this without Unreal.
 
 Every power is a spell and an always-on gift. Press **T** at the lantern to open the ring. The first evolution picks a second power, or your own again. The next two deepen one of the pair. Powers far from your own on the ring are weaker, and a vow gives full strength for one flask. The pair also fuses into one spell with its own name, such as Zenks's Blizzard.
 
 This test starts with all three evolutions, so every spell can be tried. Set *Starting Evolutions* to 0 in BP_BoaPawn to earn them by beating bosses. Names and colors are in `DT_BoaPowers` and `DT_BoaFusions`, numbers in `DT_BoaTuning`.
 
 ### Dodging
-Kinder than in 17.3. A roll that passes through a blow gives back its stamina and some focus, and makes your next blow stronger. A bell ring you roll through has passed. Rolling at nothing still tires you. To get 17.3's dodging back, copy the values in `Tests/boa_parity/original_17_3.csv` into `DT_BoaTuning`.
+A dodge starts the moment you press, protects you from its first frame, and gets you out of your own swing, a stagger or a drink. With no direction held you go backwards. Dodging through a blow gives back its stamina and some focus, and makes your next blow stronger. Dodging at nothing still tires you.
+
+Every fighter has their own dodge ahead, to the side and back:
+
+| | Ahead | Side | Back |
+|---|---|---|---|
+| The Unbroken | Shoulder roll | Barrel roll | Guarded step |
+| Zenks Pirate | Deck slide | Cartwheel | Back handspring |
+| Religious Shrimp | Bow and glide | Eddy | Tail snap |
+| The Curseborn | Dive roll | Aerial | Back tuck |
+
+Speed, length, safe time and cost are in `DT_BoaDodges`. The movements are in `EvoMotion.cpp`. `Tests/dodge_test.cpp` checks both without Unreal. To get 17.3's dodging back, copy the values in `Tests/boa_parity/original_17_3.csv` into `DT_BoaTuning`.
+
+### The rooms
+Each boss has their own: the Bell Keep, the Drowned Cloister and the Ossuary. Glass, fog, stone and light colors, and which furnishings hang there, are in `DT_BoaPlaces`. The walls you can bump into have not moved.
 
 ### Playtesters
 Seven simulated players fight with their own reflexes, nerve and habits, and learn from each death: The Newcomer, The Reckless, The Patient, The Duelist, The Caster, The Veteran and The Dancer, who only ever rolls. Press **P** to watch one, or change them in `DT_BoaTesters`. `Tests/playtest` runs thousands of their fights without Unreal and prints who wins and what kills them. They are good for comparing one change with another. They cannot tell you whether the game is fun.
