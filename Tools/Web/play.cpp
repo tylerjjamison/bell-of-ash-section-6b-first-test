@@ -11,13 +11,14 @@ namespace std { struct BoaTable : istringstream { explicit BoaTable(const string
 #define OUT(Name) extern "C" __attribute__((export_name(#Name)))
 
 static const std::vector<std::string>& Heroes() { static const std::vector<std::string> All = RowNames("/DT_BoaClasses.csv"); return All; }
-static const char* const Foes[] = { "Ossric", "Vesna", "Corvane" };
+static const char* const Foes[] = { "Ossric", "Vesna", "Corvane", "Jailer" };
 static const float RoomWide = 840;
 
 struct FGame
 {
 	FTables Tab; ABoaPawn Pw; FCam Cam; FLight Spell, Lamp; AEvoFx Fx; AEvoFighterVisual Hero, Foe;
-	FArena Arena; FModel Room; std::vector<FV3> Fires; FV3 Lantern;
+	AEvoFighterVisual Folk[13];	// bodies for the enemies of the road
+	FArena Arena; FModel Room; FWorld World; std::vector<FV3> Fires; FV3 Lantern; int ClassAt = 0; bool bMap = false; std::string Heard;
 	bool bWatched = false; int BossAt = 0, Deaths = 0, Wins = 0;
 	std::string By;	// what hurt you last, for the advice after a death
 	double WonTime = 0; int WonHits = 0, WonParries = 0, WonFlasks = 0;
@@ -28,7 +29,7 @@ static std::vector<Boa::FFinger> Fingers(Boa::FTouchPad::Fingers);
 static std::vector<float> Mat, Glows, Solids;	// matrices, then x y z r g b for each corner of the glowing and the solid effects
 static std::vector<int> Kinds;
 static std::string Text;
-static bool bTouch = false;
+static bool bTouch = false, bBank = false;
 static float Wide = 1920, Margin = 0;
 
 static std::string Quote(const char* S) { std::string O = "\""; for (; *S; ++S) { if (*S == '"' || *S == '\\') { O += '\\'; } O += *S; } return O + "\""; }
@@ -37,17 +38,42 @@ static FV3 LanternAt(const Boa::FConfig& C) { return BoaLook::Scene(BoaLook::At(
 static std::vector<FV3> FiresAt() { std::vector<FV3> O; for (double A : Boa::Braziers) { O.push_back({ float(std::cos(A) * (RoomWide - 56)), float(std::sin(A) * (RoomWide - 56)), 0 }); } return O; }
 
 // ---------- Starting ----------
+// Journey is Ember, Essence, the four raised abilities, the bell, the warden beaten. With bMap the whole road is there.
+static Boa::FJourney Carried;
+OUT(journey) void Journey(int Ember, int Essence, int Vigor, int Endurance, int Strength, int Intelligence, int Bell, int Won) { Carried = Boa::FJourney(); Carried.Ember = Ember; Carried.Essence = Essence; Carried.Up[0] = Vigor; Carried.Up[1] = Endurance; Carried.Up[2] = Strength; Carried.Up[3] = Intelligence; Carried.bBell = Bell != 0; Carried.bWon = Won != 0; }
+// The page says so when it holds the recordings
+static std::vector<Boa::FEvolution> CarriedPath; static int CarriedDrop[3];
+OUT(clearPath) void ClearPath() { CarriedPath.clear(); }
+OUT(addPath) void AddPath(int Power, int Vow, int Gift) { CarriedPath.push_back({ static_cast<Boa::EPrinciple>(Power), Vow != 0, Gift != 0 }); }
+OUT(drop) void Drop(int Count, int X, int Y) { CarriedDrop[0] = Count; CarriedDrop[1] = X; CarriedDrop[2] = Y; }
+// What a journey holds besides its numbers: the powers taken, and what lies where you fell
+OUT(kept) const char* Kept()
+{
+	const Boa::FSim& S = G->Pw.Sim; Text = "{\"path\":["; for (size_t I = 0; I < S.C.Path.size(); ++I) { Add("%s[%d,%d,%d]", I ? "," : "", int(S.C.Path[I].Power), S.C.Path[I].bVow, S.C.Path[I].bGift); }
+	Add("],\"points\":%d,\"found\":%d,\"brew\":%d,\"drop\":[%d,%.0f,%.0f]}", S.Points, S.FlasksFound, S.Brew, S.Dropped, S.DropX, S.DropY); return Text.c_str();
+}
+OUT(bank) void Bank(int On) { bBank = On != 0; if (G) { G->Tab.Bank.bOn = bBank; } }
 // Tester is a row of DT_BoaTesters counted from 0, or -1 for a person. Keep holds on to the evolutions you have.
-OUT(start) void Start(int Class, int Boss, int Level, int Build, int Tester, int Points, int Keep, unsigned Seed)
+OUT(start) void Start(int Class, int Boss, int Level, int Build, int Tester, int Points, int Keep, unsigned Seed, int Map)
 {
 	std::vector<Boa::FEvolution> Path; Boa::EArt Chosen = Boa::EArt::Own; Boa::EPrinciple GiftOf = Boa::EPrinciple::Anger; bool bGift = false, bTook = false; int Falls = 0, Found = 0, Brew = 0; Boa::EPrinciple Free = Boa::EPrinciple::Stillness; int Signed = 0;
 	if (G && Keep) { Free = G->Pw.Sim.Free; Signed = G->Pw.Sim.Signed; if (G->BossAt == Boss) { Falls = G->Pw.Sim.Falls; } const auto& S = G->Pw.Sim; Path = S.C.Path; Chosen = S.Chosen; Points = S.Points; bGift = S.bBossGift; GiftOf = S.GiftOf; Found = S.FlasksFound; Brew = S.Brew; bTook = G->BossAt == Boss && !S.bFlask; }
-	delete G; G = new FGame(); G->BossAt = Boss; Snds.clear();
-	FTables& Tab = G->Tab; Tab.Load("", Heroes()[size_t(Class)], Level, Foes[Boss]);
+	delete G; G = new FGame(); G->BossAt = Boss; G->ClassAt = Class; G->bMap = Map != 0; Snds.clear(); Played.clear(); Songs[0] = Songs[1] = "";
+	FTables& Tab = G->Tab; Tab.Load("", Heroes()[size_t(Class)], Level, Foes[Boss], Map != 0); Tab.Bank.bOn = bBank;
 	FRow Extra = Csv("/DT_BoaBuilds.csv").at(size_t(Build)); const auto N = [&](const char* K) { return std::atof(Extra.at(K).c_str()); };
 	Tab.Fight.Vigor += N("Vigor"); Tab.Fight.Endurance += N("Endurance"); Tab.Fight.Strength += N("Strength"); Tab.Fight.Intelligence += N("Intelligence");
 	ABoaPawn& Pw = G->Pw; Pw.Tables = &Tab; Pw.Sim.C = Tab.Fight; Pw.Sim.C.Path = Path; Pw.Sim.C.bBook = true; Pw.Sim.Chosen = Chosen; Pw.Sim.Free = Free; Pw.Sim.Signed = Signed; Pw.Sim.Falls = Falls; Pw.Sim.Points = Points; Pw.Sim.bBossGift = bGift; Pw.Sim.GiftOf = GiftOf;
-	G->Lantern = LanternAt(Tab.Fight); G->Fires = FiresAt(); G->Arena = BuildArena(RoomWide, G->Lantern, Tab.Look, Tab.Dress); G->Room = BuildBellRoom(RoomWide, G->Lantern, G->Fires);
+	G->Lantern = LanternAt(Tab.Fight); G->Fires = FiresAt(); G->Arena = BuildArena(RoomWide, G->Lantern, Tab.Look, Tab.Dress, Map != 0); G->Room = BuildBellRoom(RoomWide, G->Lantern, G->Fires);
+	if (Map)
+	{
+		const Boa::FMap& M = Tab.Fight.Map; std::vector<FYard> Yards; std::vector<FMark> Marks;
+		for (const auto& A : M.Areas) { const FVector L = BoaLook::At(A.X0, A.Y0), H = BoaLook::At(A.X1, A.Y1); Yards.push_back({ A.Name, float(L.X), float(L.Y), float(H.X), float(H.Y) }); }
+		const auto Mark = [&](const Boa::FSpot& S) { const FVector P = BoaLook::At(S.X, S.Y); Marks.push_back({ S.Name, float(P.X), float(P.Y), float(S.R * BoaLook::Scale) }); };
+		for (const auto* L : { &M.Blocks, &M.Embers, &M.Notes }) { for (const auto& One : *L) { Mark(One); } } { Boa::FSpot Iron; Iron.Name = "Gate"; Iron.X = M.GateX; Iron.Y = Boa::Room.Y + 10; Mark(Iron); }
+		G->World = BuildWorld(Yards, Marks); Pw.Torches = G->World.Torches; int Kind = 0, Of = 0;
+		for (AEvoFighterVisual& V : G->Folk) { V.Model = BuildFoe(ABoaPawn::FoeModel(Kind)); Pw.Crowd.Add(&V); if (++Of >= CrowdOf[Kind]) { ++Kind; Of = 0; } }
+		if (!Keep) { Pw.Sim.Resume(Carried); Pw.Sim.C.Path = CarriedPath; } Pw.Sim.Dropped = CarriedDrop[0]; Pw.Sim.DropX = CarriedDrop[1]; Pw.Sim.DropY = CarriedDrop[2];
+	}
 	for (FModel* M : { &G->Arena.Model, &G->Room }) { for (auto& Node : M->Nodes) { for (auto& Part : Node.Parts) { Part.Clear(); } } }
 	G->Hero.Model = BuildHero(Heroes()[size_t(Class)]); G->Foe.Model = BuildBoss(Foes[Boss]);
 	Pw.Camera = &G->Cam; Pw.MagicLight = &G->Spell; Pw.LampLight = &G->Lamp; Pw.Fx = &G->Fx; Pw.Hero = &G->Hero; G->Hero.Gait = Tab.Gait; Pw.Foe = &G->Foe; Pw.bTouch = bTouch;
@@ -65,7 +91,7 @@ OUT(start) void Start(int Class, int Boss, int Level, int Build, int Tester, int
 	else { Pw.Banner(Tab.Boss.Title, Tab.Boss.Line, Tab.BossColor); }
 }
 
-// What a climber carries from room to room
+// Flasks found and brewed, kept with a journey
 OUT(carry) void Carry(int Found, int Brew) { Boa::FSim& S = G->Pw.Sim; S.FlasksFound = Found; S.Brew = Brew; S.P.Flasks = S.MaxFlasks(); S.bFlask = S.bFlask && Found < S.C.T.FlaskFindMost; }
 
 // ---------- Shapes ----------
@@ -74,8 +100,10 @@ static FModel Shape;
 OUT(shape) const char* MakeShape(int Which, float Coarse)
 {
 	const FTables& Tab = G->Tab; Shape = FModel();
-	if (Which == 0) { Shape = BuildArena(RoomWide, G->Lantern, Tab.Look, Tab.Dress).Model; Sculpt(Shape, Tab.Look, 150 * Coarse); }
+	if (Which == 0) { Shape = BuildArena(RoomWide, G->Lantern, Tab.Look, Tab.Dress, G->bMap).Model; Sculpt(Shape, Tab.Look, 150 * Coarse); }
 	else if (Which == 1) { Shape = BuildBellRoom(RoomWide, G->Lantern, G->Fires); Sculpt(Shape, Tab.Look, 30); }
+	else if (Which == 2) { Shape = G->World.Model; Sculpt(Shape, Tab.Look, 150 * Coarse); }
+	else if (Which >= 300) { Shape = BuildFoe(ABoaPawn::FoeModel(Which - 300)); Sculpt(Shape, Tab.Look, 6.f * Coarse); }
 	else if (Which < 200) { Shape = BuildHero(Heroes()[size_t(Which - 100)]); Sculpt(Shape, Tab.Look, 4.5f * Coarse); }
 	else { Shape = BuildBoss(Foes[Which - 200]); Sculpt(Shape, Tab.Look, (Which == 201 ? 4.5f : 9.f) * Coarse); }
 	Text = "[";
@@ -96,6 +124,7 @@ OUT(scene) const char* Scene()
 {
 	Text = "{\"torches\":["; const auto& T = G->Arena.Torches;
 	for (size_t I = 0; I < T.size(); ++I) { Add("%s[%f,%f,%f]", I ? "," : "", T[I].X, T[I].Y, T[I].Z); }
+	Text += "],\"road\":["; for (size_t I = 0; I < G->World.Torches.size(); ++I) { const FV3& P = G->World.Torches[I]; Add("%s[%f,%f,%f]", I ? "," : "", P.X, P.Y, P.Z); }
 	Text += "],\"fires\":["; for (size_t I = 0; I < G->Fires.size(); ++I) { Add("%s[%f,%f]", I ? "," : "", G->Fires[I].X, G->Fires[I].Y); }
 	const FV3 S = Rotate(SunTurn(G->Tab.Look), { 1, 0, 0 }); Add("],\"lantern\":[%f,%f],\"sun\":[%f,%f,%f],\"pal\":{", G->Lantern.X, G->Lantern.Y, S.X, S.Y, S.Z);
 	for (int I = 0; I < NumSlots; ++I) { const auto& C = G->Tab.Palette.Colors[I]; Add("%s\"%s\":[%f,%f,%f,%f]", I ? "," : "", SlotName(I), C.R, C.G, C.B, G->Tab.Palette.Glow[I]); }
@@ -132,10 +161,14 @@ OUT(input) int Input(float Ahead, float Side, float Yaw, float Pitch, unsigned H
 	if (Hit(16, ETouch::Shoot)) { S.Press(EAct::Shot); } if (Hit(32, ETouch::Flask)) { S.Press(EAct::Flask); }
 	if (Hit(64, ETouch::Lock)) { S.ToggleLock(); }
 	if (Hit(128, ETouch::Rest) && S.Rest()) { Pw.bCameraPlaced = false; Pw.HandleEvents(); }
+	if (Presses & 1024) { S.Press(EAct::Art); }
 	if (Presses & 512) { Pw.Yaw += UE_PI; S.bLock = false; }
 	if (Hit(256, ETouch::Switch)) { S.PickNext(); Pw.RefreshMagic(); }
 	return Touch.Pressed(ETouch::Evolve) ? 1 : Touch.Pressed(ETouch::Class) ? 2 : 0;
 }
+// What is in reach: 1 an ember, 2 the bell, 3 an inscription
+OUT(use) int Use() { ABoaPawn& Pw = G->Pw; if (G->bWatched) { return 0; } const Boa::EUse U = Pw.Sim.Use(); Pw.HandleEvents(); return int(U); }
+OUT(raise) int Raise(int Stat) { const int Done = G->Pw.Sim.LevelUp(Stat); G->Pw.HandleEvents(); return Done; }
 // Casts a page of the book, counted from 0, or only takes it in hand
 OUT(spell) void Spell(int I, int Cast)
 {
@@ -167,14 +200,14 @@ static void Place(const FModel& M, FPlace W, const FPose& P, bool bMovingOnly)
 {
 	for (size_t I = 0; I < M.Nodes.size(); ++I)
 	{
-		if (bMovingOnly && M.Nodes[I].Kind != ENode::Banner && M.Nodes[I].Kind != ENode::BigBell) { continue; }
+		if (bMovingOnly && M.Nodes[I].Kind != ENode::Banner && M.Nodes[I].Kind != ENode::BigBell && M.Nodes[I].Kind != ENode::Gate) { continue; }
 		const auto At = [&](FV3 V) { for (int K = int(I); K >= 0; K = M.Nodes[size_t(K)].Parent) { V = PoseNode(M.Nodes[size_t(K)], P).Apply(V); } return W.Apply(V); };
 		const FV3 O = At({ 0, 0, 0 }), X = At({ 0, 1, 0 }) - O, Y = At({ 0, 0, 1 }) - O, Z = At({ -1, 0, 0 }) - O;
 		Mat.push_back(float(I)); for (const FV3& V : { X, Y, Z }) { Mat.push_back(V.Y); Mat.push_back(V.Z); Mat.push_back(-V.X); }
 		Mat.push_back(O.Y / 100); Mat.push_back(O.Z / 100); Mat.push_back(-O.X / 100);
 	}
 }
-OUT(still) const float* Still(int Which) { Mat.clear(); Place(Which ? G->Room : G->Arena.Model, {}, FPose(), false); return Mat.data(); }
+OUT(still) const float* Still(int Which) { Mat.clear(); Place(Which == 2 ? G->World.Model : Which ? G->Room : G->Arena.Model, {}, FPose(), false); return Mat.data(); }
 OUT(matrixCount) int MatrixCount() { return int(Mat.size()); }
 OUT(matrices) const float* Matrices() { return Mat.data(); }
 OUT(glowCount) int GlowCount() { return int(Glows.size()); }
@@ -198,9 +231,10 @@ OUT(frame) const char* Frame(float Dt, float Aspect, int bPlaying)
 		}
 		Pw.HandleEvents();
 	}
+	for (int I = 0; I < Pw.Bodies.Num(); ++I) { if (Pw.Bodies[I].Foe >= int(S.Foes.size())) { Pw.Bodies[I] = {}; } }
 	const float K = Pw.Accumulator / float(Boa::Step); Pw.HeroAt = FMath::Lerp(Pw.HeroWas, BoaLook::At(S.P.X, S.P.Y), K); Pw.BossAt = FMath::Lerp(Pw.BossWas, BoaLook::At(S.B.X, S.B.Y), K);
 	Fx.Used = 0; const float Moving = S.Stop > 0 ? 0.f : Dt;
-	Pw.ShowHero(Moving); Pw.ShowBoss(Moving * (S.P.Breath > 0 ? float(S.C.T.BreathSlow) : 1.f)); Pw.ShowLamp(Dt); Pw.ShowTells(); Pw.ShowMagic(Dt); Pw.ShowGround(Dt);
+	Pw.ShowHero(Moving); Pw.ShowBoss(Moving * (S.P.Breath > 0 ? float(S.C.T.BreathSlow) : 1.f)); Pw.ShowLamp(Dt); if (G->bMap) { Pw.ShowFoes(Moving); } Pw.ShowTells(); Pw.ShowMagic(Dt); Pw.ShowGround(Dt); Pw.ShowWorld(Dt); Pw.HearAll();
 	{
 		FPart Outer, Core;
 		for (size_t I = 0; I < G->Fires.size(); ++I) { FV3 F = G->Fires[I]; F.Z = 108; AddFlame(Outer, Core, F, 46, Pw.Clock, float(I) * 4); }
@@ -210,9 +244,10 @@ OUT(frame) const char* Frame(float Dt, float Aspect, int bPlaying)
 	}
 	Fx.DrawMotes(Pw.HeroAt, Tab.Look, FMath::Lerp(BoaLook::Ember, BoaLook::Stillness, Pw.Calm), 5, Pw.Clock); Fx.StepSparks(Moving); Pw.UpdateCamera(Dt);
 
-	Mat.clear(); Glows.clear(); Solids.clear(); size_t Ends[4];
+	Mat.clear(); Glows.clear(); Solids.clear(); size_t Ends[5];
 	int Slot = 0; for (AEvoFighterVisual* V : { &G->Hero, &G->Foe }) { FPlace P; P.At = BoaLook::Scene(V->LastLocation); P.Turn.Yaw = V->FacingYaw; Place(V->Model, P, V->LastPose, false); Ends[Slot++] = Mat.size(); }
-	FPose Q; Q.Time = Pw.Clock; Q.Trail = Tab.Look.BannerSway; Place(G->Arena.Model, {}, Q, true); Ends[2] = Mat.size(); Place(G->Room, {}, Q, true); Ends[3] = Mat.size();
+	FPose Q; Q.Time = Pw.Clock; Q.Trail = Tab.Look.BannerSway; Place(G->Arena.Model, {}, Q, true); Ends[2] = Mat.size(); Place(G->Room, {}, Q, true); Ends[3] = Mat.size(); if (G->bMap) { FPose L = Pw.LandPose; L.Trail = Q.Trail; Place(G->World.Model, {}, L, true); } Ends[4] = Mat.size(); size_t FolkEnds[13] = {};
+	if (G->bMap) { for (int I = 0; I < 13; ++I) { AEvoFighterVisual& V = G->Folk[I]; if (!V.bHidden) { FPlace P; P.At = BoaLook::Scene(V.LastLocation); P.Turn.Yaw = V.FacingYaw; Place(V.Model, P, V.LastPose, false); } FolkEnds[I] = Mat.size(); } }
 	for (int I = 0; I < Fx.Used; ++I)
 	{
 		const auto& B = Fx.Batches[I]; const float L = B.Glow > 0 ? B.Glow : 1; auto& To = B.Glow > 0 ? Glows : Solids;
@@ -220,7 +255,7 @@ OUT(frame) const char* Frame(float Dt, float Aspect, int bPlaying)
 	}
 
 	const double Pt = G->Cam.Rot.Pitch / 57.29578, Yw = G->Cam.Rot.Yaw / 57.29578; const FVector E = G->Cam.Eye, To = E + FVector(std::cos(Pt) * std::cos(Yw), std::cos(Pt) * std::sin(Yw), std::sin(Pt)) * 400;
-	Text = "{"; Add("\"ends\":[%zu,%zu,%zu,%zu],\"eye\":[%.2f,%.2f,%.2f],\"to\":[%.2f,%.2f,%.2f],\"fov\":%.2f,\"flash\":%.3f,\"dread\":%.3f,\"calm\":%.3f,\"gloom\":%.3f,", Ends[0], Ends[1], Ends[2], Ends[3], E.X, E.Y, E.Z, To.X, To.Y, To.Z, G->Cam.Fov, Pw.Flash, Pw.Dread, Pw.Calm, Pw.Gloom);
+	Text = "{"; Add("\"ends\":[%zu,%zu,%zu,%zu,%zu],\"eye\":[%.2f,%.2f,%.2f],\"to\":[%.2f,%.2f,%.2f],\"fov\":%.2f,\"flash\":%.3f,\"dread\":%.3f,\"calm\":%.3f,\"gloom\":%.3f,", Ends[0], Ends[1], Ends[2], Ends[3], Ends[4], E.X, E.Y, E.Z, To.X, To.Y, To.Z, G->Cam.Fov, Pw.Flash, Pw.Dread, Pw.Calm, Pw.Gloom);
 	const FLight &L = G->Spell, &M = G->Lamp;
 	Add("\"light\":[%.2f,%.3f,%.3f,%.3f],\"lamp\":[%.2f,%.1f,%.1f,%.1f],\"hero\":[%.1f,%.1f],\"foe\":[%.1f,%.1f],\"face\":%.3f,", L.Intensity, L.C.R, L.C.G, L.C.B, M.Intensity, M.At.X, M.At.Y, M.At.Z, Pw.HeroAt.X, Pw.HeroAt.Y, Pw.BossAt.X, Pw.BossAt.Y, S.P.Face);
 	const auto PC = Tab.PowerColor(S.Lead());
@@ -234,6 +269,22 @@ OUT(frame) const char* Frame(float Dt, float Aspect, int bPlaying)
 	Text += ",\"book\":["; { bool bFirstPage = true; const auto H = S.Held(); for (const auto& Page : S.Book()) { const bool bSign = Page.Art == Boa::EArt::Sign; Add("%s[%d,%d,%d,%.0f,%d]", bFirstPage ? "" : ",", Page.Art == Boa::EArt::Fused ? 8 : int(S.Lead(Page)), S.CanCast(Page), Page.Art == H.Art && (H.Art != Boa::EArt::Free || Page.Which == H.Which) && (!bSign || Page.Sign == H.Sign), S.Cost(Page), bSign ? int(S.C.Signs[size_t(Page.Sign)].Kind) : -1); bFirstPage = false; } }
 	Add("],\"falls\":%d,\"mercy\":%.2f,\"by\":\"%s\",\"fused\":", S.Falls, S.Mercy(), G->By.c_str()); Text += Quote(S.Stage() ? *Tab.ArtName(S, Boa::EArt::Fused) : "");
 	Slot = 0; for (AEvoFighterVisual* V : { &G->Hero, &G->Foe }) { Add(",\"%s\":{\"hide\":%d,\"tint\":[%.3f,%.3f,%.3f,%.3f],\"heat\":%.3f,\"blade\":[%.3f,%.3f,%.3f,%.3f]}", Slot++ ? "him" : "me", V->bHidden, V->Tint.R, V->Tint.G, V->Tint.B, V->Amount, V->Heat, V->Blade.R, V->Blade.G, V->Blade.B, V->BladeGlow); }
+	if (G->bMap)
+	{
+		// The road: where you are, what is in reach, and everyone near you
+		const Boa::FJourney& J = S.J; const FVector DropAt = BoaLook::At(S.DropX, S.DropY), LockAt = Pw.LockedAt();
+		Add(",\"j\":[%d,%d,%d,%d,%d,%d,%d,%d,%d],\"level\":%d,\"cost\":%d,\"use\":%d,\"drop\":[%d,%.1f,%.1f],\"area\":%s,\"aa\":%.2f,\"awake\":%d", J.Ember, J.Essence, J.Up[0], J.Up[1], J.Up[2], J.Up[3], J.bBell, J.bWon, J.bEnd, J.Level(), J.Cost(), S.EmberNear() >= 0 ? 1 : S.BellNear() ? 2 : S.NoteNear() >= 0 ? 3 : 0, S.Dropped, DropAt.X, DropAt.Y, Quote(*Pw.AreaTitle).c_str(), Pw.AreaAge, Boa::FoesAwake(S));
+		Add(",\"at\":[%.0f,%.0f],\"stats\":[%.0f,%.0f,%.0f,%.0f],\"lk\":[%.1f,%.1f,%.0f],\"folk\":[", S.P.X, S.P.Y, S.C.Vigor, S.C.Endurance, S.C.Strength, S.C.Intelligence, LockAt.X, LockAt.Y, Pw.LockedTall());
+		for (int I = 0; I < Pw.Crowd.Num(); ++I)
+		{
+			const AEvoFighterVisual& V = G->Folk[I]; const int Who = I < Pw.Bodies.Num() ? Pw.Bodies[I].Foe : -1; const Boa::FBoss* F = Who >= 0 ? &S.Foes[size_t(Who)] : nullptr;
+			Add("%s[%d,%zu,%.2f,%.2f,%.2f,%.2f,%.2f,%.1f,%.1f,%.3f,%d,%.3f]", I ? "," : "", Pw.Bodies.Num() ? Pw.Bodies[I].Kind : 0, FolkEnds[I], V.Tint.R, V.Tint.G, V.Tint.B, V.Amount, V.Heat, F ? Pw.Bodies[I].At.X : 0., F ? Pw.Bodies[I].At.Y : 0., F && F->bAlive ? F->HP / std::max(1., F->MaxHP) : 0., F && F->bAlive && F->bActive, F ? F->HPShown / std::max(1., F->MaxHP) : 0.);
+		}
+		Text += "]";
+	}
+	Add(",\"artName\":%s", S.C.WeaponArt >= 0 ? Quote(*Tab.Signs[size_t(S.C.WeaponArt)].Title).c_str() : "\"\"");
+	Text += ",\"cue\":["; for (size_t I = 0; I < Played.size(); ++I) { const FPlayed& P = Played[I]; Add("%s[\"%s\",%.3f,%.3f,%.0f,%.1f,%.1f]", I ? "," : "", P.File.c_str(), P.V, P.P, P.Range, P.At.X, P.At.Y); } Played.clear();
+	Add("],\"song\":[\"%s\",%.3f,\"%s\"],\"air\":[\"%s\",%.3f]", Songs[0].c_str(), SongLoud[0], SongNext.c_str(), Songs[1].c_str(), SongLoud[1]);
 	Text += ",\"ev\":["; for (size_t I = 0; I < Kinds.size(); ++I) { Add("%s\"%s\"", I ? "," : "", EV[Kinds[I]]); }
 	Text += "],\"snd\":["; for (size_t I = 0; I < Snds.size(); ++I) { Add("%s[%d,%.3f,%.3f]", I ? "," : "", Snds[I].Kind, Snds[I].V, Snds[I].P); }
 	Text += "],\"pad\":["; const unsigned Now = bTouch ? Shown(bPlaying != 0) : 0; bool bFirst = true;

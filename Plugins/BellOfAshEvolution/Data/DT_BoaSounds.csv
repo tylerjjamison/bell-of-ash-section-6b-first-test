@@ -1,0 +1,154 @@
+---,Files,Volume,PitchLow,PitchHigh,Cooldown,Range,bLoop,Next,When
+Weapon_Sword,Weapons/WPN_Sword_Swing_01 Weapons/WPN_Sword_Swing_02,0.62,0.96,1.04,0.05,2200,false,,"The weapon moves, not the button"
+Weapon_Sword_Heavy,Weapons/WPN_Sword_Heavy_Swing,0.75,0.96,1.04,0.08,2600,false,,The heavy blow moves
+Weapon_Rapier,Weapons/WPN_Rapier_Swing_01 Weapons/WPN_Rapier_Swing_02,0.62,0.96,1.04,0.05,2200,false,,"The weapon moves, not the button"
+Weapon_Rapier_Heavy,Weapons/WPN_Rapier_Heavy_Swing,0.75,0.96,1.04,0.08,2600,false,,The heavy blow moves
+Weapon_Spear,Weapons/WPN_Spear_Swing_01 Weapons/WPN_Spear_Swing_02,0.62,0.96,1.04,0.05,2200,false,,"The weapon moves, not the button"
+Weapon_Spear_Heavy,Weapons/WPN_Spear_Heavy_Swing,0.75,0.96,1.04,0.08,2600,false,,The heavy blow moves
+Weapon_Hammer,Weapons/WPN_Hammer_Swing_01 Weapons/WPN_Hammer_Swing_02,0.62,0.96,1.04,0.05,2200,false,,"The weapon moves, not the button"
+Weapon_Hammer_Heavy,Weapons/WPN_Hammer_Heavy_Swing,0.75,0.96,1.04,0.08,2600,false,,The heavy blow moves
+Weapon_Scythe,Weapons/WPN_Scythe_Swing_01 Weapons/WPN_Scythe_Swing_02,0.62,0.96,1.04,0.05,2200,false,,"The weapon moves, not the button"
+Weapon_Scythe_Heavy,Weapons/WPN_Scythe_Heavy_Swing,0.75,0.96,1.04,0.08,2600,false,,The heavy blow moves
+Weapon_Club,Weapons/WPN_Club_Swing_01 Weapons/WPN_Club_Swing_02,0.62,0.96,1.04,0.05,2200,false,,"The weapon moves, not the button"
+Weapon_Club_Heavy,Weapons/WPN_Club_Heavy_Swing,0.75,0.96,1.04,0.08,2600,false,,The heavy blow moves
+Weapon_Glaive,Weapons/WPN_Glaive_Swing_01 Weapons/WPN_Glaive_Swing_02,0.62,0.96,1.04,0.05,2200,false,,"The weapon moves, not the button"
+Weapon_Glaive_Heavy,Weapons/WPN_Glaive_Heavy_Swing,0.75,0.96,1.04,0.08,2600,false,,The heavy blow moves
+Weapon_Crozier,Weapons/WPN_Crozier_Swing_01 Weapons/WPN_Crozier_Swing_02,0.62,0.96,1.04,0.05,2200,false,,"The weapon moves, not the button"
+Weapon_Crozier_Heavy,Weapons/WPN_Crozier_Heavy_Swing,0.75,0.96,1.04,0.08,2600,false,,The heavy blow moves
+Weapon_RopeDart,Weapons/WPN_RopeDart_Swing_01 Weapons/WPN_RopeDart_Swing_02,0.62,0.96,1.04,0.05,2200,false,,"The weapon moves, not the button"
+Weapon_RopeDart_Heavy,Weapons/WPN_RopeDart_Heavy_Swing,0.75,0.96,1.04,0.08,2600,false,,The heavy blow moves
+Weapon_Dagger,Weapons/WPN_Dagger_Swing_01 Weapons/WPN_Dagger_Swing_02,0.62,0.96,1.04,0.05,2200,false,,"The weapon moves, not the button"
+Weapon_Dagger_Heavy,Weapons/WPN_Dagger_Heavy_Swing,0.75,0.96,1.04,0.08,2600,false,,The heavy blow moves
+Weapon_BowRelease,Weapons/WPN_BowRelease_Swing_01 Weapons/WPN_BowRelease_Swing_02,0.62,0.96,1.04,0.05,2200,false,,"The weapon moves, not the button"
+Weapon_BowRelease_Heavy,Weapons/WPN_BowRelease_Heavy_Swing,0.75,0.96,1.04,0.08,2600,false,,The heavy blow moves
+Hit_Flesh,Weapons/HIT_Flesh_01 Weapons/HIT_Flesh_02,0.85,0.96,1.05,0.03,2600,false,,A confirmed blow on this material
+Hit_Bone,Weapons/HIT_Bone_01 Weapons/HIT_Bone_02,0.85,0.96,1.05,0.03,2600,false,,A confirmed blow on this material
+Hit_Armor,Weapons/HIT_Armor_01 Weapons/HIT_Armor_02,0.85,0.96,1.05,0.03,2600,false,,A confirmed blow on this material
+Hit_Shield,Weapons/HIT_Shield_01 Weapons/HIT_Shield_02,0.85,0.96,1.05,0.03,2600,false,,A confirmed blow on this material
+Hit_Stone,Weapons/HIT_Stone_01 Weapons/HIT_Stone_02,0.85,0.96,1.05,0.03,2600,false,,A confirmed blow on this material
+Hit_Wood,Weapons/HIT_Wood_01 Weapons/HIT_Wood_02,0.85,0.96,1.05,0.03,2600,false,,A confirmed blow on this material
+Hit_Water,Weapons/HIT_Water_01 Weapons/HIT_Water_02,0.85,0.96,1.05,0.03,2600,false,,A confirmed blow on this material
+Step_Stone,Footsteps/Step_Stone_01 Footsteps/Step_Stone_02 Footsteps/Step_Stone_03 Footsteps/Step_Stone_04,0.42,0.96,1.04,0.05,1500,false,,A foot comes down on this ground
+Step_Ash,Footsteps/Step_Ash_01 Footsteps/Step_Ash_02 Footsteps/Step_Ash_03 Footsteps/Step_Ash_04,0.42,0.96,1.04,0.05,1500,false,,A foot comes down on this ground
+Step_Water,Footsteps/Step_Water_01 Footsteps/Step_Water_02 Footsteps/Step_Water_03 Footsteps/Step_Water_04,0.42,0.96,1.04,0.05,1500,false,,A foot comes down on this ground
+Step_Metal,Footsteps/Step_Metal_01 Footsteps/Step_Metal_02 Footsteps/Step_Metal_03 Footsteps/Step_Metal_04,0.42,0.96,1.04,0.05,1500,false,,A foot comes down on this ground
+Cast_Stillness,Magic/MAG_Stillness_Cast,0.85,0.98,1.02,0.08,3000,false,,The spell leaves the hand
+Impact_Stillness,Magic/MAG_Stillness_Impact,0.8,0.97,1.03,0.06,3000,false,,The spell lands
+Cast_Wind,Magic/MAG_Wind_Cast,0.85,0.98,1.02,0.08,3000,false,,The spell leaves the hand
+Impact_Wind,Magic/MAG_Wind_Impact,0.8,0.97,1.03,0.06,3000,false,,The spell lands
+Cast_Fire,Magic/MAG_Fire_Cast,0.85,0.98,1.02,0.08,3000,false,,The spell leaves the hand
+Impact_Fire,Magic/MAG_Fire_Impact,0.8,0.97,1.03,0.06,3000,false,,The spell lands
+Cast_Heat,Magic/MAG_Heat_Cast,0.85,0.98,1.02,0.08,3000,false,,The spell leaves the hand
+Impact_Heat,Magic/MAG_Heat_Impact,0.8,0.97,1.03,0.06,3000,false,,The spell lands
+Cast_Anger,Magic/MAG_Anger_Cast,0.85,0.98,1.02,0.08,3000,false,,The spell leaves the hand
+Impact_Anger,Magic/MAG_Anger_Impact,0.8,0.97,1.03,0.06,3000,false,,The spell lands
+Cast_Water,Magic/MAG_Water_Cast,0.85,0.98,1.02,0.08,3000,false,,The spell leaves the hand
+Impact_Water,Magic/MAG_Water_Impact,0.8,0.97,1.03,0.06,3000,false,,The spell lands
+Cast_Cold,Magic/MAG_Cold_Cast,0.85,0.98,1.02,0.08,3000,false,,The spell leaves the hand
+Impact_Cold,Magic/MAG_Cold_Impact,0.8,0.97,1.03,0.06,3000,false,,The spell lands
+Cast_Essentialism,Magic/MAG_Essentialism_Cast,0.85,0.98,1.02,0.08,3000,false,,The spell leaves the hand
+Impact_Essentialism,Magic/MAG_Essentialism_Impact,0.8,0.97,1.03,0.06,3000,false,,The spell lands
+Fused,Magic/MAG_Fused_Art,0.9,1,1,0.1,3000,false,,A fused art
+Foot_Stillness,ElementalPatch/EL_Stillness_Foot_01 ElementalPatch/EL_Stillness_Foot_02,0.24,0.96,1.04,0.05,1500,false,,"Under a footstep, 14 dB lower"
+Contact_Stillness,ElementalPatch/EL_Stillness_Contact,0.5,0.97,1.03,0.06,2600,false,,"Under a confirmed blow, 12 dB lower"
+Foot_Wind,ElementalPatch/EL_Wind_Foot_01 ElementalPatch/EL_Wind_Foot_02,0.24,0.96,1.04,0.05,1500,false,,"Under a footstep, 14 dB lower"
+Contact_Wind,ElementalPatch/EL_Wind_Contact,0.5,0.97,1.03,0.06,2600,false,,"Under a confirmed blow, 12 dB lower"
+Foot_Fire,ElementalPatch/EL_Fire_Foot_01 ElementalPatch/EL_Fire_Foot_02,0.24,0.96,1.04,0.05,1500,false,,"Under a footstep, 14 dB lower"
+Contact_Fire,ElementalPatch/EL_Fire_Contact,0.5,0.97,1.03,0.06,2600,false,,"Under a confirmed blow, 12 dB lower"
+Foot_Heat,ElementalPatch/EL_Heat_Foot_01 ElementalPatch/EL_Heat_Foot_02,0.24,0.96,1.04,0.05,1500,false,,"Under a footstep, 14 dB lower"
+Contact_Heat,ElementalPatch/EL_Heat_Contact,0.5,0.97,1.03,0.06,2600,false,,"Under a confirmed blow, 12 dB lower"
+Foot_Anger,ElementalPatch/EL_Anger_Foot_01 ElementalPatch/EL_Anger_Foot_02,0.24,0.96,1.04,0.05,1500,false,,"Under a footstep, 14 dB lower"
+Contact_Anger,ElementalPatch/EL_Anger_Contact,0.5,0.97,1.03,0.06,2600,false,,"Under a confirmed blow, 12 dB lower"
+Foot_Water,ElementalPatch/EL_Water_Foot_01 ElementalPatch/EL_Water_Foot_02,0.24,0.96,1.04,0.05,1500,false,,"Under a footstep, 14 dB lower"
+Contact_Water,ElementalPatch/EL_Water_Contact,0.5,0.97,1.03,0.06,2600,false,,"Under a confirmed blow, 12 dB lower"
+Foot_Cold,ElementalPatch/EL_Cold_Foot_01 ElementalPatch/EL_Cold_Foot_02,0.24,0.96,1.04,0.05,1500,false,,"Under a footstep, 14 dB lower"
+Contact_Cold,ElementalPatch/EL_Cold_Contact,0.5,0.97,1.03,0.06,2600,false,,"Under a confirmed blow, 12 dB lower"
+Foot_Essentialism,ElementalPatch/EL_Essentialism_Foot_01 ElementalPatch/EL_Essentialism_Foot_02,0.24,0.96,1.04,0.05,1500,false,,"Under a footstep, 14 dB lower"
+Contact_Essentialism,ElementalPatch/EL_Essentialism_Contact,0.5,0.97,1.03,0.06,2600,false,,"Under a confirmed blow, 12 dB lower"
+Foot_Shrimp,ElementalPatch/CHAR_ReligiousShrimp_Foot_01 ElementalPatch/CHAR_ReligiousShrimp_Foot_02,0.17,0.97,1.03,0.05,1500,false,,"Under a footstep, 18 dB lower"
+Foot_Squalaef,ElementalPatch/CHAR_Squalaef_Foot_01 ElementalPatch/CHAR_Squalaef_Foot_02,0.17,0.97,1.03,0.05,1500,false,,"Under a footstep, 18 dB lower"
+Foot_Ranger,ElementalPatch/CHAR_Ranger_Foot_01 ElementalPatch/CHAR_Ranger_Foot_02,0.17,0.97,1.03,0.05,1500,false,,"Under a footstep, 18 dB lower"
+Foot_Keeper,ElementalPatch/CHAR_BellKeeper_Foot_01 ElementalPatch/CHAR_BellKeeper_Foot_02,0.17,0.97,1.03,0.05,1500,false,,"Under a footstep, 18 dB lower"
+Foot_Villain,ElementalPatch/CHAR_ThrillerVillain_Foot_01 ElementalPatch/CHAR_ThrillerVillain_Foot_02,0.17,0.97,1.03,0.05,1500,false,,"Under a footstep, 18 dB lower"
+Foot_Ape,ElementalPatch/CHAR_FarApe_Foot_01 ElementalPatch/CHAR_FarApe_Foot_02,0.17,0.97,1.03,0.05,1500,false,,"Under a footstep, 18 dB lower"
+Foot_Saint,ElementalPatch/CHAR_Corvane_Foot_01 ElementalPatch/CHAR_Corvane_Foot_02,0.17,0.97,1.03,0.05,1500,false,,"Under a footstep, 18 dB lower"
+Foot_Fourswarm,ElementalPatch/CHAR_Fourswarm_Foot_01 ElementalPatch/CHAR_Fourswarm_Foot_02,0.17,0.97,1.03,0.05,1500,false,,"Under a footstep, 18 dB lower"
+Foot_Manishe,ElementalPatch/CHAR_Manishe_Foot_01 ElementalPatch/CHAR_Manishe_Foot_02,0.17,0.97,1.03,0.05,1500,false,,"Under a footstep, 18 dB lower"
+Foot_Asheladd,ElementalPatch/CHAR_Asheladd_Foot_01 ElementalPatch/CHAR_Asheladd_Foot_02,0.17,0.97,1.03,0.05,1500,false,,"Under a footstep, 18 dB lower"
+Foot_Cantor,ElementalPatch/CHAR_GlassCantor_Foot_01 ElementalPatch/CHAR_GlassCantor_Foot_02,0.17,0.97,1.03,0.05,1500,false,,"Under a footstep, 18 dB lower"
+Foot_Hundredweight,ElementalPatch/CHAR_OldHundredweight_Foot_01 ElementalPatch/CHAR_OldHundredweight_Foot_02,0.17,0.97,1.03,0.05,1500,false,,"Under a footstep, 18 dB lower"
+Swing_Ranger,ElementalPatch/WPN_Ranger_Energy_Accent,0.42,0.97,1.03,0.12,2200,false,,"Once for each swing, 8 dB lower"
+Swing_Fourswarm,ElementalPatch/WPN_Fourswarm_FourBlade_Sweep,0.42,0.97,1.03,0.12,2200,false,,"Once for each swing, 8 dB lower"
+Swing_Manishe,ElementalPatch/WPN_Manishe_Chain_Lion,0.42,0.97,1.03,0.12,2200,false,,"Once for each swing, 8 dB lower"
+Swing_Asheladd,ElementalPatch/WPN_Asheladd_Worn_Steel,0.42,0.97,1.03,0.12,2200,false,,"Once for each swing, 8 dB lower"
+Swing_Cantor,ElementalPatch/WPN_GlassCantor_Crystal_Slice,0.42,0.97,1.03,0.12,2200,false,,"Once for each swing, 8 dB lower"
+Swing_Hundredweight,ElementalPatch/WPN_Hundredweight_Heavy_Blade,0.42,0.97,1.03,0.12,2200,false,,"Once for each swing, 8 dB lower"
+Parry,Cues/Perfect_Parry,1,0.98,1.02,0,2600,false,,
+Block,Weapons/WPN_Sharp_Block,0.8,0.98,1.02,0.05,2600,false,,
+GuardBreak,Weapons/WPN_Guard_Break,0.95,0.98,1.02,0.1,2600,false,,
+Hurt,Player/PLAYER_Hurt,0.85,0.98,1.02,0.15,2600,false,,
+Roll,Player/PLAYER_Dodge,0.6,0.98,1.02,0.1,2600,false,,
+Armor,Player/PLAYER_Armor_Move,0.4,0.98,1.02,0.1,2600,false,,
+Cloth,Player/PLAYER_Cloth_Move,0.4,0.98,1.02,0.1,2600,false,,
+Land,Player/PLAYER_Landing,0.6,0.98,1.02,0.1,2600,false,,
+Drink,Player/PLAYER_Flask_Drink,0.8,0.98,1.02,0.2,2600,false,,
+Heal,Player/PLAYER_Flask_Heal,0.7,0.98,1.02,0.2,2600,false,,
+Shot,Weapons/WPN_BowRelease_Swing_01,0.7,0.98,1.02,0.05,2600,false,,
+ShotGone,Weapons/WPN_Arrow_Impact,0.6,0.98,1.02,0.05,2600,false,,
+Death,Player/PLAYER_Death,0.9,0.98,1.02,1,2600,false,,
+Wake_Gravedigger,Enemies/Enemy_Hollow_Wake,0.8,0.95,1.03,0.3,2400,false,,It sees you
+Wake_Unburied,Enemies/Enemy_Hound_Threat,0.8,0.95,1.05,0.3,2400,false,,It sees you
+Wake_Watchman,Enemies/Enemy_Bulwark_Growl,0.75,1,1.06,0.3,2400,false,,It sees you
+Wake_Lanternist,Enemies/Enemy_Archer_Alert,0.8,0.96,1.04,0.3,2400,false,,It sees you
+Wake_Captain,Enemies/Enemy_Bulwark_Growl,0.95,0.74,0.8,0.3,2400,false,,It sees you
+Pain_Gravedigger,Enemies/Enemy_Hollow_Hurt,0.6,0.95,1.03,0.55,2200,false,,You hit it
+Pain_Unburied,Enemies/Enemy_Hound_Hurt,0.6,0.95,1.05,0.55,2200,false,,You hit it
+Pain_Watchman,Enemies/Enemy_Hollow_Hurt,0.6,0.86,0.92,0.55,2200,false,,You hit it
+Pain_Lanternist,Enemies/Enemy_Hollow_Hurt,0.6,1.06,1.14,0.55,2200,false,,You hit it
+Pain_Captain,Enemies/Enemy_Hollow_Hurt,0.6,0.7,0.76,0.55,2200,false,,You hit it
+Fall,Enemies/Enemy_Death,0.85,0.95,1.05,0.05,2600,false,,An enemy falls
+HeavyStep,Enemies/Enemy_Heavy_Step,0.7,0.95,1.03,0.1,2200,false,,
+Clank,Enemies/Enemy_Metal_Clank,0.35,0.95,1.05,0.3,1300,false,,
+Bones,Enemies/Enemy_Wight_Rattle,0.7,0.95,1.05,0.35,2600,false,,
+Slam,Weapons/WPN_Heavy_Ground_Slam,0.95,0.95,1.03,0.05,3000,false,,
+Threat,Cues/Enemy_Nearby,0.5,1,1,6,0,false,,"The first enemy to notice you, never again within 6 seconds"
+Stinger_Ossric,Cues/Ossric_Bronze_Threshold,0.8,1,1,5,0,false,,"The warden wakes, once"
+Roar_Ossric,Enemies/Boss_Ossric_Roar,0.8,1,1,1,3600,false,,
+Stinger_Vesna,Cues/Vesna_Lantern_Threshold,0.8,1,1,5,0,false,,"The warden wakes, once"
+Roar_Vesna,Enemies/Boss_Vesna_Roar,0.8,1,1,1,3600,false,,
+Stinger_Corvane,Cues/Corvane_Ossuary_Threshold,0.8,1,1,5,0,false,,"The warden wakes, once"
+Roar_Corvane,Enemies/Boss_Corvane_Roar,0.8,1,1,1,3600,false,,
+Stinger_Jailer,Cues/Boss_Threshold_Flash,0.8,1,1,5,0,false,,"The warden wakes, once"
+Roar_Jailer,Enemies/Enemy_Bulwark_Growl,0.8,0.6,0.62,1,3600,false,,
+Phase,Cues/Boss_Phase_Transition,0.8,1,1,2,0,false,,
+Won,Cues/Boss_Victory_Toll,0.85,1,1,2,0,false,,
+Died,Cues/Fallen_Ash,0.8,1,1,2,0,false,,
+Rest,Cues/Lantern_Sanctuary,0.6,1,1,0,0,false,,
+Essence,Cues/Essence_Recovered,0.75,1,1,0,0,false,,
+FlaskFound,Player/PLAYER_Flask_Found,0.8,1,1,0,0,false,,
+LevelUp,Player/PLAYER_Level_Up,0.8,1,1,0,0,false,,
+ClassUnlock,Menu/UI_Class_Unlock,0.85,1,1,0,0,false,,
+GateOpen,World/WORLD_Stone_Door,0.8,1,1,0,0,false,,
+Kindle,World/WORLD_Lantern_Kindle,0.8,1,1,0,2600,false,,
+Chains,World/WORLD_Chain_Rattle,0.9,1,1,0,5200,false,,
+Gate,World/WORLD_Grate_Open,1,1,1,0,5200,false,,
+Flood,World/WORLD_Flood_Surge,0.9,1,1,0,0,false,,
+MenuHover,Menu/UI_Hover,0.55,1,1,0.1,0,false,,
+MenuConfirm,Menu/UI_Confirm,0.55,1,1,0,0,false,,
+MenuBack,Menu/UI_Back,0.55,1,1,0,0,false,,
+MenuInvalid,Menu/UI_Invalid,0.55,1,1,0,0,false,,
+MenuOpen,Menu/UI_Open,0.55,1,1,0,0,false,,
+Equip,Menu/UI_Equip,0.55,1,1,0,0,false,,
+Invocation,Voice/Bell_Maiden_Invocation,0.55,1,1,0,0,false,,"Once, when a journey begins. A stand-in voice"
+Music_Menu,Music/01_When_the_Gods_Fall_Silent,0.5,1,1,0,0,false,,
+Music_Explore,Music/02_The_Drowned_Cloister_LOOP,0.3,1,1,0,0,true,,
+Music_Ossric,Music/03_Ossric_The_Bellwarden_LOOP,0.36,1,1,0,0,true,,
+Music_Ossric3,Music/04_Ossric_Bellbreaker_Violin_LOOP,0.38,1,1,0,0,true,,
+Music_Vesna,Music/Vesna_The_Lamplighter_LOOP,0.38,1,1,0,0,true,,
+Music_Corvane,Music/Corvane_The_Ossuary_Saint_LOOP,0.38,1,1,0,0,true,,
+Music_Jailer,Music/04_Ossric_Bellbreaker_Violin_LOOP,0.38,1,1,0,0,true,,
+Music_Revelation,Music/Final_Revelation_Our_Own_Theme,0.5,1,1,0,0,false,Music/05_The_Last_Toll,
+Air_Keep,Ambience/AMB_Bell_Keep_LOOP,0.7,1,1,0,0,true,,
+Air_Cloister,Ambience/AMB_Drowned_Cloister_LOOP,0.7,1,1,0,0,true,,
+Air_Ossuary,Ambience/AMB_Ossuary_LOOP,0.7,1,1,0,0,true,,
+Air_Rookery,Ambience/AMB_Hanging_Rookery_LOOP,0.7,1,1,0,0,true,,

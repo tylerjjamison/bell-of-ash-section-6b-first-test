@@ -164,6 +164,17 @@ void AEvoFighterVisual::Animate(const FVector& Location, float YawDegrees, float
 	if (Model.bJointed) { Mover.Step(Pose, Cue, DeltaSeconds); }
 	else if (Stance.bOn) { Pose.Run = FMath::Clamp(Speed / 340.f, 0.f, 1.35f); EvoScene::GaitPose(Gait, Stance, Pose); }
 	Pose.Tall = Model.Tall; Pose.Fly = Fly;
+	// A step is heard when the weight moves to the other foot, never from a timer. The low foot is the one on the ground
+	Planted = -1; SinceStep += DeltaSeconds;
+	if (Model.bJointed) { for (int32 I = 0; I < 2; ++I) { Pose.Feet[I] = Pose.Bones[I ? EvoScene::B_ShinR : EvoScene::B_ShinL].Apply({ 0, 0, -EvoScene::KneeDrop }).Z; } }
+	const bool bWalks = Model.bJointed || Stance.bOn;
+	if (Dodge.bOn) { bAir = true; }
+	else if (bAir) { bAir = false; if (bWalks && DeltaSeconds > 0.f) { Planted = 2; SinceStep = 0.f; } }
+	else if (bWalks && DeltaSeconds > 0.f && FMath::Abs(Pose.Feet[0] - Pose.Feet[1]) > 0.6f)
+	{
+		const int32 Low = Pose.Feet[1] < Pose.Feet[0] ? 1 : 0;
+		if (Low != Standing && SinceStep > 0.12f) { Standing = Low; if (Speed > 45.f) { Planted = Low; SinceStep = 0.f; } }
+	}
 	if (Dodge.bOn) { EvoScene::DodgePose(Dodge, Model.bJointed, Pose); }
 	SetActorLocationAndRotation(Location, FRotator(0, YawDegrees, 0));
 	ApplyPose(Pose);

@@ -252,7 +252,7 @@ namespace EvoScene
 			else if (S.Lunge < 0) { const float K = -S.Lunge; Thigh = Thigh * (1 - K) + K * (I ? 6.f : 26.f); Knee = Knee * (1 - K) - K * (I ? 40.f : 20.f); }
 			Knee = std::min(0.f, Knee);
 			const FV3 Joint = Rotate({ Thigh, 0, 0 }, { 0, 0, -KneeDrop }), Heel = Joint + Rotate({ Thigh + Knee, 0, 0 }, { 0, 0, -KneeDrop - 1 }), Toe = Joint + Rotate({ Thigh + Knee, 0, 0 }, { 13, 0, -KneeDrop - 1 });
-			Low = std::min(Low, std::min(Heel.Z, Toe.Z) * std::cos(Tilt / Rad)); Hop += .5f * std::fabs(std::sin(A));
+			Pose.Feet[I] = std::min(Heel.Z, Toe.Z) * std::cos(Tilt / Rad); Low = std::min(Low, Pose.Feet[I]); Hop += .5f * std::fabs(std::sin(A));
 			Pose.Legs[I] = { Thigh - Lean, -Yaw * .8f, -Side * Tilt - Roll }; Pose.Knees[I] = Knee;
 		}
 		// Bodies turn about the hips. The lower foot stands on the floor, and a run leaves it for a moment

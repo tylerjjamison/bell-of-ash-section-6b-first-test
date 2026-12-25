@@ -258,10 +258,10 @@
 			if (A.Name == "Arch") for (float Y : { A.Y0 + 60, A.Y1 - 60 }) { const float X = (A.X0 + A.X1) * .5f; Arch(P[S_StoneLight], Put(X, Y, 0, 0, 90), Wide - 34, 230, 150, 34, 70, -1, 2); Arch(P[S_Gold], Put(X, Y, 0, 0, 90), Wide - 46, 230, 144, 7, 80, -1, 2); }
 			if (A.Name == "Lane" || A.Name == "Shortcut") for (int I = 0; I < 3; ++I) { const float X = A.X0 + Wide * (.2f + .3f * float(I)); Arch(P[S_StoneLight], Put(X, (A.Y0 + A.Y1) * .5f, 0), Deep - 20, 250, 150, 30, 50, -1, 2); }
 		}
-		FPart* P = Node(M, ENode::Fixed, -1, {}).Parts;
+		Node(M, ENode::Fixed, -1, {}); const size_t Ground = M.Nodes.size() - 1;
 		for (size_t I = 0; I < Marks.size(); ++I)
 		{
-			const FMark& K = Marks[I]; const float Q = float(I) * 3.7f + 5;
+			const FMark& K = Marks[I]; const float Q = float(I) * 3.7f + 5; FPart* P = M.Nodes[Ground].Parts;
 			if (Starts(K.Kind, "Tomb")) Tomb(P, K.X, K.Y, K.R, Q);
 			else if (Starts(K.Kind, "Tree")) { Tree(P[S_Bark], Put(K.X, K.Y, -12, 5, Q * 90), 260, 4, Q); for (int R = 0; R < 5; ++R) P[S_Bark].Prism(Put(K.X, K.Y, 8, 78, float(R) * 72 + Q), 5, 11, 9, 2, 2, 66); }
 			else if (Starts(K.Kind, "Pillar")) { P[S_StoneDark].Prism(Put(K.X, K.Y, -10), 8, K.R * 1.15f, K.R * 1.15f, K.R, K.R, 44); P[S_Stone].Prism(Put(K.X, K.Y, 30), 8, K.R * .78f, K.R * .78f, K.R * .7f, K.R * .7f, 270 + 170 * Hash(Q)); P[S_Gold].Prism(Put(K.X, K.Y, 118), 8, K.R * .86f, K.R * .86f, K.R * .86f, K.R * .86f, 7); for (int R = 0; R < 3; ++R) P[S_Stone].Box(Put(K.X + 70 * std::cos(Q + float(R) * 2), K.Y + 70 * std::sin(Q + float(R) * 2), -4, 14 * Hash(Q + float(R)), Q * 40 + float(R) * 50), { 26, 20, 15 }); }
@@ -283,12 +283,12 @@
 				for (int R = 0; R < 4; ++R) { const float Dg = 45 + float(R) * 90; const FV3 F = Rotate({ 0, Dg, 0 }, { K.R * 1.06f, 0, 20 }); P[S_Bark].Box({ FV3{ K.X, K.Y, 0 } + F, { 9, Dg, 0 }, 1 }, { 22, 22, 440 }, .82f); }
 				P[S_Bark].Box(Put(K.X, K.Y, 420), { 34, K.R * 2.1f, 30 }); P[S_Bark].Box(Put(K.X, K.Y, 420), { K.R * 1.7f, 26, 26 }); P[S_Gold].Prism(Put(K.X, K.Y, 450), 4, 30, 30, 3, 3, 76, 45);
 				FPart* B = Node(M, ENode::Gate, -1, { K.X, K.Y, 418 }, 1).Parts; const auto Ring = [&](FPart& F, float Z, float R0, float R1, float H) { F.Prism(Put(0, 0, Z), 16, R0, R0, R1, R1, H); };
-				Ring(B[S_Bark], -34, 9, 9, 34); Ring(B[S_Bell], -64, 62, 26, 32); Ring(B[S_Bell], -176, 82, 62, 112); Ring(B[S_Bell], -226, 112, 82, 50); Ring(B[S_Gold], -234, 116, 116, 9); Ring(B[S_Gold], -120, 75, 73, 7); Ring(B[S_Gold], -72, 66, 65, 6); Ring(B[S_Dark], -233, 100, 100, 2); B[S_FoeIron].Prism(Put(0, 0, -262), 8, 5, 5, 4, 4, 60); B[S_FoeIron].Gem({ 0, 0, -262 }, { 17, 17, 20 }, {}); P = &M.Nodes[M.Nodes.size() - 2].Parts[0];
+				Ring(B[S_Bark], -34, 9, 9, 34); Ring(B[S_Bell], -64, 62, 26, 32); Ring(B[S_Bell], -176, 82, 62, 112); Ring(B[S_Bell], -226, 112, 82, 50); Ring(B[S_Gold], -234, 116, 116, 9); Ring(B[S_Gold], -120, 75, 73, 7); Ring(B[S_Gold], -72, 66, 65, 6); Ring(B[S_Dark], -233, 100, 100, 2); B[S_FoeIron].Prism(Put(0, 0, -262), 8, 5, 5, 4, 4, 60); B[S_FoeIron].Gem({ 0, 0, -262 }, { 17, 17, 20 }, {});
 			}
 			else if (Starts(K.Kind, "Gate"))
 			{
 				Arch(P[S_StoneLight], Put(K.X, K.Y, 0), 300, 260, 160, 44, 90, -1, 2); for (float Side : { -1.f, 1.f }) P[S_StoneLight].Box(Put(K.X, K.Y + Side * 170, -6), { 96, 44, 270 }); P[S_Gold].Box(Put(K.X, K.Y, 400), { 100, 40, 20 });
-				FPart* G = Node(M, ENode::Gate, -1, { K.X, K.Y, 0 }, 0).Parts; for (int R = 0; R < 11; ++R) { const float Y = (float(R) - 5) * 28; G[S_FoeIron].Box(Put(0, Y, 12), { 7, 7, 330 }); G[S_FoeIron].Prism(Put(0, Y, 12, 180), 4, 6, 6, .3f, .3f, 16); } for (float Z : { 60.f, 150.f, 240.f }) G[S_FoeIron].Box(Put(0, 0, Z), { 11, 300, 10 }); G[S_Gold].Prism(Put(-7, 0, 156, 90), 8, 22, 22, 22, 22, 3); P = &M.Nodes[M.Nodes.size() - 2].Parts[0];
+				FPart* G = Node(M, ENode::Gate, -1, { K.X, K.Y, 0 }, 0).Parts; for (int R = 0; R < 11; ++R) { const float Y = (float(R) - 5) * 28; G[S_FoeIron].Box(Put(0, Y, 12), { 7, 7, 330 }); G[S_FoeIron].Prism(Put(0, Y, 12, 180), 4, 6, 6, .3f, .3f, 16); } for (float Z : { 60.f, 150.f, 240.f }) G[S_FoeIron].Box(Put(0, 0, Z), { 11, 300, 10 }); G[S_Gold].Prism(Put(-7, 0, 156, 90), 8, 22, 22, 22, 22, 3);
 			}
 		}
 		return O;

@@ -5,30 +5,32 @@
 class UObject{};
 #include "load.h"
 #include "EvoMotion.h"
+#include "BoaSound.h"
 using namespace EvoScene;
 struct FPal{FLinearColor Colors[NumSlots];float Glow[NumSlots]={};};
 struct FBoaMovesRow{double WindUp,Active,Recover;float SweepStart,SweepEnd,LiftStart,LiftEnd,Lean,Thrust;};
 static double Now=0; struct FSnd{double T;int Kind;float V,P;}; static std::vector<FSnd> Snds;
+struct FPlayed{std::string File;float V,P,Range;FVector At;};static std::vector<FPlayed>Played;static std::string Songs[2],SongNext;static float SongLoud[2]; // recordings the page plays
 namespace EvoAudio{template<class O>void Play(O*,EEvoSound K,float V,float P){Snds.push_back({Now,int(K),V,P});}}
 static float Lin(int c){float s=c/255.f;return s<=.04045f?s/12.92f:std::pow((s+.055f)/1.055f,2.4f);}
 static FLinearColor Hex(const std::string&h){int v=int(std::strtol(h.c_str(),0,16));return{Lin(v>>16&255),Lin(v>>8&255),Lin(v&255)};}
 struct FSpellRow{FString Title,Look;};
-struct FTables{FName HeroRow;FGait Gait;std::vector<FSpellRow>Signs;const FSpellRow&SpellRow(const Boa::FSign&S)const{static const FSpellRow None;for(size_t i=0;i<Signs.size();++i)if(Fight.Signs[i].Name==S.Name)return Signs[i];return None;}const FLinearColor&SpellColor(const Boa::FSign&S)const{return PC[int(S.Power)];}FString SpellLook(const Boa::FSign&S)const{return SpellRow(S).Look;}EDress Dress=EDress::Bells;Boa::FConfig Fight;FLook Look;FPal Palette;FBoaMovesRow Moves[4];struct{float RestYaw,RestPitch;}Weapon;struct{FString Title,Short,Line;}Hero;struct{FString Title,Line,Phase2,Phase3,Won;}Boss;FLinearColor BossColor;std::map<std::string,std::string>Words,Fus;FRow Pow[8];FLinearColor PC[8];
+struct FTables{FName HeroRow;Boa::FSoundBank Bank;std::string WeaponSound,BossSound;std::vector<std::string>FoeSounds;std::map<std::string,std::string>Places;FString MapTitle(const std::string&K)const{auto f=Places.find(K);return FString(f==Places.end()?K:f->second);}FGait Gait;std::vector<FSpellRow>Signs;const FSpellRow&SpellRow(const Boa::FSign&S)const{static const FSpellRow None;for(size_t i=0;i<Signs.size();++i)if(Fight.Signs[i].Name==S.Name)return Signs[i];return None;}const FLinearColor&SpellColor(const Boa::FSign&S)const{return PC[int(S.Power)];}FString SpellLook(const Boa::FSign&S)const{return SpellRow(S).Look;}EDress Dress=EDress::Bells;Boa::FConfig Fight;FLook Look;FPal Palette;FBoaMovesRow Moves[4];struct{float RestYaw,RestPitch;}Weapon;struct{FString Title,Short,Line;}Hero;struct{FString Title,Line,Phase2,Phase3,Won;}Boss;FLinearColor BossColor;std::map<std::string,std::string>Words,Fus;FRow Pow[8];FLinearColor PC[8];
  const FLinearColor&PowerColor(Boa::EPrinciple p)const{return PC[int(p)];}FString Say(const char*k)const{return FString(Words.at(k));}
  FString ArtName(const Boa::FSim&S,Boa::EArt A)const{if(A==Boa::EArt::Sign)return Signs.at(size_t(S.Held().Sign)).Title;auto a=S.C.Principle,b=S.Second();if(A==Boa::EArt::Fused){if(a>b)std::swap(a,b);return Fus.at(std::string(Boa::PowerName(a))+Boa::PowerName(b));}return Pow[int(S.Lead({A,S.Held().Which}))].at("Art");}
  FString FormName(const Boa::FSim&S)const{if(!S.Stage())return Hero.Title;return S.Second()==S.C.Principle?FString("True "+Hero.Short.S):FString(Pow[int(S.Second())].at("Adjective")+" "+Hero.Short.S);}
- void Load(const std::string&D,const std::string&C,int L,const std::string&Bs){HeroRow=FName(C.c_str());for(auto&r:Csv(D+"/DT_BoaPlaces.csv"))if(r["---"]==Bs)Dress=FindDress(r["Dress"].c_str());Fight=LoadBoa(D,L,C,Bs);for(auto&r:Csv(D+"/DT_BoaBosses.csv"))if(r["---"]==Bs){Boss.Title=r["Title"];Boss.Line=r["Line"];Boss.Phase2=r["Phase2"];Boss.Phase3=r["Phase3"];Boss.Won=r["Won"];BossColor=Hex(r["ColorHex"]);}auto N=[](FRow&r,const char*k){return float(std::atof(r.at(k).c_str()));};
+ void Load(const std::string&D,const std::string&C,int L,const std::string&Bs,bool bMap=false){HeroRow=FName(C.c_str());for(auto&r:Csv(D+"/DT_BoaPlaces.csv"))if(r["---"]==Bs)Dress=FindDress(r["Dress"].c_str());Fight=LoadBoa(D,L,C,Bs,bMap);for(auto&r:Csv(D+"/DT_BoaMap.csv"))if(r["Kind"]=="Area")Places[r["---"]]=r["Title"];for(auto&r:Csv(D+"/DT_BoaFoes.csv"))FoeSounds.push_back(r["Sound"]);for(auto&r:Csv(D+"/DT_BoaSounds.csv")){Boa::FSound S;S.Files=Boa::FSoundBank::Split(r["Files"]);auto Q=[&](const char*k){return std::atof(r.at(k).c_str());};S.Volume=Q("Volume");S.Low=Q("PitchLow");S.High=Q("PitchHigh");S.Cooldown=Q("Cooldown");S.Range=Q("Range");S.bLoop=r["bLoop"]=="true";S.Next=r["Next"];Bank.Rows[r["---"]]=S;}for(auto&r:Csv(D+"/DT_BoaBosses.csv"))if(r["---"]==Bs){Boss.Title=r["Title"];Boss.Line=r["Line"];Boss.Phase2=r["Phase2"];Boss.Phase3=r["Phase3"];Boss.Won=r["Won"];BossSound=r["Sound"];BossColor=Hex(r["ColorHex"]);}auto N=[](FRow&r,const char*k){return float(std::atof(r.at(k).c_str()));};
   for(auto&r:Csv(D+"/DT_Look.csv"))Look.Set(r["---"],N(r,"Value"));for(auto&r:Csv(D+"/DT_Palette.csv"))for(int i=0;i<NumSlots;++i)if(r["---"]==SlotName(i)){Palette.Colors[i]=Hex(r["ColorHex"]);Palette.Glow[i]=N(r,"Glow");}
   for(auto&r:Csv(D+"/DT_BoaText.csv"))Words[r["---"]]=r["Text"];for(auto&r:Csv(D+"/DT_BoaFusions.csv"))Fus[r["---"]]=r["Title"];int i=0;for(auto&r:Csv(D+"/DT_BoaPowers.csv")){Boa::EPrinciple p;Boa::FindPower(r["---"],p);Pow[int(p)]=r;PC[int(p)]=Hex(r["ColorHex"]);}
-  for(auto&G:Fight.Signs)for(auto&r:Csv(D+"/DT_BoaSpells.csv"))if(r["---"]==G.Name)Signs.push_back({r["Title"],r["Look"]});
+  for(auto&G:Fight.Signs)for(const char*F:{"/DT_BoaSpells.csv","/DT_BoaArts.csv"})for(auto&r:Csv(D+F))if(r["---"]==G.Name)Signs.push_back({r["Title"],r["Look"]});
   for(auto&r:Csv(D+"/DT_BoaGaits.csv"))if(r["---"]==C)Gait={N(r,"Stride"),N(r,"Knee"),N(r,"Bob"),N(r,"Sway"),N(r,"Twist"),N(r,"Lean"),N(r,"Arm"),N(r,"Elbow"),N(r,"Cadence"),N(r,"Phase"),N(r,"Head")};
-  std::string W;for(auto&r:Csv(D+"/DT_BoaClasses.csv"))if(r["---"]==C){W=r["Weapon"];Hero.Title=r["Title"];Hero.Short=r["Short"];Hero.Line=r["Line"];}for(auto&r:Csv(D+"/DT_BoaWeapons.csv"))if(r["---"]==W){Weapon.RestYaw=N(r,"RestYaw");Weapon.RestPitch=N(r,"RestPitch");}
+  std::string W;for(auto&r:Csv(D+"/DT_BoaClasses.csv"))if(r["---"]==C){W=r["Weapon"];Hero.Title=r["Title"];Hero.Short=r["Short"];Hero.Line=r["Line"];}for(auto&r:Csv(D+"/DT_BoaWeapons.csv"))if(r["---"]==W){Weapon.RestYaw=N(r,"RestYaw");Weapon.RestPitch=N(r,"RestPitch");WeaponSound=r["Sound"];}
   for(auto&r:Csv(D+"/DT_BoaMoves.csv"))if(r["---"].rfind(W,0)==0)Moves[i++]={N(r,"WindUp"),N(r,"Active"),N(r,"Recover"),N(r,"SweepStart"),N(r,"SweepEnd"),N(r,"LiftStart"),N(r,"LiftEnd"),N(r,"Lean"),N(r,"Thrust")};}
 };
 static FV3 FromWorld(const FVector&V){FV3 o;o.X=float(V.X);o.Y=float(V.Y);o.Z=float(V.Z);return o;}
 struct AEvoFx{struct FBatch{FLinearColor Color;float Glow;FPart Part;};struct FSpark{FV3 At,Velocity;float Age=0,Life=1,Size=1,Glow=0,Turn=0;FLinearColor Color;};TArray<FBatch>Batches;int32 Used=0;TArray<FSpark>Sparks;
  FPart&Batch(const FLinearColor&Color,float Glow);void Burst(const FVector&,const FVector&,int32,float,float,float,float,const FLinearColor&,float);void StepSparks(float);void DrawMotes(const FVector&,const FLook&,const FLinearColor&,float,float);};
-struct AEvoFighterVisual{FModel Model;FPal Colors;FVector LastLocation;float Speed=0,FacingYaw=0,Clock=0,Phase=0;bool bPlaced=false,bHidden=false;FPose LastPose;FCue Cue;FDodgeCue Dodge;FGait Gait;FStance Stance;float Fly=0;FMover Mover;float Grip=0,GripRoll=0;bool bBare=false;bool IsJointed()const{return Model.bJointed;}FLinearColor Tint,Blade;float Amount=0,Heat=0,BladeGlow=-1;
+struct AEvoFighterVisual{FModel Model;FPal Colors;FVector LastLocation;float Speed=0,FacingYaw=0,Clock=0,Phase=0,SinceStep=1;int32 Planted=-1,Standing=0;bool bAir=false;float Pace()const{return Speed;}bool bPlaced=false,bHidden=false;FPose LastPose;FCue Cue;FDodgeCue Dodge;FGait Gait;FStance Stance;float Fly=0;FMover Mover;float Grip=0,GripRoll=0;bool bBare=false;bool IsJointed()const{return Model.bJointed;}FLinearColor Tint,Blade;float Amount=0,Heat=0,BladeGlow=-1;
  void Animate(const FVector&,float,float,float,float,float,float,float,float=0,float=0);void GetBlade(FV3&,FV3&)const;bool GetLamp(FV3&)const;void ApplyPose(const FPose&p){LastPose=p;}void SetActorLocationAndRotation(FVector,FRotator){}void SetActorHiddenInGame(bool b){bHidden=b;}void SetTint(FLinearColor c,float a){Tint=c;Amount=a;}void SetHeat(float h){Heat=h;}void SetBlade(FLinearColor c,float g){Blade=c;BladeGlow=g;}};
 struct FPostProcessSettings{float BloomIntensity=0,VignetteIntensity=0,FilmGrainIntensity=0,SceneFringeIntensity=0;FVector4 ColorGain,ColorSaturation,ColorContrast;};
 struct FCam{FVector Eye;FRotator Rot{0,0,0};float Fov=60;FPostProcessSettings PostProcessSettings;void SetWorldLocationAndRotation(FVector e,FRotator r){Eye=e;Rot=r;}void SetFieldOfView(float f){Fov=f;}};
@@ -40,13 +42,16 @@ class ABoaPawn{public:
 	FTables* Tables; Boa::FSim Sim; FString MessageText,BannerText,BannerSub; FLinearColor BannerColor; float MessageAge=99,BannerAge=99; Boa::FTester Tester; bool bBuildArena=true,bTouch=false;
 	void OnCombatMoment(FName,FVector){}
 #include "gen_members.h"
-	FCam*Camera;FLight*MagicLight,*LampLight;AEvoFx*Fx;AEvoFighterVisual*Hero,*Foe;AActor*HeroCustom=nullptr,*FoeCustom=nullptr;
+	FCam*Camera;FLight*MagicLight,*LampLight;AEvoFx*Fx;AEvoFighterVisual*Hero,*Foe;AActor*HeroCustom=nullptr,*FoeCustom=nullptr;TArray<AEvoFighterVisual*>Crowd;
 	TArray<FSpike>Spikes;TArray<FCrack>Cracks;TArray<FRise>Rises;TArray<FTrail>Trail;TArray<FPulse>Pulses;TArray<FSlash>Slashes;std::vector<FV3>Fires;
 #include "gen_state.h"
 	void RefreshMagic();void ClearEffects();
 #include "gen_funcs.h"
 };
 #include "gen_fx.h"
+#include "gen_route.h"
+void ABoaPawn::PlayFile(const std::string&F,float V,float P,float R,const FVector&At){Played.push_back({F,V,P,R,At});}
+void ABoaPawn::PlaySong(int32 L,const std::string&F,float V,const std::string&N){Songs[L]=F;SongLoud[L]=V;if(!L)SongNext=N;}
 #include "gen_pawn.h"
 static void Put(FILE*f,const FModel&M,const char*name,bool&first){ // geometry in three.js space, one mesh per node and slot
  for(size_t i=0;i<M.Nodes.size();++i)for(int s=0;s<NumSlots;++s){auto&p=M.Nodes[i].Parts[s];if(p.Tris.empty())continue;static std::vector<float>b;b.clear();bool a=!p.Ash.empty();for(int t:p.Tris){auto v=p.Pos[size_t(t)],n=p.Normal[size_t(t)];FV3 h=a?p.Ash[size_t(t)]:FV3{0,1,0};for(float x:{v.Y/100,v.Z/100,-v.X/100,n.Y,n.Z,-n.X,h.X,h.Y,h.Z})b.push_back(x);}
@@ -54,9 +59,9 @@ static void Put(FILE*f,const FModel&M,const char*name,bool&first){ // geometry i
 }
 FILE*Geo;
 static std::vector<FPlace> dummy;
-static void Mats(std::string&o,const FModel&M,FPlace W,const FPose&P,bool moving){char b[260];bool f=true;o+="[";for(size_t i=0;i<M.Nodes.size();++i){if(moving&&M.Nodes[i].Kind!=ENode::Banner&&M.Nodes[i].Kind!=ENode::BigBell)continue;auto A=[&](FV3 v){int k=int(i);while(k>=0){v=PoseNode(M.Nodes[size_t(k)],P).Apply(v);k=M.Nodes[size_t(k)].Parent;}return W.Apply(v);};FV3 O=A({0,0,0}),X=A({0,1,0})-O,Y=A({0,0,1})-O,Z=A({-1,0,0})-O;
+static void Mats(std::string&o,const FModel&M,FPlace W,const FPose&P,bool moving){char b[260];bool f=true;o+="[";for(size_t i=0;i<M.Nodes.size();++i){if(moving&&M.Nodes[i].Kind!=ENode::Banner&&M.Nodes[i].Kind!=ENode::BigBell&&M.Nodes[i].Kind!=ENode::Gate)continue;auto A=[&](FV3 v){int k=int(i);while(k>=0){v=PoseNode(M.Nodes[size_t(k)],P).Apply(v);k=M.Nodes[size_t(k)].Parent;}return W.Apply(v);};FV3 O=A({0,0,0}),X=A({0,1,0})-O,Y=A({0,0,1})-O,Z=A({-1,0,0})-O;
   auto c=[](FV3 v,float d){return FV3{v.Y/d,v.Z/d,-v.X/d};};X=c(X,1);Y=c(Y,1);Z=c(Z,1);O=c(O,100);snprintf(b,260,"%s%zu,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f",f?"":",",i,X.X,X.Y,X.Z,Y.X,Y.Y,Y.Z,Z.X,Z.Y,Z.Z,O.X,O.Y,O.Z);f=false;o+=b;}o+="]";}
-static const char*EV[]={"Swing","Land","Hit","Parry","Block","GuardBreak","Hurt","Roll","Drink","Heal","Cast","Breath","Shot","ShotGone","BossSwing","Slam","Toll","PostureBreak","Riposte","Hush","Phase","Wake","Died","Respawn","Won","NoFocus","NoFlask","Gale","Backstab","Cinder","Sun","Rage","Tide","Rime","Cut","Fused","NoLife","OneArt","Slip","Evolved","Baited","Burned","Flare","Lob","Bomb","Vanish","Appear","Dark","Relit","Plant","Bone","Hurl","Catch","Requiem","Choir","GraveOut","Sink","Emerge","Drained","Flood","CrawlIn","CrawlOut","Heart","Wall","BossWall","FlaskFound","Sign","Ward","Undying","Echo","Charge","Found","Gorged","Perfect","Rally","Essence"};
+static const char*EV[]={"Swing","Land","Hit","Parry","Block","GuardBreak","Hurt","Roll","Drink","Heal","Cast","Breath","Shot","ShotGone","BossSwing","Slam","Toll","PostureBreak","Riposte","Hush","Phase","Wake","Died","Respawn","Won","NoFocus","NoFlask","Gale","Backstab","Cinder","Sun","Rage","Tide","Rime","Cut","Fused","NoLife","OneArt","Slip","Evolved","Baited","Burned","Flare","Lob","Bomb","Vanish","Appear","Dark","Relit","Plant","Bone","Hurl","Catch","Requiem","Choir","GraveOut","Sink","Emerge","Drained","Flood","CrawlIn","CrawlOut","Heart","Wall","BossWall","FlaskFound","Sign","Ward","Undying","Echo","Charge","Found","Gorged","Perfect","Rally","Essence","NoArt","ArtBeat","Stance","Braced","Deflected","Shielded","FoeWake","FoeDown","Alarm","Bell","Lit","Level","End"};
 int main(int c,char**v){
  std::map<std::string,std::string>A;for(int i=1;i<c;++i){std::string s=v[i];auto q=s.find('=');A[s.substr(0,q)]=s.substr(q+1);}
  auto G=[&](const char*k,const char*d){return A.count(k)?A[k]:std::string(d);}; const std::string D=G("data",std::getenv("BOA_DATA")?std::getenv("BOA_DATA"):"Data");auto F=[&](const char*k,double d){return A.count(k)?std::atof(A[k].c_str()):d;};
@@ -87,7 +92,7 @@ int main(int c,char**v){
    if(bLog)for(auto&e:Pw.Sim.Events){std::string k=EV[int(e.Kind)];if(k!="Swing"&&k!="BossSwing"&&k!="Land"&&k!="Drink"&&k!="Cast"){auto&S=Pw.Sim;printf("%.2f %s%s hp%.0f boss%.0f p%d d%.0f %s\n",t,k.c_str(),e.bBig?"!":"",S.P.HP,100*S.B.HP/std::max(1.,S.B.MaxHP),S.B.Phase,std::hypot(S.P.X-S.B.X,S.P.Y-S.B.Y),S.Strike()?S.Strike()->Name.c_str():"");}}
    Pw.HandleEvents();}
   const float K=Pw.Accumulator/float(Boa::Step);Pw.HeroAt=FMath::Lerp(Pw.HeroWas,BoaLook::At(Pw.Sim.P.X,Pw.Sim.P.Y),K);Pw.BossAt=FMath::Lerp(Pw.BossWas,BoaLook::At(Pw.Sim.B.X,Pw.Sim.B.Y),K);
-  Fx.Used=0;const float Mv=Pw.Sim.Stop>0?0.f:Dt;Pw.ShowHero(Mv);Pw.ShowBoss(Mv*(Pw.Sim.P.Breath>0?float(Pw.Sim.C.T.BreathSlow):1.f));Pw.ShowLamp(Dt);Pw.ShowTells();Pw.ShowMagic(Dt);Pw.ShowGround(Dt);
+  Fx.Used=0;const float Mv=Pw.Sim.Stop>0?0.f:Dt;Pw.ShowHero(Mv);Pw.ShowBoss(Mv*(Pw.Sim.P.Breath>0?float(Pw.Sim.C.T.BreathSlow):1.f));Pw.ShowWorld(Dt);Pw.ShowLamp(Dt);Pw.ShowTells();Pw.ShowMagic(Dt);Pw.ShowGround(Dt);
   {FPart O,C;for(size_t i=0;i<Br.size();++i){FV3 f=Br[i];f.Z=108;AddFlame(O,C,f,46,Pw.Clock,float(i)*4);}for(size_t i=0;i<Ar.Torches.size();++i)AddFlame(O,C,Ar.Torches[i],34,Pw.Clock,float(i)*3);AddFlame(O,C,{Lan.X,Lan.Y,8},62,Pw.Clock,9);Fx.Batch(BoaLook::Ember,8)=O;Fx.Batch(FLinearColor(1,.65f,.25f),14)=C;}
   Fx.DrawMotes(Pw.HeroAt,Tab.Look,FMath::Lerp(BoaLook::Ember,BoaLook::Stillness,Pw.Calm),5,Pw.Clock);Fx.StepSparks(Mv);Pw.UpdateCamera(Dt);
   if(!On)continue;
