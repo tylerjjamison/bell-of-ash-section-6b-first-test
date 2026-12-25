@@ -40,8 +40,8 @@ static std::vector<FV3> FiresAt() { std::vector<FV3> O; for (double A : Boa::Bra
 // Tester is a row of DT_BoaTesters counted from 0, or -1 for a person. Keep holds on to the evolutions you have.
 OUT(start) void Start(int Class, int Boss, int Level, int Build, int Tester, int Points, int Keep, unsigned Seed)
 {
-	std::vector<Boa::FEvolution> Path; Boa::EArt Chosen = Boa::EArt::Own; Boa::EPrinciple GiftOf = Boa::EPrinciple::Anger; bool bGift = false; int Falls = 0; Boa::EPrinciple Free = Boa::EPrinciple::Stillness;
-	if (G && Keep) { Free = G->Pw.Sim.Free; if (G->BossAt == Boss) { Falls = G->Pw.Sim.Falls; } const auto& S = G->Pw.Sim; Path = S.C.Path; Chosen = S.Chosen; Points = S.Points; bGift = S.bBossGift; GiftOf = S.GiftOf; }
+	std::vector<Boa::FEvolution> Path; Boa::EArt Chosen = Boa::EArt::Own; Boa::EPrinciple GiftOf = Boa::EPrinciple::Anger; bool bGift = false, bTook = false; int Falls = 0, Found = 0, Brew = 0; Boa::EPrinciple Free = Boa::EPrinciple::Stillness;
+	if (G && Keep) { Free = G->Pw.Sim.Free; if (G->BossAt == Boss) { Falls = G->Pw.Sim.Falls; } const auto& S = G->Pw.Sim; Path = S.C.Path; Chosen = S.Chosen; Points = S.Points; bGift = S.bBossGift; GiftOf = S.GiftOf; Found = S.FlasksFound; Brew = S.Brew; bTook = G->BossAt == Boss && !S.bFlask; }
 	delete G; G = new FGame(); G->BossAt = Boss; Snds.clear();
 	FTables& Tab = G->Tab; Tab.Load("", Heroes[Class], Level, Foes[Boss]);
 	FRow Extra = Csv("/DT_BoaBuilds.csv").at(size_t(Build)); const auto N = [&](const char* K) { return std::atof(Extra.at(K).c_str()); };
@@ -51,7 +51,7 @@ OUT(start) void Start(int Class, int Boss, int Level, int Build, int Tester, int
 	for (FModel* M : { &G->Arena.Model, &G->Room }) { for (auto& Node : M->Nodes) { for (auto& Part : Node.Parts) { Part.Clear(); } } }
 	G->Hero.Model = BuildHero(Heroes[Class]); G->Foe.Model = BuildBoss(Foes[Boss]);
 	Pw.Camera = &G->Cam; Pw.MagicLight = &G->Spell; Pw.LampLight = &G->Lamp; Pw.Fx = &G->Fx; Pw.Hero = &G->Hero; Pw.Foe = &G->Foe; Pw.bTouch = bTouch;
-	Pw.RefreshMagic(); Pw.Sim.Reset(Seed); FMath::S = Seed * 77 + 5;
+	Pw.Sim.FlasksFound = Found; Pw.Sim.Brew = Brew; Pw.RefreshMagic(); Pw.Sim.Reset(Seed); if (bTook) { Pw.Sim.bFlask = false; } FMath::S = Seed * 77 + 5;
 	Pw.HeroAt = Pw.HeroWas = BoaLook::At(Pw.Sim.P.X, Pw.Sim.P.Y); Pw.BossAt = Pw.BossWas = BoaLook::At(Pw.Sim.B.X, Pw.Sim.B.Y);
 	Touch.Clear();
 	if (Tester >= 0)
@@ -64,6 +64,9 @@ OUT(start) void Start(int Class, int Boss, int Level, int Build, int Tester, int
 	}
 	else { Pw.Banner(Tab.Boss.Title, Tab.Boss.Line, Tab.BossColor); }
 }
+
+// What a climber carries from room to room
+OUT(carry) void Carry(int Found, int Brew) { Boa::FSim& S = G->Pw.Sim; S.FlasksFound = Found; S.Brew = Brew; S.P.Flasks = S.MaxFlasks(); S.bFlask = S.bFlask && Found < S.C.T.FlaskFindMost; }
 
 // ---------- Shapes ----------
 // 0 arena, 1 bell room, 2 to 5 fighters, 6 and 7 bosses. Coarse above 1 makes simpler shapes for slower machines.
@@ -139,6 +142,9 @@ OUT(spell) void Spell(int I, int Cast)
 	Pw.Sim.Pick(Book[size_t(I)]); if (Cast) { Pw.Sim.Press(Boa::EAct::Magic); } Pw.RefreshMagic();
 }
 OUT(letGo) void LetGo() { G->Pw.Sim.ReleaseAll(); G->Pw.Sim.MoveX = G->Pw.Sim.MoveY = 0; Touch.Clear(); for (auto& F : Fingers) { F.bDown = false; } }
+
+// Jumps a boss to a later phase, for checking pictures
+OUT(phase) void Phase(int To) { Boa::FBoss& B = G->Pw.Sim.B; B.Phase = To; B.bPending = true; B.HP = B.MaxHP * (To == 3 ? .33 : .66); B.State = Boa::EBoss::Rest; B.T = 0; B.Rest = 1; }
 
 // ---------- Evolving ----------
 OUT(evolution) const char* Evolution()
@@ -219,6 +225,7 @@ OUT(frame) const char* Frame(float Dt, float Aspect, int bPlaying)
 	const auto PC = Tab.PowerColor(S.Lead());
 	Add("\"hp\":%.4f,\"hps\":%.4f,\"hw\":%.1f,\"st\":%.4f,\"sw\":%.1f,\"fo\":%.4f,\"fw\":%.1f,\"ac\":[%.3f,%.3f,%.3f],\"can\":%d,", S.P.HP / S.MaxHP(), S.P.HPShown / S.MaxHP(), S.MaxHP() * 3.6, S.P.Stamina / S.MaxStamina(), S.MaxStamina() * 3.6, S.P.Focus / S.MaxFocus(), S.MaxFocus() * 3.3, PC.R, PC.G, PC.B, S.CanCast(S.Held()));
 	Add("\"boss\":%d,\"alive\":%d,\"bh\":%.4f,\"bs\":%.4f,\"po\":%.4f,\"ph\":%d,\"fl\":%d,\"lock\":%d,\"near\":%d,\"pts\":%d,\"stage\":%d,\"dead\":%d,", S.B.bActive && S.B.bAlive, S.B.bAlive, S.B.HP / std::max(1., S.B.MaxHP), S.B.HPShown / std::max(1., S.B.MaxHP), S.B.State == Boa::EBoss::Broken ? 1 : S.B.Posture / 100, S.B.Phase, S.P.Flasks, S.bLock, S.NearLantern(), S.Points, S.Stage(), S.P.State == Boa::EPlayer::Dead);
+	Add("\"found\":%d,\"brew\":%d,", S.FlasksFound, S.Brew);
 	Add("\"wins\":%d,\"deaths\":%d,\"time\":%.2f,\"won\":[%.2f,%d,%d,%d],\"ma\":%.3f,\"ba\":%.3f,", G->Wins, G->Deaths, S.B.FightTime, G->WonTime, G->WonHits, G->WonParries, G->WonFlasks, Pw.MessageAge, Pw.BannerAge);
 	Text += "\"form\":" + Quote(*Tab.FormName(S)) + ",\"art\":" + Quote(*Tab.ArtName(S, S.Held().Art)) + ",\"title\":" + Quote(*Tab.Boss.Title) + ",\"msg\":" + Quote(*Pw.MessageText) + ",\"ban\":" + Quote(*Pw.BannerText) + ",\"sub\":" + Quote(*Pw.BannerSub);
 	Add(",\"bc\":[%.3f,%.3f,%.3f]", Pw.BannerColor.R, Pw.BannerColor.G, Pw.BannerColor.B);

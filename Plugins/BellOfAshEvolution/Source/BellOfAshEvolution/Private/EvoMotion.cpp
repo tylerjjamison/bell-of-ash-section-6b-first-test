@@ -79,13 +79,14 @@ namespace EvoScene
 	{
 		static const std::vector<FDodgeAnim> All =
 		{
-			// Everyone: down on hands and knees into the bell, then kneeling under its heart. This one is not a dodge
+			// Everyone: down on hands and knees into the bell, then up on their feet under its heart. This one is not a dodge
 			{ "Any", 4, {
-				{ 0,	-30, 0, 0,		20, 40, 0,		-40, -60,	10,		20, 10,		0, 1, 10 },
-				{ .2f,	-74, 7, 0,		62, 20, 6,		-70, -50,	46,		40, 50,		0, 1, 16 },
-				{ .4f,	-76, -7, 0,		20, 62, 6,		-50, -70,	46,		10, 60,		0, 1, 16 },
-				{ .6f,	-76, 7, 0,		62, 20, 6,		-70, -50,	46,		40, 50,		0, 1, 16 },
-				{ 1,	-30, 0, 0,		72, 8, 8,		-88, -70,	24,		0, 0,		0, 1, 14 } } },
+				{ 0,	-34, 0, 0,		50, 30, 0,		-70, -80,	10,		20, 20,		0, 1, 10 },
+				{ .2f,	-74, 7, 0,		98, 54, 6,		-90, -90,	46,		40, 78,		0, 1, 16 },
+				{ .4f,	-76, -7, 0,		54, 98, 6,		-90, -90,	46,		10, 84,		0, 1, 16 },
+				{ .6f,	-76, 7, 0,		98, 54, 6,		-90, -90,	46,		40, 78,		0, 1, 16 },
+				{ .78f,	-34, 0, 0,		44, 20, 4,		-46, -40,	10,		10, 20,		0, 1, 14 },
+				{ 1,	-3, 0, 0,		13, -9, 5,		-8, -4,		-12,	0, 0,		0, 1, 14 } } },
 			// The Unbroken: weight. He throws a shoulder at the floor and lets the armor carry him over.
 			{ "Unbroken", 0, {
 				{ 0,	-14, 0, 0,		24, -26, 0,		0, 0,		-10,	10, -8,		0, 1, 20 },
@@ -188,6 +189,13 @@ namespace EvoScene
 		Pose.bDodge = true; Pose.Run = 0; Pose.Lean = Pose.Spin = 0; Pose.Trail = Q.Trail; Pose.Neck = { Q.Neck, 0, 0 };
 		Pose.SwingYaw += Q.ArmYaw; Pose.SwingPitch += Q.ArmPitch;
 		Pose.Legs[0] = { Q.LegL, 0, Q.Spread }; Pose.Legs[1] = { Q.LegR, 0, -Q.Spread };
+
+		// Legs without knees trail behind a fighter who crawls, and come under them again as they rise
+		if (Way == 4 && !bJointed)
+		{
+			const float Up = Smooth(Clamp01((Cue.K - .6f) / .4f)); float Side = Q.Spread;
+			for (int I = 0; I < 2; ++I) { const float Leg = I ? Q.LegR : Q.LegL, Knee = I ? Q.KneeR : Q.KneeL, Low = Leg + Knee; Pose.Legs[I] = { Low + (Leg - Low) * Up, 0, Side }; Side = -Side; }
+		}
 
 		// Where the body reaches, to rest it on the floor whichever way up it is
 		std::vector<FV3> Ends;

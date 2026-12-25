@@ -95,7 +95,7 @@ namespace Boa
 	int FSim::MaxFlasks() const
 	{
 		int N = C.Level.Flasks; for (const FEvolution& V : C.Path) N -= V.bVow ? 1 : 0;
-		return std::max(1, N);
+		return std::max(1, N + FlasksFound);
 	}
 	bool FSim::Evolve(EPrinciple Which, bool bVow)
 	{
@@ -162,6 +162,9 @@ namespace Boa
 		P = FPlayer(); Habits = FHabits(); P.Focus = C.T.FocusStart; TakeUp(); if (C.bBook && Chosen == EArt::Own) { Chosen = EArt::Free; Free = C.Principle; }
 		Events.clear(); Shots.clear();
 		Respawn(); Events.clear();
+		// A flask lies somewhere along the wall, never beside the lantern
+		bFlask = C.T.FlaskFind > 0 && FlasksFound < C.T.FlaskFindMost;
+		const double Q = ((Seed_ * 2654435761u >> 8) % 1000 / 999. - .5) * 4.2; FlaskX = Room.X + std::cos(Q) * (Room.R - 46); FlaskY = Room.Y + std::sin(Q) * (Room.R - 46);
 	}
 	void FSim::ResetBoss()
 	{
@@ -428,6 +431,7 @@ namespace Boa
 		const bool bHold = bGuard || Now - GuardPressed < T.GuardMinimum;
 		if (P.Riposte > 0) P.Riposte = std::max(0.0, P.Riposte - Dt);
 		if (P.State != EPlayer::Roll) P.Slip = std::max(0.0, P.Slip - Dt);
+		if (bFlask && P.State != EPlayer::Dead && Len(P.X - FlaskX, P.Y - FlaskY) < 34) { bFlask = false; ++FlasksFound; P.Flasks = std::min(MaxFlasks(), P.Flasks + 1); Say(EEvent::FlaskFound, FlaskX, FlaskY); }
 		if (P.Inside > 0) { if (B.State != EBoss::Flood) CrawlOut(); else { UpdateInside(Now_); return; } }
 		const double X0 = P.X, Y0 = P.Y; const EPlayer State = P.State;
 		switch (State)
@@ -501,7 +505,7 @@ namespace Boa
 		}
 		case EPlayer::Heal:
 			if (bMoving) MoveP(IX * T.HealSpeed * Dt, IY * T.HealSpeed * Dt);
-			if (P.T > T.HealAt && !P.bHealed) { P.bHealed = true; P.HP = std::min(MaxHP(), P.HP + std::max(T.HealFlat, MaxHP() * T.HealShare) * (1 + T.WaterFlask * Gift(EPrinciple::Water))); Say(EEvent::Heal, P.X, P.Y); }
+			if (P.T > T.HealAt && !P.bHealed) { P.bHealed = true; P.HP = std::min(MaxHP(), P.HP + FlaskHeal()); Say(EEvent::Heal, P.X, P.Y); }
 			if (P.T > T.HealTime || (T.DodgeWays > 0 && P.bHealed && Now_ == EAct::Roll)) Start(EPlayer::Idle);
 			break;
 		case EPlayer::Hurt: MoveP(P.KX * Dt, P.KY * Dt); P.KX *= .86; P.KY *= .86; if (P.T > T.HurtTime || (Now_ == EAct::Roll && P.T > T.DodgeHurt)) Start(EPlayer::Idle); break;
@@ -682,7 +686,7 @@ namespace Boa
 		B.HP -= D * (B.State == EBoss::Broken ? C.T.BrokenDamage : 1); B.Posture += Posture * (B.State == EBoss::Rest ? C.T.PostureRestScale : 1);
 		if (B.State != EBoss::Broken && B.State != EBoss::Reel && B.Posture >= 100) { B.Posture = 0; Scythe = FScythe(); Go(EBoss::Broken); P.Riposte = C.T.BrokenRiposte; Say(EEvent::PostureBreak, B.X, B.Y, 0, true); }
 		if (B.Phase < 3 && B.HP < B.MaxHP * (B.Phase == 1 ? C.T.Phase2At : C.T.Phase3At)) { ++B.Phase; B.bPending = true; B.HP = std::max(B.HP, B.MaxHP * (B.Phase == 2 ? C.T.Phase2Floor : C.T.Phase3Floor)); }
-		if (B.HP <= 0) { B.HP = 0; B.bAlive = false; B.State = EBoss::Dead; B.T = 0; B.Alpha = 1; B.Dark = 0; ClearHazards(); bLock = false; P.Riposte = 0; if (Stage() + Points < 3) ++Points;
+		if (B.HP <= 0) { B.HP = 0; B.bAlive = false; if (C.T.FlaskStronger > 0) Brew = std::min(Brew + 1, int(C.T.FlaskBrews)); B.State = EBoss::Dead; B.T = 0; B.Alpha = 1; B.Dark = 0; ClearHazards(); bLock = false; P.Riposte = 0; if (Stage() + Points < 3) ++Points;
 			if (Points > 0) { bBossGift = true; GiftOf = C.Gift; }
 			 Say(EEvent::Won, B.X, B.Y, 0, true); }
 	}

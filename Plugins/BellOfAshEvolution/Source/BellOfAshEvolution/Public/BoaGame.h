@@ -179,6 +179,7 @@ private:
 	void ShowFire();
 	void ShowGrave();
 	void ShowFlood();
+	void ShowFlask();
 	void ShowBell();
 	void Contact(Boa::ESurface What, float Volume, bool bBig);
 	void Chip(const FVector& At, const FVector& Way, bool bBig);

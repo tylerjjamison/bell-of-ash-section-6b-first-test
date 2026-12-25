@@ -317,6 +317,10 @@ FloodMouth,20,How near you must be to crawl in
 FloodCrawl,0.7,Seconds to crawl in
 FloodDamage,15,Each time it burns you
 FloodEvery,0.35,Seconds between burns
-FloodHeart,0.45,Striking the heart inside him. Share of a light attack
-FloodHeartEvery,0.5,Seconds between those blows
-FloodRest,2.4,The opening after it drains
+FloodHeart,0.2,Striking the heart inside him. Share of a light attack
+FloodHeartEvery,0.65,Seconds between those blows
+FloodRest,1.8,The opening after it drains
+FlaskFind,1,New: one flask lies hidden in each room. 0 is none
+FlaskFindMost,3,The most you can find
+FlaskStronger,0.2,Each boss you beat makes every flask heal this much more
+FlaskBrews,3,The most times

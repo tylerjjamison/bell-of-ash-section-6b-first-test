@@ -10,7 +10,7 @@ export function wake(){if(A){A.resume();return}
  // the same recipes as EvoSound.cpp
  buf.whack=make(.18,t=>S(t,95,22)*.8+R()*Math.exp(-55*t)*.6);buf.clang=make(.5,t=>S(t,1320,12)*.35+S(t,2110,16)*.25+S(t,3370,24)*.2);buf.bell=make(2.2,t=>S(t,110,1.6)*.4+S(t,220,2)*.3+S(t,262,2.6)*.2+S(t,440,4)*.12);
  // what was struck, and what struck it
- let w=0;const N=(t,c)=>R()*Math.exp(-c*t),Low=k=>w+=(R()-w)*k;
+ let hush=0;const N=(t,c)=>R()*Math.exp(-c*t),Low=k=>hush+=(R()-hush)*k;
  buf.stone=make(.17,t=>S(t,210,38)*.45+S(t,520,60)*.25+N(t,70)*.6);buf.wet=make(.36,t=>S(t,130,26)*.4+Low(.2)*Math.exp(-13*t)*1.5+N(t,60)*.2);
  buf.bone=make(.15,t=>S(t,640,34)*.4+S(t,1110,48)*.3+N(t,120)*.4);buf.bronze=make(1.1,t=>S(t,196,3.4)*.3+S(t,392,4.4)*.2+S(t,531,6)*.18+S(t,1180,14)*.18+N(t,90)*.3);
  buf.cloth=make(.17,t=>S(t,82,30)*.6+Low(.2)*Math.exp(-30*t)*1.1);buf.steel=make(.36,t=>S(t,1870,15)*.3+S(t,2930,22)*.22+S(t,4410,32)*.14+N(t,140)*.3);

@@ -103,6 +103,15 @@ Every fighter has their own dodge ahead, to the side and back:
 
 Speed, length, safe time and cost are in `DT_BoaDodges`. The movements are in `EvoMotion.cpp`. `Tests/dodge_test.cpp` checks both without Unreal. To get 17.3's dodging back, copy the values in `Tests/boa_parity/original_17_3.csv` into `DT_BoaTuning`.
 
+### The flood
+When Ossric reaches his third phase he kneels, and blood and ash close in from the walls. The only dry place is inside him: run into him, no button needed, and you crawl into the bell. Attack in there to strike its heart. When the flood drains he is spent, and open to you. The `Flood` rows of `DT_BoaTuning` hold every time and number, and `FloodTime` 0 turns it off.
+
+### Flasks
+One flask lies hidden by the wall in each room, under a thread of gold light. Walk over it to carry one more, up to three. Each boss you beat makes every flask heal 20% more, up to three times. Both last for the whole climb. The `Flask` rows of `DT_BoaTuning` change this.
+
+### What a blow sounds like
+A blade sounds different on stone, wet floor, bone, bronze and cloth, and striking a wall throws sparks. `Walls` and `Floor` in `DT_BoaPlaces` and `Body` in `DT_BoaBosses` say what things are made of. `Metal` and `Tone` in `DT_BoaWeapons` say how a weapon rings.
+
 ### The rooms
 Each boss has their own: the Bell Keep, the Drowned Cloister and the Ossuary. Glass, fog, stone and light colors, and which furnishings hang there, are in `DT_BoaPlaces`. The walls you can bump into have not moved.
 

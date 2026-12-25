@@ -173,12 +173,13 @@ void ABoaPawn::Restart(FName ClassRow, FName BuildRow, FName BossRow)
 	const Boa::EPrinciple Free = Sim.Free;
 	const int32 Points = bSame ? Sim.Points : FMath::Clamp(StartingEvolutions, 0, 3);
 	const bool bGift = bSame && Sim.bBossGift;
+	const int32 Found = bSame ? Sim.FlasksFound : 0, Brew = bSame ? Sim.Brew : 0;
 	const Boa::EPrinciple GiftOf = Sim.GiftOf;
 	Build = BuildRow;
 	Sim = Boa::FSim();
 	Sim.C = Tables->Fight;
 	if (bSame) { Sim.C.Path = Path; Sim.Chosen = Chosen; Sim.Free = Free; }
-	Sim.Points = Points; Sim.bBossGift = bGift; Sim.GiftOf = GiftOf;
+	Sim.Points = Points; Sim.bBossGift = bGift; Sim.GiftOf = GiftOf; Sim.FlasksFound = Found; Sim.Brew = Brew;
 	Sim.Reset(static_cast<unsigned>(FMath::Rand()) + 1u);
 	HeroAt = HeroWas = BoaLook::At(Sim.P.X, Sim.P.Y); BossAt = BossWas = BoaLook::At(Sim.B.X, Sim.B.Y);
 	Rises.Reset(); ClearEffects(); BossDeadFor = 0.f; Yaw = 0.f; Pitch = 0.2f; bCameraPlaced = false;
@@ -678,8 +679,9 @@ void ABoaPawn::HandleEvents()
 		case EEvent::CrawlOut: Moment = TEXT("CrawlOut"); Sound(EEvoSound::Bronze, 0.9f, 0.7f); Shake = FMath::Max(Shake, 9.f); bCameraPlaced = false; Fx->Burst(Where + FVector(0, 0, 40), Way, 26, 520.f, 0.9f, 8.f, 0.8f, Tables->Palette.Colors[EvoScene::S_Ash], 0.f); break;
 		case EEvent::Heart:
 			Moment = TEXT("Heart"); Contact(Boa::ESurface::Bronze, 1.f, false); Sound(EEvoSound::Bell, 0.45f, 1.5f); Shake = FMath::Max(Shake, 8.f); Flash = 0.25f;
-			Fx->Burst(BossAt + FVector(0, 0, 168), FVector(0, 0, -0.4), 20, 420.f, 1.f, 5.f, 0.6f, BoaLook::Ember, 10.f);
+			Fx->Burst(BossAt + FVector(FMath::Cos(E.Angle) * 46.0, FMath::Sin(E.Angle) * 46.0, 215), FVector(0, 0, -0.4), 20, 420.f, 1.f, 5.f, 0.6f, BoaLook::Ember, 10.f);
 			break;
+		case EEvent::FlaskFound: Moment = TEXT("FlaskFound"); Say(TEXT("FlaskFound")); Sound(EEvoSound::Bell, 0.5f, 2.2f); Linger(Where + FVector(0, 0, 60), 45.f, 22, BoaLook::Ember, 7.f); break;
 		case EEvent::Wall: Moment = TEXT("Wall"); Contact(Sim.C.Walls, E.bBig ? 0.9f : 0.6f, E.bBig); Chip(Where, Way, E.bBig); Shake = FMath::Max(Shake, 3.f); break;
 		case EEvent::BossWall: Sound(static_cast<EEvoSound>(static_cast<int32>(EEvoSound::Stone) + static_cast<int32>(Sim.C.Walls)), 0.9f, 0.6f); Sound(EEvoSound::Steel, 0.4f, 0.5f); Chip(Where, Way, true); Shake = FMath::Max(Shake, 5.f); break;
 		case EEvent::Drained: Moment = TEXT("Drained"); Say(TEXT("Drained")); Linger(Where + FVector(0, 0, 100), 60.f, 26, Tables->BossColor, 8.f); break;
@@ -744,7 +746,7 @@ void ABoaPawn::ShowHero(float Dt)
 	}
 	if (P.Inside > 0.0)
 	{
-		// On hands and knees into the bell, then kneeling, reaching up at its heart
+		// On hands and knees into the bell, then standing, reaching up at its heart
 		const float In = FMath::Clamp(static_cast<float>(P.Inside / (Sim.C.T.FloodCrawl * 1.4)), 0.f, 1.f), Hit = FMath::Clamp(static_cast<float>(P.Knock) / 0.4f, 0.f, 1.f);
 		Leap.bOn = true; Leap.Class = "Any"; Leap.Way = 4; Leap.bMirror = false; Leap.K = In;
 		HeroYaw = RestYaw * 0.6f; HeroPitch = Hit < 1.f ? FMath::Lerp(118.f, 30.f, BoaLook::Out(Hit)) : FMath::Lerp(HeroPitch, 30.f, K);
@@ -921,10 +923,10 @@ void ABoaPawn::ShowFlood()
 	}
 	const double Edge = Sim.FloodEdge();
 	if (Edge < 0.0) { return; }
-	const float Near = FMath::Max(static_cast<float>(Edge) * Scale, bInside ? 212.f : 0.f), Drain = FMath::Clamp(Left / 0.9f, 0.f, 1.f), Wall = static_cast<float>(Boa::Room.R) * Scale - 4.f;
-	const float Deep = (bInside ? 96.f : 30.f) * Drain;
+	const float Near = FMath::Max(static_cast<float>(Edge) * Scale, bInside ? 246.f : 0.f), Drain = FMath::Clamp(Left / 0.9f, 0.f, 1.f), Wall = static_cast<float>(Boa::Room.R) * Scale - 4.f;
+	const float Deep = (bInside ? 84.f : 46.f) * Drain;
 	constexpr int32 Around = 56, Out = 7;
-	const FLinearColor Blood(0.13f, 0.004f, 0.006f), Dark(0.05f, 0.003f, 0.006f), Scum(0.11f, 0.075f, 0.08f), Hot(1.f, 0.05f, 0.02f);
+	const FLinearColor Blood(0.13f, 0.004f, 0.006f), Dark(0.1f, 0.004f, 0.006f), Scum(0.12f, 0.03f, 0.032f), Hot(1.f, 0.05f, 0.02f);
 	const auto Point = [&](int32 I, int32 J)
 	{
 		const float A = static_cast<float>(I % Around) / Around * UE_TWO_PI, CA = FMath::Cos(A), SA = FMath::Sin(A), BX = static_cast<float>(BossAt.X), BY = static_cast<float>(BossAt.Y);
@@ -964,6 +966,20 @@ void ABoaPawn::ShowFlood()
 	if (Sim.P.Inside <= 0.0) { const double D = FVector2D(HeroAt.X - BossAt.X, HeroAt.Y - BossAt.Y).Size(); if (D > Near) { Dread = FMath::Max(Dread, 0.5f); } }
 }
 
+// The flask hidden in this room: a small glass of embers by the wall, with a thread of light over it
+void ABoaPawn::ShowFlask()
+{
+	if (!Sim.bFlask) { return; }
+	EvoScene::FV3 At = BoaLook::Scene(BoaLook::At(Sim.FlaskX, Sim.FlaskY)); const float Beat = 0.5f + 0.5f * FMath::Sin(Clock * 3.f);
+	EvoScene::FPlace Glass; Glass.At = At; Glass.At.Z = 6.f; Glass.Turn.Yaw = Clock * 40.f;
+	Fx->Batch(BoaLook::Ember, 2.5f + 1.5f * Beat).Prism(Glass, 7, 5.f, 5.f, 10.f, 10.f, 9.f); Glass.At.Z = 15.f;
+	Fx->Batch(BoaLook::Ember, 2.5f + 1.5f * Beat).Prism(Glass, 7, 10.f, 10.f, 3.5f, 3.5f, 9.f); Glass.At.Z = 24.f;
+	Fx->Batch(FLinearColor(0.5f, 0.42f, 0.3f), 0.f).Prism(Glass, 7, 3.5f, 3.5f, 4.5f, 4.5f, 8.f);
+	EvoScene::FV3 Thread = At, Thin; Thread.Z = 82.f; Thin.X = Thin.Y = 1.1f; Thin.Z = 42.f + 8.f * Beat;
+	Fx->Batch(BoaLook::Gold, 1.5f + Beat).Gem(Thread, Thin, EvoScene::FTurn());
+	At.Z = 3.f; Fx->Batch(BoaLook::Gold, 1.2f + Beat).Ring(At, 20.f, 22.5f, 0.f, UE_TWO_PI, 20);
+}
+
 // Inside him: a dark bronze dome, a crack to look out of, and the heart he rings with
 void ABoaPawn::ShowBell()
 {
@@ -976,7 +992,7 @@ void ABoaPawn::ShowBell()
 		const float A = Face + (static_cast<float>(I) / Sides) * UE_TWO_PI;
 		EvoScene::FV3 V; V.X = At.X + FMath::Cos(A) * Wide[J]; V.Y = At.Y + FMath::Sin(A) * Wide[J]; V.Z = High[J]; return V;
 	};
-	const FLinearColor Tones[] = { FLinearColor(0.075f, 0.04f, 0.03f), FLinearColor(0.1f, 0.052f, 0.034f), FLinearColor(0.055f, 0.03f, 0.028f) }, Rim(0.3f, 0.15f, 0.05f);
+	const FLinearColor Tones[] = { FLinearColor(0.062f, 0.036f, 0.03f), FLinearColor(0.07f, 0.04f, 0.032f), FLinearColor(0.056f, 0.033f, 0.029f) }, Rim(0.16f, 0.085f, 0.035f);
 	const float Pulse = 0.55f + 0.45f * FMath::Pow(FMath::Abs(FMath::Sin(Clock * 2.6f)), 3.f), Struck = FMath::Max(0.f, 1.f - Knock / 0.35f);
 	for (int32 J = 0; J < 6; ++J)
 	{
@@ -991,21 +1007,38 @@ void ABoaPawn::ShowBell()
 			// Every blow he ever rang has left a crack, and the fire shows through
 			if ((I * 11 + J * 17) % 13 == 3 && J > 0 && J < 5)
 			{
-				const EvoScene::FV3 Pull = (At - P0) * 0.02f; EvoScene::FV3 A = P0 + Pull, B = Q1 + Pull; A.Z = P0.Z; B.Z = Q1.Z; EvoScene::FV3 C = A, D = B; C.Z += 3.f; D.Z += 1.f;
-				Fx->Batch(BoaLook::Ember, 1.5f + 3.f * Pulse + 6.f * Struck).Ribbon(A, C, B, D);
+				// Jagged, climbing the panel in four turns
+				const auto Along = [&](float U, float V, float Up) { EvoScene::FV3 X = P0 * ((1 - U) * (1 - V)) + P1 * (U * (1 - V)) + Q0 * ((1 - U) * V) + Q1 * (U * V); X.X += (At.X - X.X) * 0.02f; X.Y += (At.Y - X.Y) * 0.02f; X.Z += Up; return X; };
+				static const float Zig[] = { 0.5f, 0.28f, 0.62f, 0.36f, 0.7f };
+				for (int32 N = 0; N < 4; ++N)
+				{
+					const float V0 = N * 0.25f, V1 = V0 + 0.25f, W0 = 0.05f * (1.f - V0) , W1 = 0.05f * (1.f - V1);
+					Fx->Batch(BoaLook::Ember, 1.2f + 2.f * Pulse + 6.f * Struck).Ribbon(Along(Zig[N] - W0, V0, 0), Along(Zig[N] + W0, V0, 0), Along(Zig[N + 1] - W1, V1, 0), Along(Zig[N + 1] + W1, V1, 0));
+				}
 			}
+		}
+	}
+	// Cast ribs, and two raised bands
+	for (int32 I = 4; I <= Sides - 4; I += 3)
+	{
+		for (int32 J = 0; J < 5; ++J)
+		{
+			const auto Rib = [&](int32 K, float Side, float In) { EvoScene::FV3 V = Point(I, K); const float A = Face + static_cast<float>(I) / Sides * UE_TWO_PI; V.X += -FMath::Cos(A) * In - FMath::Sin(A) * Side; V.Y += -FMath::Sin(A) * In + FMath::Cos(A) * Side; return V; };
+			EvoScene::FV3 In; In.X = At.X - Point(I, J).X; In.Y = At.Y - Point(I, J).Y; In.Z = -20.f;
+			Fx->Batch(FLinearColor(0.1f, 0.055f, 0.036f), 0.f).Face({ Rib(J, -5.f, 8.f), Rib(J, 5.f, 8.f), Rib(J + 1, 4.f, 8.f), Rib(J + 1, -4.f, 8.f) }, In);
 		}
 	}
 	// The heart hangs on a rod and swings when you strike it
 	const float Swing = 24.f * FMath::Exp(-2.6f * Knock) * FMath::Sin(Knock * 9.f) + 3.f * FMath::Sin(Clock * 1.3f);
 	EvoScene::FPlace Rod; Rod.At = At; Rod.At.Z = 316.f; Rod.Turn.Yaw = BoaLook::Deg(Face); Rod.Turn.Pitch = 180.f + Swing;
-	EvoScene::FV3 End; End.Z = 128.f; const EvoScene::FV3 Heart = Rod.Apply(End);
-	Fx->Batch(Rim, 0.f).Prism(Rod, 6, 7.f, 7.f, 5.f, 5.f, 120.f);
-	EvoScene::FV3 Core; Core.X = Core.Y = 15.f + 3.f * Pulse; Core.Z = 21.f + 3.f * Pulse; EvoScene::FV3 Shell; Shell.X = 27.f; Shell.Y = 9.f; Shell.Z = 25.f;
+	Rod.At.X += FMath::Cos(Face) * 46.f; Rod.At.Y += FMath::Sin(Face) * 46.f;	// ahead of the hero, where it can be reached
+	EvoScene::FV3 End; End.Z = 92.f; const EvoScene::FV3 Heart = Rod.Apply(End);
+	Fx->Batch(Rim, 0.f).Prism(Rod, 6, 7.f, 7.f, 5.f, 5.f, 84.f);
+	EvoScene::FV3 Core; Core.X = Core.Y = 15.f + 3.f * Pulse; Core.Z = 21.f + 3.f * Pulse; EvoScene::FV3 Shell; Shell.X = 24.f; Shell.Y = 4.f; Shell.Z = 29.f;
 	EvoScene::FTurn Turn; Turn.Yaw = Clock * 30.f;
-	Fx->Batch(Struck > 0.f ? BoaLook::Bright : BoaLook::Ember, 3.f + 5.f * Pulse + 8.f * Struck).Gem(Heart, Core, Turn);
+	Fx->Batch(Struck > 0.f ? BoaLook::Bright : BoaLook::Ember, 2.4f + 2.4f * Pulse + 5.f * Struck).Gem(Heart, Core, Turn);
 	for (int32 I = 0; I < 3; ++I) { EvoScene::FTurn Side; Side.Yaw = I * 60.f + BoaLook::Deg(Face); Fx->Batch(Tones[1], 0.f).Gem(Heart, Shell, Side); }
-	LampLight->SetWorldLocation(BossAt + FVector(0, 0, 150)); LampLight->SetLightColor(FLinearColor(1.f, 0.36f, 0.12f)); LampLight->SetIntensity(5.f + 3.f * Pulse + 14.f * Struck);
+	LampLight->SetWorldLocation(BossAt + FVector(FMath::Cos(Face) * 70.0, FMath::Sin(Face) * 70.0, 190)); LampLight->SetLightColor(FLinearColor(1.f, 0.36f, 0.12f)); LampLight->SetIntensity(0.5f + 0.3f * Pulse + 1.2f * Struck);
 }
 
 // Vesna's lamp lights the room around her, and the room darkens when she puts it out. Corvane's censer glows the same way
@@ -1069,6 +1102,7 @@ void ABoaPawn::ShowTells()
 	ShowFire();
 	ShowGrave();
 	ShowFlood();
+	ShowFlask();
 	if (Sim.P.Inside >= Sim.C.T.FloodCrawl) { ShowBell(); }
 	const Boa::FStrike* S = Sim.Strike();
 	if (!S || B.T >= Sim.StrikeWindUp()) { return; }
@@ -1446,9 +1480,9 @@ void ABoaPawn::UpdateCamera(float Dt)
 	if (bBell)
 	{
 		// From the back of the bell, over the hero's shoulder, out through the crack
-		const float Way = static_cast<float>(Sim.B.Face), Drift = Way + 0.5f + 0.06f * FMath::Sin(Clock * 0.6f);
-		Yaw = Way; Eye = BossAt + FVector(-FMath::Cos(Drift) * 176.0, -FMath::Sin(Drift) * 176.0, 104.0) + FMath::VRand() * (Shake * 0.25f);
-		Toward = BossAt + FVector(FMath::Cos(Way) * 70.0, FMath::Sin(Way) * 70.0, 96.0) - Eye; Toward = Toward / FMath::Max(1.0, Toward.Size()); bCameraPlaced = false;
+		const float Way = static_cast<float>(Sim.B.Face), Drift = Way + 0.62f + 0.06f * FMath::Sin(Clock * 0.6f);
+		Yaw = Way; Eye = BossAt + FVector(-FMath::Cos(Drift) * 150.0, -FMath::Sin(Drift) * 150.0, 132.0) + FMath::VRand() * (Shake * 0.25f);
+		Toward = BossAt + FVector(FMath::Cos(Way) * 60.0, FMath::Sin(Way) * 60.0, 158.0) - Eye; Toward = Toward / FMath::Max(1.0, Toward.Size()); bCameraPlaced = false;
 	}
 	const FRotator Look(FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(static_cast<float>(Toward.Z), -1.f, 1.f))), FMath::RadiansToDegrees(FMath::Atan2(Toward.Y, Toward.X)), 0);
 	Camera->SetWorldLocationAndRotation(Eye, Look);
@@ -1482,7 +1516,8 @@ FName ABoaPawn::GetHeroState() const
 }
 FName ABoaPawn::GetBossState() const
 {
-	const TCHAR* Names[] = { TEXT("Idle"), TEXT("Strike"), TEXT("Rest"), TEXT("Reel"), TEXT("Broken"), TEXT("Shift"), TEXT("Toll"), TEXT("Dead"), TEXT("Bait"), TEXT("Hop"), TEXT("Throw"), TEXT("Blink"), TEXT("Relight") };
+	const TCHAR* Names[] = { TEXT("Idle"), TEXT("Strike"), TEXT("Rest"), TEXT("Reel"), TEXT("Broken"), TEXT("Shift"), TEXT("Toll"), TEXT("Dead"), TEXT("Bait"), TEXT("Hop"), TEXT("Throw"), TEXT("Blink"), TEXT("Relight"), TEXT("Await"), TEXT("Requiem"), TEXT("Choir"), TEXT("Bury"), TEXT("Flood") };
+	static_assert(UE_ARRAY_COUNT(Names) == static_cast<int32>(Boa::EBoss::Flood) + 1, "A boss state has no name");
 	return FName(Names[static_cast<int32>(Sim.B.State)]);
 }
 FName ABoaPawn::GetBossStrike() const { const Boa::FStrike* S = Sim.Strike(); return S ? FName(UTF8_TO_TCHAR(S->Name.c_str())) : FName(); }

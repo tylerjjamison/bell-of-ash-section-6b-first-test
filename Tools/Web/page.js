@@ -85,7 +85,7 @@ function fight(keep){snd.wake();store.set('pick',pick);begin(-1,keep);show('play
 const INTRO=4.2,idle=()=>mode=='title'||mode=='menu';
 // ---------- The climb: every warden in turn, one new power after each ----------
 const saveRun=()=>store.set('run',run);
-function climbOn(){climb=true;pick.hero=run.hero;pick.level=run.level;pick.foe=run.at;pick.build=0;begin(-1,0,run.at);for(const[p,v]of run.ev)X.evolve(p,v);show('play');grab();intro=INTRO;fell=null;const E=JSON.parse(str(X.evolution()));if(E.points>0&&E.stage<3)ring()}
+function climbOn(){climb=true;pick.hero=run.hero;pick.level=run.level;pick.foe=run.at;pick.build=0;begin(-1,0,run.at);X.carry(run.found|0,run.brew|0);for(const[p,v]of run.ev)X.evolve(p,v);show('play');grab();intro=INTRO;fell=null;const E=JSON.parse(str(X.evolution()));if(E.points>0&&E.stage<3)ring()}
 function story(){const h=DATA.Classes[run.hero],end=run.at>=FOE.length;$('lore').textContent=h['Lore'+(end?4:run.at+1)];$('foeName').textContent=end?'The keep is quiet':DATA.Bosses[run.at].Title;
  $('tally').textContent=end?`${h.Title}, ${DATA.Difficulty[run.level]['---']}. ${clock(run.time)} of fighting, ${run.deaths} ${run.deaths==1?'fall':'falls'}`:`Warden ${run.at+1} of ${FOE.length}`;
  $('on').textContent=end?'Back to the title':run.at?'Climb on':'Begin';$('on').onclick=()=>{snd.wake();if(end){run=null;saveRun();home()}else climbOn()};show('story');$('lore').style.animation='none';void $('lore').offsetWidth;$('lore').style.animation=''}
@@ -105,8 +105,8 @@ function options(){const rows=[['heroes',DATA.Classes,'hero',c=>c.Title],['foes'
 const HOW=['Gentle wardens, six flasks. Each fall makes the next try easier.','A fair fight, five flasks. Each fall helps you a little.','No help. They hit hard and you have four flasks.','For people who have beaten Hard. Three flasks.'];
 const grades=[['S','#ffd36b'],['A','#f3a35a'],['B','#d8c8b0'],['C','#a99c8d']];
 function won(){const[t,h,p,f]=F.won,s=(h==0?3:h<=2?2:h<=5?1:0)+(t<45?2:t<90?1:0)+(p>=3?1:0)+(f==0?1:0),g=grades[s>=5?0:s>=3?1:s>=1?2:3],b=best(),k=bestKey(),old=b[k];const isNew=!old||t<old.t;if(isNew){b[k]={t,g:g[0]};store.set('best',b)}
- $('grade').textContent=g[0];$('grade').style.color=g[1];$('wonTitle').textContent=DATA.Bosses[pick.foe].Won;$('stats').replaceChildren(...[['Time',clock(t)+(isNew?' (best)':'')],['Hits taken',h],['Parries',p],['Flasks',f],['Deaths',F.deaths]].map(([a,b])=>{const d=el('div');d.append(el('dt','',a),el('dd','',b));return d}));
- if(climb){run.at++;run.time+=t;run.deaths+=F.deaths;saveRun()}$('next').textContent=climb?(run.at<FOE.length?'Climb on':'Reach the top'):'Fight '+DATA.Bosses[(pick.foe+1)%FOE.length]['---'];$('again').hidden=climb;$('leave').textContent=climb?'Save and rest':'Change fighter or boss';show('won')}
+ $('grade').textContent=g[0];$('grade').style.color=g[1];$('wonTitle').textContent=DATA.Bosses[pick.foe].Won;$('stats').replaceChildren(...[['Time',clock(t)+(isNew?' (best)':'')],['Hits taken',h],['Parries',p],['Flasks',f],['Deaths',F.deaths],...(climb?[['Flasks heal',`+${F.brew*20}%`]]:[])].map(([a,b])=>{const d=el('div');d.append(el('dt','',a),el('dd','',b));return d}));
+ if(climb){run.found=F.found;run.brew=F.brew;run.at++;run.time+=t;run.deaths+=F.deaths;saveRun()}$('next').textContent=climb?(run.at<FOE.length?'Climb on':'Reach the top'):'Fight '+DATA.Bosses[(pick.foe+1)%FOE.length]['---'];$('again').hidden=climb;$('leave').textContent=climb?'Save and rest':'Change fighter or boss';show('won')}
 let chosen=0;
 function ring(){const E=JSON.parse(str(X.evolution()));if(!E.near)return;show('evolve');draw(E.stage?E.second:E.own);
  function draw(i){chosen=i;const E=JSON.parse(str(X.evolution())),own=DATA.Powers.find(p=>p['---']==E.powers[E.own].id),c=E.powers[i],I=DATA.Powers.find(p=>p['---']==c.id);

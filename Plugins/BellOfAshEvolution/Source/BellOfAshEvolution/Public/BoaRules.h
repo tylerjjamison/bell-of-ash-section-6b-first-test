@@ -54,7 +54,8 @@
 	X(CorvaneBuryRest) \
 	X(SpellRegen) X(SpellFloor) X(MercyMost) X(QuickDodge) X(DodgeWays) X(DodgeCancel) X(DodgeWindUp) X(DodgeHurt) \
 	X(FloodOpen) X(FloodFrom) X(FloodFull) X(FloodTime) X(FloodReach) X(FloodMouth) X(FloodCrawl) X(FloodDamage) X(FloodEvery) \
-	X(FloodHeart) X(FloodHeartEvery) X(FloodRest)
+	X(FloodHeart) X(FloodHeartEvery) X(FloodRest) \
+	X(FlaskFind) X(FlaskFindMost) X(FlaskStronger) X(FlaskBrews)
 
 namespace Boa
 {
@@ -142,7 +143,7 @@ namespace Boa
 		Cinder, Sun, Rage, Tide, Rime, Cut, Fused, NoLife, OneArt, Slip, Evolved,
 		Baited, Burned, Flare, Lob, Bomb, Vanish, Appear, Dark, Relit,
 		Plant, Bone, Hurl, Catch, Requiem, Choir, GraveOut, Sink, Emerge, Drained,
-		Flood, CrawlIn, CrawlOut, Heart, Wall, BossWall };
+		Flood, CrawlIn, CrawlOut, Heart, Wall, BossWall, FlaskFound };
 	struct FEvent { EEvent Kind; double X = 0, Y = 0, Angle = 0; bool bBig = false; };
 
 	struct FPlayer
@@ -234,7 +235,10 @@ namespace Boa
 		bool MayVow(EPrinciple Which) const { return MayEvolve(Which) && Stage() == 0 && !Has(Which) && Peek(Which, false) < 1 && MaxFlasks() > 1; }
 		bool Evolve(EPrinciple Which, bool bVow);		// at the lantern
 		void Forget();									// back to the power you were born with
-		int MaxFlasks() const;							// each vow costs one
+		int MaxFlasks() const;							// each vow costs one, each one found adds one
+		int FlasksFound = 0, Brew = 0;					// kept from boss to boss. Each boss beaten makes every flask stronger
+		bool bFlask = false; double FlaskX = 0, FlaskY = 0;	// one lies hidden at the edge of each room
+		double FlaskHeal() const { return std::max(C.T.HealFlat, MaxHP() * C.T.HealShare) * (1 + C.T.WaterFlask * Gift(EPrinciple::Water)) * (1 + C.T.FlaskStronger * std::min(double(Brew), C.T.FlaskBrews)); }
 		std::vector<EArt> Arts() const;
 		EArt Next() const;								// the art Magic2 casts
 		// ---------- The spell book ----------
