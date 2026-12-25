@@ -222,7 +222,7 @@ namespace EvoScene
 			for (int I = 0; I < 2; ++I) { const FV3 Hip{ 0, I ? 11.f : -11.f, 73 }; const FV3 Joint = Hip + Rotate(Pose.Legs[I], { 0, 0, -KneeDrop }); Ends.push_back(Joint + Rotate(Pose.Legs[I], { 7, 0, 0 }));
 				for (const FV3& Toe : { FV3{ 14, 0, -37 }, FV3{ -7, 0, -37 } }) Ends.push_back(Joint + Rotate(Pose.Legs[I], Rotate({ Pose.Knees[I], 0, 0 }, Toe))); }
 		}
-		FPlace& B = Pose.Body; B.Scale = Q.Size; B.Turn = { Q.Pitch, Q.Yaw, Q.Roll }; B.At = {};
+		FPlace& B = Pose.Body; B.Scale = std::max(.88f, Q.Size); B.Turn = { Q.Pitch, Q.Yaw, Q.Roll }; B.At = {};
 		// Turn about the belly, not the feet
 		const FV3 Middle = B.Apply({ 0, 0, 84 }); B.At = { -Middle.X, -Middle.Y, 0 };
 		float Low = 1e9f; for (const FV3& E : Ends) Low = std::min(Low, B.Apply(E).Z);

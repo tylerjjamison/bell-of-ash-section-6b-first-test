@@ -14,6 +14,9 @@ bool UBoaTables::LoadFight(FName ClassRow, FName Difficulty, FName BuildRow, FNa
 	LoadTable(TEXT("BoaBuilds"), FBoaBuildsRow::StaticStruct());
 	LoadTable(TEXT("BoaPowers"), FBoaPowersRow::StaticStruct());
 	LoadTable(TEXT("BoaFusions"), FBoaFusionsRow::StaticStruct());
+	LoadTable(TEXT("BoaSpells"), FBoaSpellsRow::StaticStruct());
+	LoadTable(TEXT("BoaGaits"), FBoaGaitsRow::StaticStruct());
+	LoadTable(TEXT("BoaMemories"), FBoaMemoriesRow::StaticStruct());
 	LoadTable(TEXT("BoaWeapons"), FBoaWeaponsRow::StaticStruct());
 	LoadTable(TEXT("BoaTesters"), FBoaTestersRow::StaticStruct());
 	LoadTable(TEXT("BoaTuning"), FBoaTuningRow::StaticStruct());
@@ -44,6 +47,24 @@ bool UBoaTables::LoadFight(FName ClassRow, FName Difficulty, FName BuildRow, FNa
 	Fight.Vigor = Hero.Vigor + Build.Vigor; Fight.Endurance = Hero.Endurance + Build.Endurance;
 	Fight.Strength = Hero.Strength + Build.Strength; Fight.Intelligence = Hero.Intelligence + Build.Intelligence;
 	if (!Boa::FindPower(TCHAR_TO_UTF8(*Hero.Principle), Fight.Principle)) { Problems.Add(FString::Printf(TEXT("DT_BoaClasses row '%s' has an unknown principle '%s'"), *ClassRow.ToString(), *Hero.Principle)); }
+	if (!Boa::FindTrait(TCHAR_TO_UTF8(*Hero.Trait), Fight.Trait)) { Problems.Add(FString::Printf(TEXT("DT_BoaClasses row '%s' has an unknown trait '%s'"), *ClassRow.ToString(), *Hero.Trait)); }
+	Signs.Reset();
+	TArray<FString> Known;
+	Hero.Signs.ParseIntoArray(Known, TEXT(" "), true);
+	for (const FString& Name : Known)
+	{
+		const FBoaSpellsRow R = Row<FBoaSpellsRow>(TEXT("BoaSpells"), FName(*Name));
+		Boa::FSign G;
+		G.Name = TCHAR_TO_UTF8(*Name);
+		if (!Boa::FindKind(TCHAR_TO_UTF8(*R.Kind), G.Kind) || !Boa::FindPower(TCHAR_TO_UTF8(*R.Power), G.Power)) { Problems.Add(FString::Printf(TEXT("DT_BoaSpells row '%s' has an unknown kind or power"), *Name)); }
+		G.Cost = R.Cost; G.Blood = R.Blood; G.CastAt = R.CastAt; G.CastTime = R.CastTime; G.Reach = R.Reach; G.Width = R.Width; G.Speed = R.Speed; G.Time = R.Time;
+		G.Count = FMath::Max(R.Count, 1.0); G.Damage = R.Damage; G.Posture = R.Posture; G.Heal = R.Heal; G.Chill = R.Chill; G.Burn = R.Burn; G.Turn = R.Turn;
+		Fight.Signs.push_back(G); Signs.Add(R);
+	}
+	const FBoaGaitsRow Run = Row<FBoaGaitsRow>(TEXT("BoaGaits"), ClassRow);
+	Gait = EvoScene::FGait();
+	Gait.Stride = Run.Stride; Gait.Knee = Run.Knee; Gait.Bob = Run.Bob; Gait.Sway = Run.Sway; Gait.Twist = Run.Twist; Gait.Lean = Run.Lean;
+	Gait.Arm = Run.Arm; Gait.Elbow = Run.Elbow; Gait.Cadence = Run.Cadence; Gait.Phase = Run.Phase; Gait.Head = Run.Head;
 	for (int32 I = 0; I < Boa::Powers; ++I)
 	{
 		Powers[I] = Row<FBoaPowersRow>(TEXT("BoaPowers"), FName(UTF8_TO_TCHAR(Boa::PowerName(static_cast<Boa::EPrinciple>(I)))));
@@ -130,7 +151,15 @@ FString UBoaTables::FormName(const Boa::FSim& Sim) const
 }
 FString UBoaTables::ArtName(const Boa::FSim& Sim, Boa::EArt Art) const
 {
+	if (Art == Boa::EArt::Sign) { return Signs.IsValidIndex(Sim.Held().Sign) ? Signs[Sim.Held().Sign].Title : FString(); }
 	return Art == Boa::EArt::Fused ? FusionName(Sim.C.Principle, Sim.Second()) : PowerInfo(Sim.Lead({ Art, Sim.Held().Which })).Art;
+}
+
+const FBoaSpellsRow& UBoaTables::SpellRow(const Boa::FSign& Sign) const
+{
+	static const FBoaSpellsRow None;
+	for (int32 I = 0; I < Signs.Num(); ++I) { if (Fight.Signs[static_cast<size_t>(I)].Name == Sign.Name) { return Signs[I]; } }
+	return None;
 }
 
 TArray<FName> UBoaTables::RowNames(const TCHAR* Table) const

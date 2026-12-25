@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Bell of Ash</title>
-<meta name="claude:search" content="Bell of Ash, a playable 3D boss-fight action game in the browser, in the style of a souls-like. Pick one of four fighters, learn the spells only they know, and climb past Ossric the Bellwarden, Vesna the Lamplighter or Corvane the Ossuary Saint with parries, rolls, magic and evolutions. Dark ember-lit stone arena. Works with keyboard and mouse, touch or a controller.">
+<meta name="claude:search" content="Bell of Ash, a playable 3D boss-fight action game in the browser, in the style of a souls-like. Pick one of twenty fighters, learn the spells only they know, and face Ossric the Bellwarden, Vesna the Lamplighter or Corvane the Ossuary Saint with parries, rolls, magic and evolutions. Dark ember-lit stone arena. Works with keyboard and mouse, touch or a controller.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <style>
 @font-face{font-family:Fell;src:url(data:font/woff2;base64,{{IMFeENsc28P}})}
@@ -52,9 +52,8 @@ dt,dd{white-space:nowrap}dl{display:flex;justify-content:center;gap:max(12px,cal
 button:focus-visible,input:focus-visible{outline:3px solid #ffd382;outline-offset:-3px}
 </style></head><body>
 <div id="stage"><canvas id="view"></canvas><canvas id="hud"></canvas>
-<div id="title" class="panel" hidden><h1>Bell of Ash</h1><p>Every bell in the keep has a warden. Climb, and silence them one by one.</p><button class="go" id="climb"></button><button id="anew" hidden>Start a new climb</button><button id="single">Fight one boss</button><button id="help">Controls and sound</button></div>
+<div id="title" class="panel" hidden><h1>Bell of Ash</h1><p>Every bell in the keep has a warden. Pick a fighter, and silence them.</p><button class="go" id="single">Choose a fighter</button><button id="help">Controls and sound</button></div>
 <div id="menu" class="panel" hidden><div><h2 id="menuTitle"></h2><div class="row" id="heroes"></div><p id="who"></p><div id="book"></div><p id="gift"></p><div class="row" id="foes"></div><div class="row" id="levels"></div><p id="how"></p><div class="row" id="builds"></div><div class="two"><button class="go" id="fight">Fight</button><button id="watch">Watch</button><button id="back">Back</button></div><p id="best"></p></div></div>
-<div id="story" class="panel" hidden><div><p id="lore"></p><h2 id="foeName"></h2><small id="tally"></small><button class="go" id="on"></button></div></div>
 <div id="pause" class="panel" hidden><div><h2 id="pauseTitle">Paused</h2><button class="go" id="resume">Keep fighting</button><button id="retry">Start this fight again</button><button id="keysOpen">Controls</button><button id="quit">Leave the fight</button><label>Sounds<input type="range" id="vFx" min="0" max="1" step=".05"></label><label>Music<input type="range" id="vMusic" min="0" max="1" step=".05"></label><label>Camera speed<input type="range" id="vSens" min=".3" max="2.5" step=".1"></label></div></div>
 <div id="keys" class="panel" hidden><div><h2>Controls</h2><table id="keyTable"></table><button class="go" id="keysClose">Close</button></div></div>
 <div id="evolve" class="panel" hidden><div id="ring"></div><div><h2 id="eName"></h2><p id="eFuse"></p><p id="eArt"></p><p id="eOn"></p><p id="eLeft"></p><div class="acts"><button class="go" id="take">Take it</button><button id="vow">Swear a vow (one less flask)</button><button id="forget">Forget all</button><button id="close">Close</button></div></div></div>

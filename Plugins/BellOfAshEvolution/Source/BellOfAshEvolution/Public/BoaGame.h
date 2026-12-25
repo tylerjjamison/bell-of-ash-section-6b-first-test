@@ -6,6 +6,7 @@
 #include "BoaTouch.h"
 #include "EvoGameMode.h"
 #include "EvoHUD.h"
+#include "EvoMotion.h"
 #include "EvoScene.h"
 #include "EvoSound.h"
 #include "GameFramework/Pawn.h"
@@ -148,6 +149,8 @@ private:
 	float Yaw = 0.f, Pitch = 0.2f, CameraDistance = 4.4f, HeroFlash = 0.f, BossFlash = 0.f, BossYaw = 0.f, BossPitch = 0.f, BossLean = 0.f, BossReach = 120.f, BoneHeard = 0.f, FloodHeard = -9.f, FoundAt = -9.f, HeroYaw = 51.f, HeroPitch = -31.f, HeroLean = 0.f, StillFor = 0.f, BossDeadFor = 0.f, Aspect = 1.7778f;
 	bool bBossFlashHeavy = false, bCameraPlaced = false, bAutoplay = false, bSwapped = false, bFingers = false, bFingerWasDown = false;
 	FLinearColor Magic = FLinearColor::White;
+	EvoScene::FStance Stand;	// how the fighter holds themself now, eased toward what they are doing
+	float LowerArms = 0.f, HookFor = 0.f;	// Fourswarm's second pair, and how long a hook stays drawn
 	int32 AutoShots = 0;
 
 	void ReadInput(float DeltaSeconds);
@@ -170,7 +173,11 @@ private:
 	void Restart(FName ClassRow, FName BuildRow, FName BossRow);
 	void SetPlaytester(FName Row);
 	bool IsGale() const { return Sim.Casting(Boa::EPrinciple::Wind) && (Sim.P.T < Sim.C.T.GaleDash || Sim.Parts(Sim.P.Art).size() == 1); }
+	void ShowSpell(const Boa::FSign& Sign, const FVector& Where, const FVector& Way);
+	void ShowSigns(float DeltaSeconds);
+	void ShowSoul();
 	void HandleEvents();
+	void StandUp(float DeltaSeconds);
 	void ShowHero(float DeltaSeconds);
 	void ShowBoss(float DeltaSeconds);
 	void Crumble(AEvoFighterVisual& Who, const FVector& At, float Health, float Struck, float Wide, float Tall, float Dt);

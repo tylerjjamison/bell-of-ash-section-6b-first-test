@@ -1,38 +1,38 @@
----,Title,Kind,Power,Cost,Blood,CastAt,CastTime,Reach,Width,Speed,Time,Count,Damage,Posture,Heal,Chill,Burn,Turn,Does
-TideChooses,The Tide Chooses,Line,Water,34,0,0.24,0.52,250,24,0,0.5,7,52,18,0,0.8,0,0,Geysers march out ahead of you.
-Riptide,Riptide,Hook,Water,26,0,0.24,0.6,300,0.7,900,0.4,1,30,16,0,0,0,0,"Drags you to the warden, spear first."
-FanTheHammer,Fan the Hammer,Bolt,Heat,26,0,0.16,0.42,420,0.34,720,0,6,10,3,0,0,0,0,Six quick shots from the hip.
-OneGoodSun,One Good Sun,Rain,Heat,44,0,0.34,0.62,0,62,0,0.7,1,86,24,0,0,4,0,Calls his one good sun down on the warden.
-DistressCall,Distress Call,Fury,Heat,30,0,0.24,0.52,0,0,0,8,1,0.3,0,0,0,0,0,Something answers. Your blade hits harder for a while.
-SpaceLeft,A Space Was Left,Cut,Essentialism,38,0,0.3,0.6,200,24,0,0,1,78,30,0,0,0,0,Takes away whatever is standing in front of you.
-UnderFire,The Fire Under the Bell,Burst,Fire,32,0,0.3,0.6,92,0,0,0,1,50,22,0,0,7,0,The floor around you becomes a furnace.
-StruckBronze,Struck Bronze,Line,Fire,28,0,0.24,0.52,290,20,0,0.35,9,40,26,0,0,0,0,Strike the ground and the ringing runs ahead.
-LightsOff,Lights Off,Burst,Cold,36,0,0.24,0.52,130,0,0,0,1,34,14,0,5,0,0,The lamps go out. The warden slows to a crawl.
-SlowWalk,Slow Walk,Dash,Cold,26,0,0.12,0.52,0,20,560,0.32,1,40,12,0,1.5,0,0,Walk straight through the warden without hurrying.
-RingUntil,Ring Until Answered,Burst,Anger,0,12,0.32,0.62,110,0,0,0,1,62,30,0,0,0,0,Beats its chest until the hall shakes. Costs health.
-ThrownBell,Thrown Bell,Bolt,Anger,30,0,0.32,0.6,460,0,430,0,1,58,34,0,0,0,0,Tears a bell loose and throws it.
-Homeward_,The Word for Home,Fury,Anger,28,0,0.24,0.52,0,0,0,7,1,0.22,0,0.02,0,0,0,Anger and home are one word. Blows hit harder and mend you.
-NineHundredth,The Nine Hundredth Skill,Rain,Heat,40,0,0.34,0.64,92,30,0,0.4,9,48,12,0,0,3,0,"Serves nine answers at once, from above."
-SecondHelping,Second Helping,Pool,Heat,34,0,0.3,0.6,0,60,0,5,1,0,0,0.075,0,0,0,A table is laid. Stand at it and mend.
-GraceBefore,Grace,Ward,Heat,24,0,0.24,0.52,0,0,0,8,1,20,20,0,0,0,0,The next blow is accepted with thanks.
-ThrownLamp,Thrown Lamps,Rain,Fire,30,0,0.24,0.52,54,34,0,1.1,3,56,10,0,0,5,0,Three lamps break around the warden.
-LastLamp,The Last Lamp,Dash,Fire,28,0,0.1,0.4,0,18,900,0.2,1,38,14,0,0,6,0,Goes out here and is lit again over there.
-Harvest,The Harvest,Line,Cold,30,0,0.24,0.52,270,22,0,0.4,8,46,20,0,0,0,0,A row of bone comes up under the warden.
-ChoirOfNames,Choir of Names,Bolt,Cold,34,0,0.24,0.52,640,2.2,300,0,4,17,6,0,0.6,0,4.5,Four grave lights that know the way.
-GraveBed,A Bed Kept Ready,Pool,Cold,32,0,0.3,0.6,0,78,0,4,1,66,0,0.02,0,0,0,Consecrated ground. The warden does not enjoy it.
-Unmoved,The Unmoved,Ward,Stillness,30,0,0.24,0.52,0,0,0,9,2,26,24,0,0,0,0,The next two blows find nobody willing to be hit.
-Answer,The Answer,Cut,Stillness,34,0,0.4,0.66,230,18,0,0,1,58,34,0,0,0,0,It has finally decided what to say.
-MarchHome,March Home,Dash,Fire,26,0,0.14,0.58,0,22,600,0.34,1,44,22,0,0,0,0,"Shoulder first, through whatever is between him and home."
-ElevenNames,Eleven Names,Rain,Fire,38,0,0.32,0.6,100,26,0,0.5,11,54,12,0,0,5,0,"Eleven fires, one for each grave."
-HoldTheDoor,Hold the Door,Ward,Fire,26,0,0.24,0.52,0,0,0,8,2,14,18,0,0,0,0,This time nothing gets past him.
-FangHook,Fang Hook,Hook,Wind,24,0,0.18,0.54,340,0.8,1000,0.4,1,28,18,0,0,0,0,The chain bites and reels you in.
-Overclock,Overclock,Fury,Wind,28,0,0.2,0.42,0,0,0,7,1,0.32,0,0,0,0,0,The engine screams. So does everything it touches.
-RedSupper,Red Supper,Burst,Anger,34,0,0.3,0.6,88,0,0,0,1,42,12,0.16,0,0,0,Drinks from everything near him.
-HerLeftHand,Her Left Hand,Bolt,Anger,30,0,0.24,0.52,620,1.6,420,0,3,20,8,0,0,0,6,Three more swords remember where she stood.
-UnseenDoor,The Unseen Door,Dash,Anger,20,0,0.1,0.42,0,16,760,0.26,1,26,8,0.04,0,0,0,Leaves as smoke. Arrives as company.
-ThirtyNine,Thirty-Nine Voices,Bolt,Heat,32,0,0.26,0.52,420,0.9,560,0,13,8,3,0,0,0,0,"The rest of the choir, all at once."
-HeldNote,The Held Note,Cut,Heat,44,0,0.42,0.74,420,15,0,0,1,92,24,0,0,0,0,"One note, straight through everything."
-Shatter,Shatter,Burst,Heat,0,11,0.2,0.5,96,0,0,0,1,70,26,0,0,0,0,Breaks a little of herself. Costs health.
-Rest_,A Rest,Ward,Heat,22,0,0.14,0.36,0,0,0,7,1,10,26,0,0,0,0,"A silence, exactly one blow long."
-DropAnchor,Drop Anchor,Burst,Cold,30,0,0.42,0.76,124,0,0,0,1,44,44,0,1.4,0,0,The hall remembers the quake.
-Haul,Haul,Hook,Cold,24,0,0.26,0.66,320,0.7,760,0.46,1,26,26,0,0,0,0,"If the bell will not come to him, he goes to the bell."
+---,Title,Kind,Power,Cost,Blood,CastAt,CastTime,Reach,Width,Speed,Time,Count,Damage,Posture,Heal,Chill,Burn,Turn,Look,Does
+TideChooses,The Tide Chooses,Line,Water,34,0,0.24,0.52,250,24,0,0.5,7,52,18,0,0.8,0,0,Geyser,Geysers march out ahead of you.
+Riptide,Riptide,Hook,Water,26,0,0.24,0.6,300,0.7,900,0.4,1,30,16,0,0,0,0,Rope,"Drags you to the warden, spear first."
+FanTheHammer,Fan the Hammer,Bolt,Heat,26,0,0.16,0.42,420,0.34,720,0,6,10,3,0,0,0,0,Bullet,Six quick shots from the hip.
+OneGoodSun,One Good Sun,Rain,Heat,44,0,0.34,0.62,0,62,0,0.7,1,86,24,0,0,4,0,Sun,Calls his one good sun down on the warden.
+DistressCall,Distress Call,Fury,Heat,30,0,0.24,0.52,0,0,0,8,1,0.3,0,0,0,0,0,Signal,Something answers. Your blade hits harder for a while.
+SpaceLeft,A Space Was Left,Cut,Essentialism,38,0,0.3,0.6,200,24,0,0,1,78,30,0,0,0,0,Void,Takes away whatever is standing in front of you.
+UnderFire,The Fire Under the Bell,Burst,Fire,32,0,0.3,0.6,92,0,0,0,1,50,22,0,0,7,0,Furnace,The floor around you becomes a furnace.
+StruckBronze,Struck Bronze,Line,Fire,28,0,0.24,0.52,290,20,0,0.35,9,40,26,0,0,0,0,Bronze,Strike the ground and the ringing runs ahead.
+LightsOff,Lights Off,Burst,Cold,36,0,0.24,0.52,130,0,0,0,1,34,14,0,5,0,0,Dark,The lamps go out. The warden slows to a crawl.
+SlowWalk,Slow Walk,Dash,Cold,26,0,0.12,0.52,0,20,560,0.32,1,40,12,0,1.5,0,0,Shadow,Walk straight through the warden without hurrying.
+RingUntil,Ring Until Answered,Burst,Anger,0,12,0.32,0.62,110,0,0,0,1,62,30,0,0,0,0,Roar,Beats its chest until the hall shakes. Costs health.
+ThrownBell,Thrown Bell,Bolt,Anger,30,0,0.32,0.6,460,0,430,0,1,58,34,0,0,0,0,Bell,Tears a bell loose and throws it.
+Homeward_,The Word for Home,Fury,Anger,28,0,0.24,0.52,0,0,0,7,1,0.22,0,0.02,0,0,0,Roar,Anger and home are one word. Blows hit harder and mend you.
+NineHundredth,The Nine Hundredth Skill,Rain,Heat,40,0,0.34,0.64,92,30,0,0.4,9,48,12,0,0,3,0,Feast,"Serves nine answers at once, from above."
+SecondHelping,Second Helping,Pool,Heat,34,0,0.3,0.6,0,60,0,5,1,0,0,0.075,0,0,0,Table,A table is laid. Stand at it and mend.
+GraceBefore,Grace,Ward,Heat,24,0,0.24,0.52,0,0,0,8,1,20,20,0,0,0,0,Halo,The next blow is accepted with thanks.
+ThrownLamp,Thrown Lamps,Rain,Fire,30,0,0.24,0.52,54,34,0,1.1,3,56,10,0,0,5,0,Lamp,Three lamps break around the warden.
+LastLamp,The Last Lamp,Dash,Fire,28,0,0.1,0.4,0,18,900,0.2,1,38,14,0,0,6,0,Flame,Goes out here and is lit again over there.
+Harvest,The Harvest,Line,Cold,30,0,0.24,0.52,270,22,0,0.4,8,46,20,0,0,0,0,Bone,A row of bone comes up under the warden.
+ChoirOfNames,Choir of Names,Bolt,Cold,34,0,0.24,0.52,640,2.2,300,0,4,17,6,0,0.6,0,4.5,Ghost,Four grave lights that know the way.
+GraveBed,A Bed Kept Ready,Pool,Cold,32,0,0.3,0.6,0,78,0,4,1,66,0,0.02,0,0,0,Grave,Consecrated ground. The warden does not enjoy it.
+Unmoved,The Unmoved,Ward,Stillness,30,0,0.24,0.52,0,0,0,9,2,26,24,0,0,0,0,Mask,The next two blows find nobody willing to be hit.
+Answer,The Answer,Cut,Stillness,34,0,0.4,0.66,230,18,0,0,1,58,34,0,0,0,0,Line,It has finally decided what to say.
+MarchHome,March Home,Dash,Fire,26,0,0.14,0.58,0,22,600,0.34,1,44,22,0,0,0,0,Flame,"Shoulder first, through whatever is between him and home."
+ElevenNames,Eleven Names,Rain,Fire,38,0,0.32,0.6,100,26,0,0.5,11,54,12,0,0,5,0,Grave,"Eleven fires, one for each grave."
+HoldTheDoor,Hold the Door,Ward,Fire,26,0,0.24,0.52,0,0,0,8,2,14,18,0,0,0,0,Shield,This time nothing gets past him.
+FangHook,Fang Hook,Hook,Wind,24,0,0.18,0.54,340,0.8,1000,0.4,1,28,18,0,0,0,0,Chain,The chain bites and reels you in.
+Overclock,Overclock,Fury,Wind,28,0,0.2,0.42,0,0,0,7,1,0.32,0,0,0,0,0,Engine,The engine screams. So does everything it touches.
+RedSupper,Red Supper,Burst,Anger,34,0,0.3,0.6,88,0,0,0,1,42,12,0.16,0,0,0,Blood,Drinks from everything near him.
+HerLeftHand,Her Left Hand,Bolt,Anger,30,0,0.24,0.52,620,1.6,420,0,3,20,8,0,0,0,6,Sword,Three more swords remember where she stood.
+UnseenDoor,The Unseen Door,Dash,Anger,20,0,0.1,0.42,0,16,760,0.26,1,26,8,0.04,0,0,0,Smoke,Leaves as smoke. Arrives as company.
+ThirtyNine,Thirty-Nine Voices,Bolt,Heat,32,0,0.26,0.52,420,0.9,560,0,13,8,3,0,0,0,0,Crystal,"The rest of the choir, all at once."
+HeldNote,The Held Note,Cut,Heat,44,0,0.42,0.74,420,15,0,0,1,92,24,0,0,0,0,Note,"One note, straight through everything."
+Shatter,Shatter,Burst,Heat,0,11,0.2,0.5,96,0,0,0,1,70,26,0,0,0,0,Crystal,Breaks a little of herself. Costs health.
+Rest_,A Rest,Ward,Heat,22,0,0.14,0.36,0,0,0,7,1,10,26,0,0,0,0,Crystal,"A silence, exactly one blow long."
+DropAnchor,Drop Anchor,Burst,Cold,30,0,0.42,0.76,124,0,0,0,1,44,44,0,1.4,0,0,Quake,The hall remembers the quake.
+Haul,Haul,Hook,Cold,24,0,0.26,0.66,320,0.7,760,0.46,1,26,26,0,0,0,0,Rope,"If the bell will not come to him, he goes to the bell."

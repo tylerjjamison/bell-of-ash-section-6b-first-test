@@ -1,7 +1,7 @@
 // The browser version of Bell of Ash. play.cpp holds the game; this file draws it and reads the controls.
 import * as T from 'three';import {EffectComposer} from 'three/examples/jsm/postprocessing/EffectComposer.js';import {RenderPass} from 'three/examples/jsm/postprocessing/RenderPass.js';import {ShaderPass} from 'three/examples/jsm/postprocessing/ShaderPass.js';import {UnrealBloomPass} from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';import {OutputPass} from 'three/examples/jsm/postprocessing/OutputPass.js';
 import * as snd from './sound.js';
-const $=i=>document.getElementById(i),DATA=JSON.parse($('data').textContent),HERO=['Unbroken','Zenks','Shrimp','Curseborn'],FOE=['Ossric','Vesna','Corvane'];
+const $=i=>document.getElementById(i),DATA=JSON.parse($('data').textContent),HERO=DATA.Classes.map(c=>c['---']),FOE=['Ossric','Vesna','Corvane'];
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('boa-play-'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('boa-play-'+k,JSON.stringify(v))}catch{}}};
 let W=0,H=0,DPR=1,turned=false,scale=1,touch=matchMedia('(pointer:coarse)').matches;
 const pick=Object.assign({hero:3,foe:0,level:1,build:0},store.get('pick',{})),set=Object.assign({fx:.8,music:.6,sens:1,shake:1},store.get('set',{}));
@@ -78,21 +78,14 @@ function size(){const w=innerWidth,h=innerHeight;turned=touch&&h>w;W=turned?h:w;
  const most=touch?800:1440,k=Math.min(DPR,most/H)*scale;r.setPixelRatio(1);r.setSize(Math.round(W*k),Math.round(H*k),false);co.setPixelRatio(1);co.setSize(Math.round(W*k),Math.round(H*k));cam.aspect=W/H;grade.uniforms.asp.value=W/H}
 
 // ---------- States: menu, play, pause, evolve, won ----------
-let mode='title',watch=false,climb=false,run=store.get('run',null),intro=0,fell=null,F=null,live=null,seed=()=>1+Math.random()*2e9>>>0,seenWins=0,wonAt=0,orbit=.6;
-const show=m=>{mode=m;for(const i of['title','menu','story','pause','keys','evolve','won'])$(i).hidden=i!=m;$('stop').hidden=m!='play';if(m!='play'){X.letGo();clear();if(document.pointerLockElement)document.exitPointerLock()}snd.hush(m=='pause'||m=='evolve'||m=='keys')};
-function begin(tester,keep=0,points=3){const h=HERO[pick.hero],f=FOE[pick.foe];X.start(pick.hero,pick.foe,pick.level,pick.build,tester,points,keep,seed());settle(pick.foe);shape(h,2+pick.hero);shape(f,6+pick.foe);for(const w of[...HERO,...FOE])if(groups[w])for(const o of groups[w])o.visible=w==h||w==f;live={h,f};seenWins=0;wonAt=0;watch=tester>=0;X.touching(touch?1:0)}
+let mode='title',watch=false,intro=0,fell=null,F=null,live=null,seed=()=>1+Math.random()*2e9>>>0,seenWins=0,wonAt=0,orbit=.6;
+const show=m=>{mode=m;for(const i of['title','menu','pause','keys','evolve','won'])$(i).hidden=i!=m;$('stop').hidden=m!='play';if(m!='play'){X.letGo();clear();if(document.pointerLockElement)document.exitPointerLock()}snd.hush(m=='pause'||m=='evolve'||m=='keys')};
+function begin(tester,keep=0,points=3){const h=HERO[pick.hero],f=FOE[pick.foe];X.start(pick.hero,pick.foe,pick.level,pick.build,tester,points,keep,seed());settle(pick.foe);shape(h,100+pick.hero);shape(f,200+pick.foe);for(const w of[...HERO,...FOE])if(groups[w])for(const o of groups[w])o.visible=w==h||w==f;live={h,f};seenWins=0;wonAt=0;watch=tester>=0;X.touching(touch?1:0)}
 function fight(keep){snd.wake();store.set('pick',pick);begin(-1,keep);show('play');grab();intro=keep==1?0:INTRO;fell=null}
 const INTRO=4.2,idle=()=>mode=='title'||mode=='menu';
-// ---------- The climb: every warden in turn, one new power after each ----------
-const saveRun=()=>store.set('run',run);
-function climbOn(){climb=true;pick.hero=run.hero;pick.level=run.level;pick.foe=run.at;pick.build=0;begin(-1,0,run.at);X.carry(run.found|0,run.brew|0);for(const[p,v]of run.ev)X.evolve(p,v);show('play');grab();intro=INTRO;fell=null;const E=JSON.parse(str(X.evolution()));if(E.points>0&&E.stage<3)ring()}
-function story(){const h=DATA.Classes[run.hero],end=run.at>=FOE.length;$('lore').textContent=h['Lore'+(end?4:run.at+1)];$('foeName').textContent=end?'The keep is quiet':DATA.Bosses[run.at].Title;
- $('tally').textContent=end?`${h.Title}, ${DATA.Difficulty[run.level]['---']}. ${clock(run.time)} of fighting, ${run.deaths} ${run.deaths==1?'fall':'falls'}`:`Warden ${run.at+1} of ${FOE.length}`;
- $('on').textContent=end?'Back to the title':run.at?'Climb on':'Begin';$('on').onclick=()=>{snd.wake();if(end){run=null;saveRun();home()}else climbOn()};show('story');$('lore').style.animation='none';void $('lore').offsetWidth;$('lore').style.animation=''}
-function home(){climb=false;$('climb').textContent=run?`Continue: warden ${run.at+1} of ${FOE.length}`:'Begin the climb';$('anew').hidden=!run;demo();show('title')}
-function setup(c){climb=c;$('menuTitle').textContent=c?'Who climbs?':'Choose a fight';$('foes').hidden=$('builds').hidden=$('watch').hidden=$('best').hidden=c;$('fight').textContent=c?'Climb':'Fight';options();demo();show('menu')}
-const go=()=>{if(climb){run={hero:pick.hero,level:pick.level,at:0,ev:[],time:0,deaths:0};store.set('pick',pick);saveRun();story()}else fight()};
-const leave=()=>climb?home():setup(false);
+const home=()=>{demo();show('title')};
+function setup(){$('menuTitle').textContent='Choose your fighter';options();demo();show('menu')}
+const go=()=>fight(),leave=()=>setup();
 const demo=()=>{begin(0);for(let i=0;i<110;i++)X.frame(.0999,W/H||1.7,0);orbit=.6};
 const grab=()=>{if(!touch&&mode=='play'&&!watch)try{$('stage').requestPointerLock?.()?.catch?.(()=>{})}catch{}};
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
@@ -100,21 +93,22 @@ const best=()=>store.get('best',{}),bestKey=()=>`${live.h}-${live.f}-${pick.leve
 function options(){const rows=[['heroes',DATA.Classes,'hero',c=>c.Title],['foes',DATA.Bosses,'foe',c=>c.Title],['levels',DATA.Difficulty,'level',c=>c['---']],['builds',DATA.Builds,'build',c=>c['---']=='Fresh'?'No build':c['---']]];
  for(const[id,l,k,n]of rows){const b=$(id);b.replaceChildren(...l.map((c,i)=>{const e=el('button','',n(c));e.type='button';e.setAttribute('aria-pressed',pick[k]==i);e.onclick=()=>{snd.wake();if(pick[k]==i)return;pick[k]=i;store.set('pick',pick);options();if(k=='hero'||k=='foe')demo()};return e}))}
  const c=DATA.Classes[pick.hero],b=best()[`${HERO[pick.hero]}-${FOE[pick.foe]}-${pick.level}`];$('who').textContent=c.Line;$('how').textContent=HOW[pick.level];$('best').textContent=b?`Your best: ${clock(b.t)}, ${b.g} rank`:'Not beaten yet';
- const mine=c.Spells.split(' ').map(s=>DATA.Powers.findIndex(p=>p['---']==s)),own=mine[0],tell=i=>{const p=DATA.Powers[i];$('gift').textContent=`${p.Art}. ${p.Does}${i==own?' Your strongest.':''}`;$('gift').style.color='#'+p.ColorHex;[...$('book').children].forEach((k,n)=>paintIcon(k,mine[n],mine[n]==i))};
- $('book').replaceChildren(...mine.map(i=>{const k=document.createElement('canvas');k.width=k.height=108;k.title=DATA.Powers[i].Art;k.onclick=k.onmouseenter=()=>tell(i);return k}));tell(own)}
+ const book=[...c.Spells.split(' ').filter(Boolean).map(s=>{const i=DATA.Powers.findIndex(p=>p['---']==s),p=DATA.Powers[i];return{i,n:p.Art,d:p.Does,c:p.ColorHex}}),...(c.Signs||'').split(' ').filter(Boolean).map(s=>{const q=DATA.Spells.find(x=>x['---']==s),i=DATA.Powers.findIndex(p=>p['---']==q.Power);return{i,n:q.Title,d:q.Does,c:DATA.Powers[i].ColorHex}})],
+  tell=k=>{const s=book[k];$('gift').textContent=`${s.n}. ${s.d}`;$('gift').style.color='#'+s.c;[...$('book').children].forEach((o,n)=>paintIcon(o,book[n].i,n==k))};
+ $('book').replaceChildren(...book.map((s,n)=>{const k=document.createElement('canvas');k.width=k.height=108;k.title=s.n;k.onclick=k.onmouseenter=()=>tell(n);return k}));if(c.TraitDoes)$('who').textContent+=' '+c.TraitDoes;if(book.length)tell(0);else $('gift').textContent=''}
 const HOW=['Gentle wardens, six flasks. Each fall makes the next try easier.','A fair fight, five flasks. Each fall helps you a little.','No help. They hit hard and you have four flasks.','For people who have beaten Hard. Three flasks.'];
 const grades=[['S','#ffd36b'],['A','#f3a35a'],['B','#d8c8b0'],['C','#a99c8d']];
 function won(){const[t,h,p,f]=F.won,s=(h==0?3:h<=2?2:h<=5?1:0)+(t<45?2:t<90?1:0)+(p>=3?1:0)+(f==0?1:0),g=grades[s>=5?0:s>=3?1:s>=1?2:3],b=best(),k=bestKey(),old=b[k];const isNew=!old||t<old.t;if(isNew){b[k]={t,g:g[0]};store.set('best',b)}
- $('grade').textContent=g[0];$('grade').style.color=g[1];$('wonTitle').textContent=DATA.Bosses[pick.foe].Won;$('stats').replaceChildren(...[['Time',clock(t)+(isNew?' (best)':'')],['Hits taken',h],['Parries',p],['Flasks',f],['Deaths',F.deaths],...(climb?[['Flasks heal',`+${F.brew*20}%`]]:[])].map(([a,b])=>{const d=el('div');d.append(el('dt','',a),el('dd','',b));return d}));
- if(climb){run.found=F.found;run.brew=F.brew;run.at++;run.time+=t;run.deaths+=F.deaths;saveRun()}$('next').textContent=climb?(run.at<FOE.length?'Climb on':'Reach the top'):'Fight '+DATA.Bosses[(pick.foe+1)%FOE.length]['---'];$('again').hidden=climb;$('leave').textContent=climb?'Save and rest':'Change fighter or boss';show('won')}
+ $('grade').textContent=g[0];$('grade').style.color=g[1];$('wonTitle').textContent=DATA.Bosses[pick.foe].Won;$('stats').replaceChildren(...[['Time',clock(t)+(isNew?' (best)':'')],['Hits taken',h],['Parries',p],['Flasks',f],['Deaths',F.deaths]].map(([a,b])=>{const d=el('div');d.append(el('dt','',a),el('dd','',b));return d}));
+ $('next').textContent='Fight '+DATA.Bosses[(pick.foe+1)%FOE.length]['---'];show('won')}
 let chosen=0;
 function ring(){const E=JSON.parse(str(X.evolution()));if(!E.near)return;show('evolve');draw(E.stage?E.second:E.own);
  function draw(i){chosen=i;const E=JSON.parse(str(X.evolution())),own=DATA.Powers.find(p=>p['---']==E.powers[E.own].id),c=E.powers[i],I=DATA.Powers.find(p=>p['---']==c.id);
   $('ring').replaceChildren(...E.powers.map((p,n)=>{const a=(n-E.own)/8*6.2832-1.5708,q=DATA.Powers.find(x=>x['---']==p.id),b=el('button','',q.Title);b.style.left=50+Math.cos(a)*38+'%';b.style.top=50+Math.sin(a)*40+'%';b.style.setProperty('--c','#'+q.ColorHex);b.append(el('small','',Math.round(p.next*100)+'%'));b.disabled=E.stage>0&&!p.has;b.setAttribute('aria-pressed',n==i);b.onclick=()=>draw(n);return b}),Object.assign(el('p','',`${E.stage} of 3`)));
   const same=c.id==own['---'],fu=DATA.Fusions.find(f=>f['---']==c.id+own['---']||f['---']==own['---']+c.id),hero=DATA.Classes[pick.hero];
   $('eName').textContent=(same?'True ':I.Adjective+' ')+hero.Short;$('eName').style.color='#'+I.ColorHex;$('eFuse').textContent=same?`${I.Art} at nearly double strength`:`${fu?.Title||'Fused'}: ${own.Art} and ${I.Art} in one cast`;$('eArt').textContent=I.Art+'. '+I.Does;$('eOn').textContent='Always on. '+I.AlwaysOn;$('eLeft').textContent=E.points?`Evolutions left: ${E.points}`:'No evolutions left. Beat a boss to earn one';
-  $('take').disabled=!c.may;$('vow').hidden=!c.vow;$('take').onclick=()=>{if(X.evolve(i,0)){note(i,0);snd.play('great',.7,2);after(i)}};$('vow').onclick=()=>{if(X.evolve(i,1)){note(i,1);snd.play('great',.7,1.5);after(i)}};$('forget').onclick=()=>{X.forget();if(climb){run.ev=[];saveRun()}draw(E.own)}}
- const note=(p,v)=>{if(climb){run.ev.push([p,v]);saveRun()}},after=i=>{const E=JSON.parse(str(X.evolution()));if(E.points&&E.stage<3)draw(i);else resume()}}
+  $('take').disabled=!c.may;$('vow').hidden=!c.vow;$('take').onclick=()=>{if(X.evolve(i,0)){snd.play('great',.7,2);after(i)}};$('vow').onclick=()=>{if(X.evolve(i,1)){snd.play('great',.7,1.5);after(i)}};$('forget').onclick=()=>{X.forget();draw(E.own)}}
+ const after=i=>{const E=JSON.parse(str(X.evolution()));if(E.points&&E.stage<3)draw(i);else resume()}}
 const resume=()=>{show('play');grab()};
 
 // ---------- Controls ----------
@@ -122,7 +116,7 @@ const down=new Set();let press=0,mx=0,my=0,padWas=[],padGuard=false,padDodge=fal
 const clear=()=>{down.clear();press=mx=my=0;mouse=0;dragging=false;padGuard=padDodge=false};
 const KEY={KeyJ:1,KeyK:2,KeyX:4,KeyR:16,KeyF:32,KeyQ:64,KeyE:128,KeyB:512};
 addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey)return;const c=e.code;if(c=='Escape'||(c=='KeyP'&&mode!='menu')){if(mode=='play')pause();else if(mode=='pause'||mode=='evolve')resume();else if(mode=='keys')$('keysClose').click();return}
- if(c=='Enter'&&!e.target.closest?.('button,input')&&(idle()||mode=='story')){$({title:'climb',menu:'fight',story:'on'}[mode]).click();return}if(mode!='play')return;if(/^(Space|Tab|Arrow)/.test(c))e.preventDefault();if(e.repeat)return;down.add(c);if(intro>0){intro=Math.min(intro,.5);return}
+ if(c=='Enter'&&!e.target.closest?.('button,input')&&idle()){$({title:'single',menu:'fight'}[mode]).click();return}if(mode!='play')return;if(/^(Space|Tab|Arrow)/.test(c))e.preventDefault();if(e.repeat)return;down.add(c);if(intro>0){intro=Math.min(intro,.5);return}
  const num=/^(?:Digit|Numpad)([1-9])$/.exec(c);if(num){X.spell(num[1]-1,1);return}
  if(c=='KeyH'){openKeys();return}if(c=='KeyT'){F?.near&&!watch?ring():press|=256;return}if(c=='KeyC'||c=='KeyV'){press|=8;return}press|=KEY[c]||0});
 addEventListener('keyup',e=>down.delete(e.code));addEventListener('blur',()=>{clear();if(mode=='play')pause()});document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode=='play')pause()});
@@ -139,7 +133,7 @@ function pads(dt){let a=0,s=0,y=0,p=0;padGuard=padDodge=false;const g=[...(navig
   if(hit(9))$(START[mode]||'resume').click();else if(hit(0)){const e=document.activeElement;(e&&$(mode).contains(e)&&e.matches('button')?e:$(START[mode]||'resume')).click()}else if(hit(1)){const b={menu:'back',keys:'keysClose',evolve:'close',pause:'resume',won:'leave'}[mode];if(b)$(b).click()}}
  padWas=on;return[a,s,y,p]}
 // A controller walks the menus: the stick or D-pad goes to the nearest button that way, A presses it, B goes back
-const START={title:'climb',menu:'fight',story:'on',won:'next',keys:'keysClose',evolve:'close'};let padStep=0;
+const START={title:'single',menu:'fight',won:'next',keys:'keysClose',evolve:'close'};let padStep=0;
 function padMove(x,z){const all=[...$(mode).querySelectorAll('button,input')].filter(e=>!e.disabled&&e.offsetParent),c=e=>{const b=e.getBoundingClientRect();return[b.x+b.width/2,b.y+b.height/2]},from=document.activeElement;
  if(!all.includes(from)){const first=$(START[mode]||'resume');(all.includes(first)?first:all[0])?.focus({focusVisible:true});return}
  if(from.type=='range'&&x){x>0?from.stepUp():from.stepDown();from.oninput?.();return}
@@ -196,7 +190,7 @@ let last=0,slow=0,count=0,trims=0,walked=0,wx=0,wy=0;
 function pace(ms){if(ms>200||document.hidden)return;slow+=ms;if(++count<70)return;const a=slow/count;slow=count=0;
  if(a>24&&trims<7){trims++;if(trims==3){lamps.forEach((l,i)=>l.visible=i%2==0);for(const l of lamps)l.intensity=l.userData.i*1.5}else if(trims==5){r.shadowMap.enabled=false;sun.castShadow=false}else{scale=Math.max(.5,scale*.84);size()}}}
 export function frame(dt,draw=true){
- const[pa,ps,py,pp]=pads(dt);const stop=['pause','evolve','keys','story'].includes(mode);if(intro>0&&mode=='play'){intro-=dt;clear();press=0}
+ const[pa,ps,py,pp]=pads(dt);const stop=['pause','evolve','keys'].includes(mode);if(intro>0&&mode=='play'){intro-=dt;clear();press=0}
  if(mode=='play'){const k=c=>down.has(c)?1:0,s=.0025*set.sens;const yaw=mx*s+py*set.sens+(k('ArrowRight')-k('ArrowLeft'))*2.4*dt,pit=my*.0018*set.sens+pp*set.sens+(k('ArrowDown')-k('ArrowUp'))*1.2*dt;const w=W/H*1080;
   const ask=X.input(k('KeyW')-k('KeyS')+pa,k('KeyD')-k('KeyA')+ps,yaw,pit,(k('ShiftLeft')||k('ShiftRight')||padGuard?1:0)|(k('Space')||padDodge?2:0),press,w,Math.min(150,Math.max(0,(w-1920)*.35)));press=mx=my=0;if(ask==1)ring();else if(ask==2)pause()}
  if(!stop||!F){const o=str(X.frame(stop?0:dt,W/H,mode=='play'?1:0));F=JSON.parse(o);const f=new Float32Array(mem.buffer,X.matrices(),X.matrixCount()),e=F.ends;
@@ -225,14 +219,14 @@ export function frame(dt,draw=true){
 function loop(t){const ms=t-last;last=t;pace(ms);try{frame(Math.min(.1,ms/1000))}catch(e){fail(e);return}requestAnimationFrame(loop)}
 const fail=e=>{console.error(e);$('load').hidden=false;$('load').textContent='Something broke: '+(e.message||e)+'. Reload the page to try again.'};
 
-const pause=()=>{$('retry').hidden=watch;$('pauseTitle').textContent=watch?'Watching':'Paused';$('quit').textContent=climb?'Save and leave':watch?'Stop watching':'Leave the fight';show('pause')};
+const pause=()=>{$('retry').hidden=watch;$('pauseTitle').textContent=watch?'Watching':'Paused';$('quit').textContent=watch?'Stop watching':'Leave the fight';show('pause')};
 let keysFrom='title';const KEYS=()=>touch?[['Left side','Drag to move'],['Right side','Drag to look'],['Attack, Strong','A quick chain, or one slow heavy blow'],['Roll','Tap to dodge. Hold to sprint'],['Guard','Hold to block. Just in time: parry'],['Round icons','Tap a spell to cast it'],['Cast','Your last spell again'],['Gold edge','Parry it or roll'],['Red edge','Roll. A guard will not stop it'],['White ring','A trap. Hold your attack and wait']]
  :[['W A S D, mouse','Move and look'],['Left click or J','Attack, three in a row'],['Right click or K','Strong attack'],['Space','Dodge. Hold it to sprint'],['Shift','Guard. Just in time: parry'],['1, 2, 3','Cast your own spells. The last number is your fused one'],['Wheel, X','Choose a spell, cast it again'],['R','Quick shot'],['F','Drink a flask'],['Q','Lock on'],['Gold edge','Parry it or roll'],['Red edge','Roll. A guard will not stop it'],['White ring','A trap. Hold your attack and wait'],['Esc','Pause']];
 function openKeys(){keysFrom=mode;$('keyTable').replaceChildren(...KEYS().map(([a,b])=>{const q=el('tr');q.append(el('td','',a),el('td','',b));return q}));show('keys')}
 $('keysClose').onclick=()=>keysFrom=='play'?resume():show(keysFrom);$('keysOpen').onclick=()=>openKeys();
 $('help').onclick=()=>{keysFrom='title';$('pauseTitle').textContent='Sound and controls';for(const i of['retry','quit'])$(i).hidden=true;$('resume').textContent='Back';show('pause')};
-$('climb').onclick=()=>{snd.wake();if(run){climb=true;pick.hero=run.hero;pick.level=run.level;story()}else setup(true)};$('anew').onclick=()=>setup(true);$('single').onclick=()=>setup(false);$('back').onclick=()=>home();
-$('fight').onclick=go;$('resume').onclick=()=>{if($('resume').textContent=='Back'){$('resume').textContent='Keep fighting';$('quit').hidden=false;home()}else resume()};$('quit').onclick=leave;$('again').onclick=()=>fight(1);$('retry').onclick=()=>fight(1);$('next').onclick=()=>{if(climb)return story();pick.foe=(pick.foe+1)%FOE.length;fight(2)};$('leave').onclick=leave;$('close').onclick=resume;$('stop').onclick=()=>pause();
+$('single').onclick=()=>setup();$('back').onclick=()=>home();
+$('fight').onclick=go;$('resume').onclick=()=>{if($('resume').textContent=='Back'){$('resume').textContent='Keep fighting';$('quit').hidden=false;home()}else resume()};$('quit').onclick=leave;$('again').onclick=()=>fight(1);$('retry').onclick=()=>fight(1);$('next').onclick=()=>{pick.foe=(pick.foe+1)%FOE.length;fight(2)};$('leave').onclick=leave;$('close').onclick=resume;$('stop').onclick=()=>pause();
 $('watch').onclick=()=>{snd.wake();begin(1+(Math.random()*(DATA.Testers.length-1)|0));show('play')};
 for(const[i,k]of[['vFx','fx'],['vMusic','music'],['vSens','sens']]){$(i).value=set[k];$(i).oninput=()=>{set[k]=+$(i).value;store.set('set',set);snd.levels(set)}}snd.levels(set);
-(async()=>{try{await Promise.all([boot(),...['Fell','FellI','Sans'].map(f=>document.fonts.load('20px '+f))]);X.start(pick.hero,pick.foe,pick.level,pick.build,0,3,0,7);stage();options();size();addEventListener('resize',size);home();$('load').hidden=true;window.boa={X,frame,get F(){return F},get pick(){return pick},fight,ring,show,won,begin,setup,home,story,climbOn,openKeys,skip:()=>intro=0,set run(v){run=v},info:()=>({tris:r.info.render.triangles,W,H,scale,trims})};if(!window.boaStill)requestAnimationFrame(t=>{last=t;loop(t)})}catch(e){fail(e)}})();
+(async()=>{try{await Promise.all([boot(),...['Fell','FellI','Sans'].map(f=>document.fonts.load('20px '+f))]);X.start(pick.hero,pick.foe,pick.level,pick.build,0,3,0,7);stage();options();size();addEventListener('resize',size);home();$('load').hidden=true;window.boa={X,frame,get F(){return F},get pick(){return pick},fight,ring,show,won,begin,setup,home,openKeys,skip:()=>intro=0,info:()=>({tris:r.info.render.triangles,W,H,scale,trims})};if(!window.boaStill)requestAnimationFrame(t=>{last=t;loop(t)})}catch(e){fail(e)}})();

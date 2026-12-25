@@ -34,7 +34,7 @@ struct FMath{static inline unsigned S=12345;static float FRand(){S=S*1664525u+10
  static float RadiansToDegrees(double x){return float(x*57.29577951);}static float DegreesToRadians(double x){return float(x/57.29577951);}static int FloorToInt32(float x){return int(std::floor(x));}static int RoundToInt32(double x){return int(std::lround(x));}};
 struct FRandomStream{mutable unsigned S;FRandomStream(int s):S(unsigned(s)){}float FRand()const{S=S*196314165u+907633515u;return float(S>>8)/16777216.f;}};
 template<class T>struct TArray{std::vector<T> V;int Num()const{return int(V.size());}void Add(T x){V.push_back(std::move(x));}void RemoveAt(int i){V.erase(V.begin()+i);}void Reset(){V.clear();}T&operator[](int i){return V[size_t(i)];}const T&operator[](int i)const{return V[size_t(i)];}auto begin(){return V.begin();}auto end(){return V.end();}};
-struct FString{std::string S;FString(){}FString(const char*c):S(c){}FString(std::string c):S(c){}const char*operator*()const{return S.c_str();}bool IsEmpty()const{return S.empty();}static FString Printf(const char*f,...){char b[600];va_list a;va_start(a,f);vsnprintf(b,600,f,a);va_end(a);return FString(b);}};
+struct FString{std::string S;bool operator==(const char*c)const{return S==c;}FString(){}FString(const char*c):S(c){}FString(std::string c):S(c){}const char*operator*()const{return S.c_str();}bool IsEmpty()const{return S.empty();}static FString Printf(const char*f,...){char b[600];va_list a;va_start(a,f);vsnprintf(b,600,f,a);va_end(a);return FString(b);}};
 struct FName{std::string S;FName(){}FName(const char*c):S(c){}bool operator==(const char*c)const{return S==c;}FString ToString()const{return FString(S);}};
 #define TCHAR_TO_UTF8(x) (x)
 #include "EvoScene.h"
