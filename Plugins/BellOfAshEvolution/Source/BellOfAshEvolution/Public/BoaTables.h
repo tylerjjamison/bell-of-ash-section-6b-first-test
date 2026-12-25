@@ -211,6 +211,8 @@ struct BELLOFASHEVOLUTION_API FBoaClassesRow : public FTableRowBase
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Question1;
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Question2;
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Question3;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Truth;	// told last of all
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Hails;	// what those who hate this fighter call out, split by |
 };
 
 // A spell only one fighter knows. Table: DT_BoaSpells

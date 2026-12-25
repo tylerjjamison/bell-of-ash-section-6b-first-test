@@ -119,6 +119,14 @@ OUT(shape) const char* MakeShape(int Which, float Coarse)
 	}
 	Text += "]"; return Text.c_str();
 }
+// The joints of a fighter, for a body that is hung on them: kind, index, parent, and where each starts
+float Bare = 0;
+OUT(bare) void Hall(int On) { Bare = float(On); }
+OUT(rig) const char* Rig(int Hero)
+{
+	const FModel M = BuildHero(Heroes()[size_t(Hero)]); Text = "["; for (size_t I = 0; I < M.Nodes.size(); ++I) { const FNode& N = M.Nodes[I]; Add("%s[%d,%d,%d,%.1f,%.1f,%.1f]", I ? "," : "", int(N.Kind), N.Index, N.Parent, N.Pivot.X, N.Pivot.Y, N.Pivot.Z); }
+	Text += "]"; return Text.c_str();
+}
 OUT(shapeDone) void ShapeDone() { Shape = FModel(); }
 OUT(scene) const char* Scene()
 {
@@ -239,9 +247,9 @@ OUT(frame) const char* Frame(float Dt, float Aspect, int bPlaying)
 	Pw.ShowHero(Moving); Pw.ShowBoss(Moving * (S.P.Breath > 0 ? float(S.C.T.BreathSlow) : 1.f)); Pw.ShowLamp(Dt); if (G->bMap) { Pw.ShowFoes(Moving); } Pw.ShowTells(); Pw.ShowMagic(Dt); Pw.ShowGround(Dt); Pw.ShowWorld(Dt); Pw.HearAll();
 	{
 		FPart Outer, Core;
-		for (size_t I = 0; I < G->Fires.size(); ++I) { FV3 F = G->Fires[I]; F.Z = 108; AddFlame(Outer, Core, F, 46, Pw.Clock, float(I) * 4); }
-		for (size_t I = 0; I < G->Arena.Torches.size(); ++I) { AddFlame(Outer, Core, G->Arena.Torches[I], 34, Pw.Clock, float(I) * 3); }
-		AddFlame(Outer, Core, { G->Lantern.X, G->Lantern.Y, 8 }, 62, Pw.Clock, 9);
+		if (Bare <= 0) for (size_t I = 0; I < G->Fires.size(); ++I) { FV3 F = G->Fires[I]; F.Z = 108; AddFlame(Outer, Core, F, 46, Pw.Clock, float(I) * 4); }
+		if (Bare <= 0) for (size_t I = 0; I < G->Arena.Torches.size(); ++I) { AddFlame(Outer, Core, G->Arena.Torches[I], 34, Pw.Clock, float(I) * 3); }
+		if (Bare <= 0) AddFlame(Outer, Core, { G->Lantern.X, G->Lantern.Y, 8 }, 62, Pw.Clock, 9);
 		Fx.Batch(BoaLook::Ember, 8) = Outer; Fx.Batch(FLinearColor(1, .65f, .25f), 14) = Core;
 	}
 	Fx.DrawMotes(Pw.HeroAt, Tab.Look, FMath::Lerp(BoaLook::Ember, BoaLook::Stillness, Pw.Calm), 5, Pw.Clock); Fx.StepSparks(Moving); Pw.UpdateCamera(Dt);
