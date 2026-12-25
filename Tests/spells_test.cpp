@@ -12,9 +12,9 @@ int main(int, char** Arg)
 	for (const std::string& Class : RowNames(Dir + "/DT_BoaClasses.csv"))
 	{
 		FSim S; S.C = LoadBoa(Dir, 1, Class); S.C.bBook = true; S.Reset(3);
-		Check(S.Book().size() == S.C.Spells.size() + S.C.Signs.size() && !S.Book().empty(), Class + " knows only their own spells"); if (S.C.Trait != ETrait::Undying) { for (EPrinciple One : S.C.Spells) { ++Known[int(One)]; } } for (const FSign& K : S.C.Signs) ++Signs[K.Name];
+		Check(S.Book().size() == S.C.Spells.size() + S.C.Signs.size() - (S.C.WeaponArt >= 0) && !S.Book().empty(), Class + " knows only their own spells"); if (S.C.Trait != ETrait::Undying) { for (EPrinciple One : S.C.Spells) { ++Known[int(One)]; } } for (const FSign& K : S.C.Signs) if (&K != (S.C.WeaponArt >= 0 ? &S.C.Signs[size_t(S.C.WeaponArt)] : nullptr)) ++Signs[K.Name];
 		// Each spell of their own goes off, and does what its row says
-		for (int I = 0; I < int(S.C.Signs.size()); ++I)
+		for (int I = 0; I < int(S.C.Signs.size()) && I != S.C.WeaponArt; ++I)	// weapon arts are in route_test
 		{
 			const FSign K = S.C.Signs[size_t(I)]; S.Reset(3); S.B.bActive = true; S.P.X = Room.X - 60; S.P.Y = Room.Y; S.B.X = S.P.X + 74; S.B.Y = S.P.Y; S.bLock = true; S.P.Focus = 100; S.P.HP = S.MaxHP() * .7; const double Foe = S.B.HP, Mine = S.P.HP; bool bSaw = false;
 			S.Pick({ EArt::Sign, K.Power, I }); S.Press(EAct::Magic); for (int T = 0; T < 200; ++T) { S.B.Wait = 99; S.Tick(); for (const FEvent& E : S.Events) bSaw |= E.Kind == EEvent::Sign; S.Events.clear(); }
@@ -22,7 +22,7 @@ int main(int, char** Arg)
 			if (!bMends) Check(S.B.HP < Foe - K.Damage * .5, K.Name + " hurts: " + std::to_string(Foe - S.B.HP) + " of " + std::to_string(K.Damage)); if (K.Kind == EKind::Ward) Check(S.P.Wards == int(K.Count), K.Name + " guards"); if (K.Kind == EKind::Fury) Check(S.P.Fury > 0, K.Name + " burns"); if (K.Heal > 0 && K.Kind != EKind::Fury) Check(S.P.HP > Mine, K.Name + " mends");
 			Check(K.Blood > 0 || S.P.Focus <= 100 - K.Cost + 200 / 60. * S.C.T.SpellRegen + .01, K.Name + " is paid for");
 		}
-		S.C.Signs.clear(); S.C.Trait = ETrait::None; S.C.Spells.clear(); S.C.Foe = EFoe::Ossric; S.Reset(3);	// from here on, every spell in every hand
+		S.C.Signs.clear(); S.C.WeaponArt = -1; S.C.Trait = ETrait::None; S.C.Spells.clear(); S.C.Foe = EFoe::Ossric; S.Reset(3);	// from here on, every spell in every hand
 		Check(S.Book().size() == 8 && S.Book()[0].Which == S.C.Principle && S.Lead() == S.C.Principle, Class + " opens the book at their own spell");
 		for (int I = 0; I < Powers; ++I)
 		{

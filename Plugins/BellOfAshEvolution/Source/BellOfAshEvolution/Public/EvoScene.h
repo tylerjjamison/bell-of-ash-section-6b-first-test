@@ -77,7 +77,7 @@ namespace EvoScene
 		void Ribbon(FV3 A0, FV3 A1, FV3 B0, FV3 B1);				// one piece of a sword trail, both sides
 	};
 
-	enum class ENode { Fixed, Head, Leg, Strip, Arm, Shard, Banner, BigBell, Link, Bone, Grip, Halo, Shin, Sleeve, Off, Elbow, Tail, Fly };	// Grip is a weapon that turns in the hand, Halo a wheel that slowly turns, Fly a sword nobody holds
+	enum class ENode { Fixed, Head, Leg, Strip, Arm, Shard, Banner, BigBell, Link, Bone, Grip, Halo, Shin, Sleeve, Off, Elbow, Tail, Fly, Gate };	// Grip is a weapon that turns in the hand, Halo a wheel that slowly turns, Fly a sword nobody holds
 	// Sleeve is the bent arm behind the weapon: 0 above the elbow, 1 below. Off is every other arm: 0 left, 1 and 2 a lower pair. Elbow hangs from it
 	static constexpr float KneeDrop = 36, HipHeight = 72;
 	// Joints of a fighter who plays filmed movements (EvoMotion.h), then the pieces of their rope and the dart on its end
@@ -119,7 +119,13 @@ namespace EvoScene
 	// Each boss's place is the same room, dressed by who was burned there
 	enum class EDress { Bells, Lanterns, Bones };
 	EDress FindDress(const char* Name);	// Bells when the name is unknown
-	FArena BuildArena(float Radius, FV3 Ember, const FLook& Look, EDress Dress = EDress::Bells);
+	FArena BuildArena(float Radius, FV3 Ember, const FLook& Look, EDress Dress = EDress::Bells, bool bWayIn = false);	// bWayIn leaves the far end of the passage open
+	// ---------- The way to the warden, in centimetres round the middle of his court. Built from DT_BoaMap ----------
+	struct FYard { std::string Name; float X0 = 0, Y0 = 0, X1 = 0, Y1 = 0; };
+	struct FMark { std::string Kind; float X = 0, Y = 0, R = 0; };	// Kind is the start of the row's name: Tomb, Tree, Pillar, Gate, Bell, Ember or Note
+	struct FWorld { FModel Model; std::vector<FV3> Torches, Embers; };
+	FWorld BuildWorld(const std::vector<FYard>& Yards, const std::vector<FMark>& Marks);
+	FModel BuildFoe(const std::string& Name);	// by the Model column of DT_BoaFoes. Jailer too
 	FTurn SunTurn(const FLook& Look);
 	void AddFlame(FPart& Outer, FPart& Core, FV3 At, float Size, float Time, float Seed);
 	// Orbiting pieces around a fighter. Style: 0 calm rings (Stillness), 1 fast slivers (Wind), 2 rising embers (Fire)

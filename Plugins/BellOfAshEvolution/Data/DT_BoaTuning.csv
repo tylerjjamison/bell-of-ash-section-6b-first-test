@@ -354,3 +354,12 @@ RallyEach,0.45,Share of what is left that each blow gives back
 PerfectAt,0.16,A blow slipped this soon after the dodge begins slows the warden for a moment
 PerfectTime,0.9,
 PerfectSlow,0.35,The warden's speed meanwhile
+ArtStamina,16,Stamina a weapon art costs
+ArtPerStrength,0.035,A weapon art hits this much harder for each point of strength
+JailerReads,5,"The same blow this often in a row, and the Jailer braces for it"
+JailerBrace,6,Seconds
+WardenEssence,400,
+FoeHealth,1,Every ordinary enemy
+FoeDamage,1,
+FoeTokens,2,How many of them may strike at once
+FoeLeash,620,They give up beyond this

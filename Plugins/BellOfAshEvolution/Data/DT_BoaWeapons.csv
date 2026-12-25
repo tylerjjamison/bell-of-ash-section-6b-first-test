@@ -1,21 +1,21 @@
----,Title,Damage,StrengthShare,Posture,Riposte,Behind,RestYaw,RestPitch,Metal,Tone
-Sword,Knight's Sword,1,1,1,2.6,1,51,-31,0.9,0.72
-Rapier,Lamplighter's Needle,0.7,0.9,0.6,3.8,1.6,29,-17,0.8,1.45
-Crozier,Tidecaller's Crozier,0.85,0.8,1.25,2.4,1,40,-38,0.12,1
-RopeDart,Ruby Rope Dart,0.88,1,1,3,1.3,34,-30,0.55,1.8
-Spear,Pilgrim's Spear,0.92,0.9,0.9,2.8,1.1,16,-22,0.7,1.1
-StarSaber,Star Saber,0.86,0.9,0.85,2.8,1.2,40,-34,0.95,1.35
-BareBlade,What Was Left,0.96,1.2,0.95,2.8,1.15,48,-40,0.75,0.9
-BellHammer,Bellbreaker,1.36,1.1,1.5,2.2,1,58,38,0.95,0.5
-ColdScythe,Grave Scythe,0.95,1,0.95,2.6,1.3,62,-24,0.85,0.85
-Bellbreaker,Uprooted Beam,1.42,1.15,1.6,2.2,1,50,46,0.2,0.45
-ServingClub,Serving Club,1.3,1,1.5,2.2,1,52,30,0.3,0.55
-LampNeedle,Lamplighter's Rapier,0.72,0.9,0.6,3.8,1.6,24,-12,0.8,1.5
-GraveScythe,Ossuary Crozier,0.95,1,1.05,2.4,1.1,60,-30,0.8,0.7
-Glaive,Sovereign's Glaive,1.12,0.9,1.1,3,1,34,-38,0.9,1.15
-KingSword,The King's Sword,1.08,1,1.1,2.6,1,54,-28,1,0.6
-FourBlades,Four Farm Blades,0.78,1,0.85,2.4,1.1,44,-26,0.85,1
-EngineChain,Engine Chain,0.8,1,0.8,2.6,1.35,36,-46,1,1.25
-FlyingSword,His Sister's Sword,0.86,0.7,0.8,3,1.2,18,-6,1,1.6
-TuningFork,Tuning Fork,0.8,0.8,0.8,3.2,1.3,36,-18,1,2
-Anchor,Harbor Anchor,1.18,1.1,1.7,2.1,1,64,30,1,0.4
+---,Title,Damage,StrengthShare,Posture,Riposte,Behind,RestYaw,RestPitch,Metal,Tone,Art
+Sword,Knight's Sword,1,1,1,2.6,1,51,-31,0.9,0.72,LastOrder
+Rapier,Lamplighter's Needle,0.7,0.9,0.6,3.8,1.6,29,-17,0.8,1.45,NineGoodbyes
+Crozier,Tidecaller's Crozier,0.85,0.8,1.25,2.4,1,40,-38,0.12,1,
+RopeDart,Ruby Rope Dart,0.88,1,1,3,1.3,34,-30,0.55,1.8,RedOrbit
+Spear,Pilgrim's Spear,0.92,0.9,0.9,2.8,1.1,16,-22,0.7,1.1,
+StarSaber,Star Saber,0.86,0.9,0.85,2.8,1.2,40,-34,0.95,1.35,HighNoon
+BareBlade,What Was Left,0.96,1.2,0.95,2.8,1.15,48,-40,0.75,0.9,
+BellHammer,Bellbreaker,1.36,1.1,1.5,2.2,1,58,38,0.95,0.5,StrikeTheHour
+ColdScythe,Grave Scythe,0.95,1,0.95,2.6,1.3,62,-24,0.85,0.85,BehindYou
+Bellbreaker,Uprooted Beam,1.42,1.15,1.6,2.2,1,50,46,0.2,0.45,
+ServingClub,Serving Club,1.3,1,1.5,2.2,1,52,30,0.3,0.55,
+LampNeedle,Lamplighter's Rapier,0.72,0.9,0.6,3.8,1.6,24,-12,0.8,1.5,
+GraveScythe,Ossuary Crozier,0.95,1,1.05,2.4,1.1,60,-30,0.8,0.7,ReapTheRow
+Glaive,Sovereign's Glaive,1.12,0.9,1.1,3,1,34,-38,0.9,1.15,Unasked
+KingSword,The King's Sword,1.08,1,1.1,2.6,1,54,-28,1,0.6,
+FourBlades,Four Farm Blades,0.78,1,0.85,2.4,1.1,44,-26,0.85,1,ElevenCuts
+EngineChain,Engine Chain,0.8,1,0.8,2.6,1.35,36,-46,1,1.25,FullThrottle
+FlyingSword,His Sister's Sword,0.86,0.7,0.8,3,1.2,18,-6,1,1.6,SheDances
+TuningFork,Tuning Fork,0.8,0.8,0.8,3.2,1.3,36,-18,1,2,
+Anchor,Harbor Anchor,1.18,1.1,1.7,2.1,1,64,30,1,0.4,WeighAnchor

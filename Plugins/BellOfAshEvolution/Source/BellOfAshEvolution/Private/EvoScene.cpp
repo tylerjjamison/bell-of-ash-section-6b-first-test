@@ -187,6 +187,7 @@ namespace EvoScene
 		case ENode::Grip: O.Turn = { P.Grip, 0, P.GripRoll }; if (P.bBare) O.Scale = .001f; break;	// an empty hand
 		case ENode::Halo: O.Turn.Roll += P.Time * 16; break;
 		case ENode::Bone: O = P.Bones[N.Index]; break;
+		case ENode::Gate: if (N.Index) O.Turn.Pitch += P.Sway; else O.At.Z += P.Reach; break;	// 0 the iron gate, which lifts, 1 the great bell, which swings
 		case ENode::BigBell: O.Turn.Pitch += std::sin(P.Time * .8f) * P.Trail * .5f; break;
 		}
 		return O;
@@ -883,7 +884,7 @@ namespace EvoScene
 	}
 
 	FModel BuildHero(const std::string& Class) { FModel Other = BuildCast(Class); if (!Other.Nodes.empty()) return Other; return Class == "Zenks" ? BuildZenks() : Class == "Shrimp" ? BuildShrimp() : Class == "Curseborn" ? BuildCurseborn() : BuildUnbroken(); }
-	FModel BuildBoss(const std::string& Boss) { return Boss == "Vesna" ? BuildVesna() : Boss == "Corvane" ? BuildCorvane() : BuildOssric(); }
+	FModel BuildBoss(const std::string& Boss) { return Boss == "Jailer" ? BuildFoe(Boss) : Boss == "Vesna" ? BuildVesna() : Boss == "Corvane" ? BuildCorvane() : BuildOssric(); }
 	// Vesna, the Lamplighter: a long leather coat, a wide hat, a rapier, and the lamp she kept
 	FModel BuildVesna()
 	{
@@ -1469,7 +1470,7 @@ namespace EvoScene
 	}
 	static void HungChain(FPart& Q, FV3 From, float Length) { for (float Z = 0; Z < Length; Z += 26) ChainLink(Q, From + FV3{ 0, 0, -Z - 13 }, { 90, std::fmod(Z / 26, 2.f) > .5f ? 90.f : 0.f, 0 }, 30, 12, 4); }
 
-	FArena BuildArena(float Radius, FV3 Ember, const FLook& Look, EDress Dress)
+	FArena BuildArena(float Radius, FV3 Ember, const FLook& Look, EDress Dress, bool bWayIn)
 	{
 		FArena A; A.Ember = Ember; FModel& M = A.Model;
 		Node(M, ENode::Fixed, -1, {});
@@ -1650,8 +1651,11 @@ namespace EvoScene
 				const float X = Here - 70 - float(I) * 200; Arch(P[S_StoneLight], Put(X, 0, 0), Side0 * 2 - 34, 400, 250, 34, 44, -1, 2);
 				for (float Side : { -1.f, 1.f }) { P[S_StoneLight].Box(Put(X, Side * (Side0 - 4), 0), { 40, 30, 404 }); P[S_Gold].Box(Put(X, Side * (Side0 - 6), 386), { 48, 36, 8 }); if (I < 3) Candles(P, { X - 100, Side * (Side0 - 6), 166 }, X + Side, 5); }
 			}
+			if (bWayIn) { PiercedWall(P[S_Stone], P[S_StoneLight], Put(Out, 0, 0), Side0 + 45, 760, 150, -20, 300, 210, 60); Arch(P[S_Gold], Put(Out - 34, 0, 0), 330, 300, 230, 9, 10, -1, 2); }
+			else {
 			P[S_Stone].Box(Put(Out, 0, -40), { 60, Side0 * 2 + 90, 720 }); Arch(P[S_StoneLight], Put(Out + 40, 0, 0), 230, 260, 170, 26, 40, -1, 2);
 			for (float Side : { -1.f, 1.f }) { P[S_Leather].Box(Put(Out + 34, Side * 57, -4), { 14, 112, 300 }); P[S_Leather].Box(Put(Out + 34, Side * 40, 296), { 14, 78, 96 }, .5f); for (float Z : { 50.f, 150.f, 250.f }) P[S_FoeIron].Box(Put(Out + 43, Side * 60, Z), { 5, 104, 10 }); P[S_StoneLight].Box(Put(Out + 40, Side * 128, -4), { 40, 28, 266 }); P[S_Gold].Gem({ Out + 48, Side * 14, 140 }, { 5, 5, 8 }, {}); }
+			}
 			// The ember: a ring of stones, ash and a buried sword
 			for (int I = 0; I < 9; ++I) { const float D = float(I) * 40; P[I % 2 ? S_StoneDark : S_StoneLight].Box({ Ember + Rotate({ 0, D, 0 }, { 58, 0, -4 }), { 0, D, 0 }, 1 }, { 24, 34, 18.f + 10 * Hash(float(I)) }, .8f); }
 			P[S_Shadow].Prism({ Ember + FV3{ 0, 0, -4 }, {}, 1 }, 9, 50, 50, 26, 26, 14);
@@ -1731,4 +1735,5 @@ namespace EvoScene
 		}
 	}
 #include "EvoCast.inl"
+#include "EvoFoes.inl"
 }

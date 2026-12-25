@@ -10,6 +10,7 @@
 #include <vector>
 
 #define BOA_TUNING(X) \
+		X(ArtStamina) X(ArtPerStrength) X(JailerReads) X(JailerBrace) X(WardenEssence) X(FoeHealth) X(FoeDamage) X(FoeTokens) X(FoeLeash) \
 	X(HealthBase) X(HealthPerVigor) X(StaminaBase) X(StaminaPerEndurance) X(LightBase) X(LightPerStrength) \
 	X(HeavyBase) X(HeavyPerStrength) X(ArtPerIntelligence) X(FocusPerIntelligence) X(BreathPerIntelligence) X(BreathPower) X(BodyRadius) X(WalkSpeed) X(SprintScale) X(SprintStamina) \
 	X(SprintDelay) X(TurnRate) X(SwingTurnRate) X(RollCost) X(RollTime) X(RollFast) X(RollSlow) X(RollFastTime) \
@@ -96,7 +97,7 @@ namespace Boa
 	struct FSpell { EArt Art = EArt::Own; EPrinciple Which = EPrinciple::Stillness; int Sign = 0; };
 	// A spell only one fighter knows, a row of DT_BoaSpells. Line and Rain burn the ground, ahead or under the boss. Ward turns blows aside,
 	// Fury makes the weapon hit harder, and Hook drags you to the boss.
-	enum class EKind { Line, Bolt, Burst, Rain, Dash, Pool, Cut, Ward, Fury, Hook };
+	enum class EKind { Line, Bolt, Burst, Rain, Dash, Pool, Cut, Ward, Fury, Hook, Leap, Spin, Flurry, Stance, Behind };
 	struct FSign { std::string Name; EKind Kind = EKind::Burst; EPrinciple Power = EPrinciple::Fire;
 		double Cost = 0, Blood = 0, CastAt = .2, CastTime = .5, Reach = 0, Width = 0, Speed = 0, Time = 0, Count = 1, Damage = 0, Posture = 0, Heal = 0, Chill = 0, Burn = 0, Turn = 0; };
 	bool FindKind(const std::string& Name, EKind& Out);
@@ -119,7 +120,10 @@ namespace Boa
 		ESpell Casts = ESpell::None;
 		bool bDrains = false;	// a hit heals the boss a little
 	};
-	enum class EFoe { Ossric, Vesna, Corvane };
+	enum class EFoe { Ossric, Vesna, Corvane, Jailer };
+	// How an ordinary enemy behaves. Walks comes straight at you, Lies plays dead, Shield must be got around, Lantern keeps back and wakes the rest
+	enum class EManner { Walks, Lies, Shield, Lantern };
+	bool FindManner(const std::string& Name, EManner& Out);
 	enum class EBoss { Idle, String, Rest, Reel, Broken, Shift, Toll, Dead, Bait, Hop, Throw, Blink, Relight, Await, Requiem, Choir, Bury, Flood };
 	struct FCombo { std::string Memory; std::vector<int> Strikes; double Near = 0, Far = 0, Behind = 0; int MinPhase = 1, MaxPhase = 3; bool bPunishHeal = false;
 		double Rush = 1, Drinks = 1, Close = 1, MidRange = 1, Distant = 1, Blocks = 1;	// how much more the boss likes it against each habit
@@ -127,6 +131,23 @@ namespace Boa
 	bool FindDeed(const std::string& Memory, EBoss& Out);	// what a row of DT_BoaStrings without strikes does
 	bool FindSpell(const std::string& Name, ESpell& Out);	// empty is None
 	bool FindFoe(const std::string& Name, EFoe& Out);		// by its row in DT_BoaBosses
+	struct FFoeKind { std::string Name; double Health = 60, Radius = 11, Speed = 70, TurnRate = 4, Sees = 260, Near = 70, Poise = 1, Wait = 1; int Essence = 10; EManner Manner = EManner::Walks; ESurface Body = ESurface::Cloth; std::vector<FCombo> Strings; };	// a row of DT_BoaFoes
+	// ---------- The world, from DT_BoaMap ----------
+	struct FArea { std::string Name; double X0 = 0, Y0 = 0, X1 = 0, Y1 = 0; };
+	struct FSpot { std::string Name; double X = 0, Y = 0, R = 0; };
+	struct FSpawn { int Kind = 0; double X = 0, Y = 0, Face = 0; bool bBell = false; };	// bBell: only once the bell has rung
+	struct FMap
+	{
+		std::vector<FArea> Areas;		// where you can walk. They overlap where one leads into the next
+		std::vector<FSpot> Blocks, Embers, Notes, Souls, Flasks;
+		std::vector<FSpawn> Spawns;
+		FSpot Bell; double GateX = 0;	// the iron gate stands across the shortcut here until the bell rings
+		double EndX = 2500;				// the silver gate
+		bool bOn = false;
+	};
+	// What is remembered from one death to the next
+	struct FJourney { int Ember = 0, Essence = 0, Up[4] = { 0, 0, 0, 0 }; bool bBell = false, bWon = false, bEnd = false; int Level() const { return 1 + Up[0] + Up[1] + Up[2] + Up[3]; } int Cost() const { return 60 * Level(); } };
+	enum class EUse { None, Ember, Bell, Note };
 	struct FDifficulty { double DamageTaken = 1, EnemyHealth = 1, ParryWindow = 0, BossRest = 1; int Flasks = 0; double Mercy = 0;
 		double Tricks = 1, Warn = 1; };	// how often a boss holds a blow back, and how much longer it takes to raise one
 	// Four dodges for each fighter, by where you go compared with where you look
@@ -147,6 +168,9 @@ namespace Boa
 		bool bBook = false;						// knows spells from the start
 		std::vector<EPrinciple> Spells;			// which ones, their own first. No two fighters share a spell. Empty is all eight
 		std::vector<FSign> Signs;				// the spells only this fighter knows
+		int WeaponArt = -1;						// which of them is the weapon's own art. It is not in the book
+		std::vector<FFoeKind> Foes;
+		FMap Map;
 		ETrait Trait = ETrait::None;
 		EFoe Foe = EFoe::Ossric;
 		ESurface Walls = ESurface::Stone, Floor = ESurface::Stone, Body = ESurface::Bronze;
@@ -155,13 +179,14 @@ namespace Boa
 	};
 
 	enum class EPlayer { Idle, Block, Roll, Light, Heavy, Cast, Heal, Hurt, GuardBreak, Dead };
-	enum class EAct { None, Roll, Light, Heavy, Magic, Magic2, Shot, Flask };
+	enum class EAct { None, Roll, Light, Heavy, Magic, Magic2, Shot, Flask, Art };
 	enum class EEvent { Swing, Land, Hit, Parry, Block, GuardBreak, Hurt, Roll, Drink, Heal, Cast, Breath, Shot, ShotGone, BossSwing, Slam, Toll, PostureBreak, Riposte, Hush, Phase, Wake, Died, Respawn, Won, NoFocus, NoFlask, Gale, Backstab,
 		Cinder, Sun, Rage, Tide, Rime, Cut, Fused, NoLife, OneArt, Slip, Evolved,
 		Baited, Burned, Flare, Lob, Bomb, Vanish, Appear, Dark, Relit,
 		Plant, Bone, Hurl, Catch, Requiem, Choir, GraveOut, Sink, Emerge, Drained,
 		Flood, CrawlIn, CrawlOut, Heart, Wall, BossWall, FlaskFound,
-		Sign, Ward, Undying, Echo, Charge, Found, Gorged, Perfect, Rally, Essence };
+		Sign, Ward, Undying, Echo, Charge, Found, Gorged, Perfect, Rally, Essence,
+		NoArt, ArtBeat, Stance, Braced, Deflected, Shielded, FoeWake, FoeDown, Alarm, Bell, Lit, Level, End };
 	struct FEvent { EEvent Kind; double X = 0, Y = 0, Angle = 0; bool bBig = false; };
 
 	struct FPlayer
@@ -173,7 +198,7 @@ namespace Boa
 		EPlayer State = EPlayer::Idle;
 		EArt Art = EArt::Own;
 		bool bSafe = false, bHitBoss = false, bHealed = false, bCastDone = false, bShot = false, bMoving = false, bSprint = false, bLanded = false, bRefunded = false, bClinked = false;
-		int Sign = 0, Wards = 0, Pack = 0;
+		int Sign = 0, Wards = 0, Pack = 0, Beat = 0; unsigned Act = 0;	// Beat counts a weapon art's blows, Act every blow there is
 		double Ward = 0, Fury = 0, FuryMore = 0, FuryHeal = 0, Gorge = 0, Counter = 0, Charge = 0, Echo = 0, EchoDamage = 0, PackT = 0, Safe = 0, Rally = 0, RallyT = 0, Perfect = 0;	// see ETrait and EKind
 		bool bRefused = false, bPulling = false;	// refused death already since the last rest
 		double Inside = 0, InX = 0, InY = 0, Knock = 9;	// seconds since you crawled inside Ossric, where from, and since you last struck his heart. 0 is outside
@@ -189,6 +214,10 @@ namespace Boa
 		bool bActive = false, bAlive = true, bHit = false, bSwung = false, bEnded = false, bPending = false, bSawHeal = false;
 		double Alpha = 1, Dark = 0, Dir = 1;	// Vesna: how solid, how dark the room is, and which way around you
 		int Used = 0, Blinks = 0;				// strings since the light last changed, and blinks still to come
+		int Kind = -1, Was = -1, Same = 0;		// below 0 is the warden. Was and Same: the last blow you used on him, and how often in a row
+		unsigned HitBy = 0;						// the blow that hit them last, so that one swing hits each of them once
+		double Radius = 0, HomeX = 0, HomeY = 0, HomeFace = 0, Braced = 0, Called = 0;
+		int BracedTo = -1, Spawn = 0;
 		bool bUnder = false;					// Corvane: beneath the floor, where nothing can touch him
 	};
 	struct FWave { double X, Y, R, Damage, Speed, Wait, Most; bool bHit; };
@@ -211,6 +240,21 @@ namespace Boa
 		FPlayer P;
 		FBoss B;
 		std::vector<FWave> Waves;
+		// ---------- The world ----------
+		std::vector<FBoss> Foes;		// ordinary enemies, each a small boss with its own strikes
+		FJourney J;
+		int LockOn = -1;				// which of them you are locked on to. Below 0 is the warden
+		const FBoss& Locked() const { return LockOn >= 0 && size_t(LockOn) < Foes.size() ? Foes[size_t(LockOn)] : B; }
+		const FFoeKind& KindOf(const FBoss& F) const { return C.Foes[size_t(F.Kind)]; }
+		double StrikeWindUp(const FBoss& F) const { return C.Level.Warn * C.Strikes[F.String[F.Index]].WindUp + F.Held; }	// of an ordinary enemy
+		int EmberNear() const;			// or -1
+		int NoteNear() const;
+		bool BellNear() const { return C.Map.bOn && !J.bBell && Len2(P.X - C.Map.Bell.X, P.Y - C.Map.Bell.Y) < 95 * 95; }
+		EUse Use();						// rest, ring or read, whichever is in reach
+		bool LevelUp(int Stat);			// 0 Vigor, 1 Endurance, 2 Strength, 3 Intelligence. At an ember
+		void Resume(const FJourney& From);	// a saved journey
+		const FArea* AreaNow() const;
+		bool Open(double X, double Y, double R) const;
 		std::vector<FShot> Shots;
 		std::vector<FCinder> Cinders;
 		std::vector<FWell> Wells;
@@ -300,6 +344,23 @@ namespace Boa
 		double Rand();					// 0 to 1
 
 	private:
+		static double Len2(double X, double Y) { return X * X + Y * Y; }
+		int Focused = -1;				// the enemy who stands in for B while you act
+		const FBoss& Warden() const { return Focused >= 0 ? Foes[size_t(Focused)] : B; }
+		void Trade(int I) { std::swap(B, Foes[size_t(I)]); C.T.BossRadius = B.Kind >= 0 ? B.Radius : WardenRadius; }
+		void Focus();
+		void Unfocus() { if (Focused >= 0) { Trade(Focused); Focused = -1; } }
+		// Does something to everyone a blow could reach, one after another
+		template <class FDo> void Each(FDo Do) { if (Target()) Do(); for (size_t I = 0; I < Foes.size(); ++I) { Trade(int(I)); if (Target()) Do(); Trade(int(I)); } }
+		bool Fresh() { if (B.HitBy == P.Act) return false; B.HitBy = P.Act; P.bHitBoss = true; return true; }
+		double WardenRadius = 0;
+		void PlaceFoes(bool bBellOnly);
+		void UpdateFoes(double Dt);
+		void UpdateFoe(double Dt);
+		void Fallen();					// an ordinary enemy dies
+		bool Sees() const;
+		int BlowNow() const;			// what kind of blow you are using, for a warden who learns
+		void WakeWarden();
 		unsigned Seed_ = 1;
 		EAct Want = EAct::None;
 		double FloodTick = 0;
@@ -336,15 +397,15 @@ namespace Boa
 		void BoneLine(double Way, int Group);
 		void BoneRing(double Far, int Count, double Delay);
 		void ClearHazards() { Waves.clear(); Bombs.clear(); Fires.clear(); Bones.clear(); Graves.clear(); Scythe = FScythe(); }
-		bool Target() const { return B.bAlive && B.bActive && !B.bUnder; }
+		bool Target() const { return B.bAlive && (B.bActive || B.Kind >= 0) && !B.bUnder; }
 		int Groups = 0;
 		void Choose(double D, double A);	// what the boss does next
 		void UpdatePlayer();
 		void UpdateCast();
 		void Release(EPrinciple Which, double Strength);	// what each power does when it goes off
-		bool Open(double X, double Y, double R) const;
 		bool BossNear(double Reach) const;
 		void UpdateSign();
+		void UpdateWeaponArt(const FSign& S, double Since);
 		void ReleaseSign(const FSign& S);
 		void Touch(const FSign& S);			// what a spell of theirs leaves on the boss besides the damage
 		void UpdateTraits();
