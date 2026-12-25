@@ -153,7 +153,7 @@ void AEvoFighterVisual::Animate(const FVector& Location, float YawDegrees, float
 	LastLocation = Location;
 	FacingYaw = YawDegrees;
 	Clock += DeltaSeconds;
-	Phase = FMath::Fmod(Phase + Speed * 0.03f * DeltaSeconds, UE_TWO_PI);
+	Phase = FMath::Fmod(Phase + Speed * (Stance.bOn ? EvoScene::StepRate(Gait, Speed) : 0.03f) * DeltaSeconds, UE_TWO_PI);
 
 	EvoScene::FPose Pose;
 	Pose.SwingYaw = SwingYaw; Pose.SwingPitch = SwingPitch; Pose.Lean = Lean; Pose.Spin = Spin; Pose.Reach = Reach;
@@ -162,6 +162,8 @@ void AEvoFighterVisual::Animate(const FVector& Location, float YawDegrees, float
 	Pose.Phase = Phase; Pose.Time = Clock;
 	Pose.Trail = Gust + CloakTrail * FMath::Clamp(Speed / 700.f, 0.f, 1.f);
 	if (Model.bJointed) { Mover.Step(Pose, Cue, DeltaSeconds); }
+	else if (Stance.bOn) { Pose.Run = FMath::Clamp(Speed / 340.f, 0.f, 1.35f); EvoScene::GaitPose(Gait, Stance, Pose); }
+	Pose.Tall = Model.Tall; Pose.Fly = Fly;
 	if (Dodge.bOn) { EvoScene::DodgePose(Dodge, Model.bJointed, Pose); }
 	SetActorLocationAndRotation(Location, FRotator(0, YawDegrees, 0));
 	ApplyPose(Pose);
@@ -202,7 +204,7 @@ void AEvoFighterVisual::GetBlade(EvoScene::FV3& Base, EvoScene::FV3& Tip) const
 	}
 	for (const EvoScene::FNode& Node : Model.Nodes)
 	{
-		if (Node.Kind != EvoScene::ENode::Arm) { continue; }
+		if (Node.Kind != EvoScene::ENode::Arm && Node.Kind != EvoScene::ENode::Fly) { continue; }
 		const EvoScene::FPlace Arm = EvoScene::PoseNode(Node, LastPose), Body = EvoScene::PoseNode(Model.Nodes[Node.Parent], LastPose);
 		EvoScene::FV3 Near, Far;
 		Near.X = Model.BladeLength * 0.42f; Far.X = Model.BladeLength;

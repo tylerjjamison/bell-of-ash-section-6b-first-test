@@ -63,6 +63,10 @@ public:
 	/** Set while they dodge. The whole body follows it instead of the walk */
 	EvoScene::FDodgeCue Dodge;
 	EvoScene::FCue Cue;
+	/** How they run, from DT_BoaGaits, and how they stand to fight. Fly is how far a sword nobody holds has left its owner */
+	EvoScene::FGait Gait;
+	EvoScene::FStance Stance;
+	float Fly = 0.f;
 	bool IsJointed() const { return Model.bJointed; }
 	/** How a long weapon sits in the hand, in degrees, and whether the hand is empty. Set them before Animate. */
 	float Grip = 0.f, GripRoll = 0.f;

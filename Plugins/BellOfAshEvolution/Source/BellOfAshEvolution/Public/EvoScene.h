@@ -74,7 +74,9 @@ namespace EvoScene
 		void Ribbon(FV3 A0, FV3 A1, FV3 B0, FV3 B1);				// one piece of a sword trail, both sides
 	};
 
-	enum class ENode { Fixed, Head, Leg, Strip, Arm, Shard, Banner, BigBell, Link, Bone, Grip, Halo };	// Grip is a weapon that turns in the hand, Halo a wheel that slowly turns
+	enum class ENode { Fixed, Head, Leg, Strip, Arm, Shard, Banner, BigBell, Link, Bone, Grip, Halo, Shin, Sleeve, Off, Elbow, Tail, Fly };	// Grip is a weapon that turns in the hand, Halo a wheel that slowly turns, Fly a sword nobody holds
+	// Sleeve is the bent arm behind the weapon: 0 above the elbow, 1 below. Off is every other arm: 0 left, 1 and 2 a lower pair. Elbow hangs from it
+	static constexpr float KneeDrop = 36, HipHeight = 72;
 	// Joints of a fighter who plays filmed movements (EvoMotion.h), then the pieces of their rope and the dart on its end
 	enum EBone { B_Pelvis, B_Chest, B_Head, B_UpperArmL, B_ForearmL, B_UpperArmR, B_ForearmR, B_ThighL, B_ShinL, B_ThighR, B_ShinR, B_Rope, NumRope = 28, B_Dart = B_Rope + NumRope, NumBones };
 	struct FNode
@@ -82,13 +84,15 @@ namespace EvoScene
 		ENode Kind = ENode::Fixed;
 		int Parent = -1, Index = 0;
 		FV3 Pivot; FTurn Rest;
+		float Long = 37;	// an arm's reach from shoulder to hand
 		FPart Parts[NumSlots];
 		bool bCrisp = false;	// jewelry and rope: too fine to be pressed by hand, so Sculpt leaves it alone
 	};
-	struct FModel { std::vector<FNode> Nodes; float BladeLength = 0, Grain = 0; bool bJointed = false; FV3 Glass{ 13.6f, 0, 54 }; };	// Grain picks where the cracks run. Glass is where a carried lamp shines, on the piece that hangs
+	struct FModel { std::vector<FNode> Nodes; float BladeLength = 0, Grain = 0, Tall = 1; bool bJointed = false, bKnees = false; FV3 Glass{ 13.6f, 0, 54 }; };	// Grain picks where the cracks run. Glass is where a carried lamp shines, on the piece that hangs
 
 	struct FPose { float SwingYaw = 0, SwingPitch = 0, Lean = 0, Spin = 0, Run = 0, Phase = 0, Time = 0, Trail = 0, Reach = 0, Grip = 0, GripRoll = 0; bool bBare = false; FPlace Bones[NumBones];
-		bool bDodge = false; FPlace Body; FTurn Legs[2], Neck; };	// a dodge moves the whole body, set by DodgePose in EvoMotion.h
+		bool bDodge = false; FPlace Body; FTurn Legs[2], Neck;	// a dodge moves the whole body, set by DodgePose in EvoMotion.h
+		float Knees[2] = {}, Pull = 0, Elbows[3] = { 25, 25, 25 }, Tall = 1, Sway = 0, Fly = 0; FTurn Offs[3]; };	// Pull is how far the weapon hand is drawn in, so the elbow bends
 	FPlace PoseNode(const FNode& N, const FPose& P);
 
 	void Sculpt(FModel& Model, const FLook& Look, float Detail);	// Detail is the longest edge left, in cm
@@ -99,6 +103,7 @@ namespace EvoScene
 	FModel BuildZenks();
 	FModel BuildShrimp();
 	FModel BuildCurseborn();
+	FModel BuildCast(const std::string& Class);	// the other sixteen, in EvoCast.inl. Empty when the name is not theirs
 	FModel BuildHero(const std::string& Class);	// by its row in DT_BoaClasses
 	FModel BuildOssric();
 	FModel BuildVesna();
