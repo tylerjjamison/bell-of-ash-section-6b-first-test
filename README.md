@@ -7,7 +7,7 @@ The first slice of the native port of version 17.3: **The Unbroken, the Zenks Pi
 **Status:** with the new dodging switched off, the fight rules match the browser game frame for frame, every spell and evolution included. The Unreal side has not yet been compiled or played on a Mac.
 
 ## Play it in a browser
-Open `Play.html` on a computer. No Unreal and no internet needed. It runs this game's own fight, animation, effects and camera code, with all four fighters and all three bosses, by keyboard and mouse, controller or touch. `bash Tools/Web/build.sh <work folder>` makes it again after a change to the code or the tables. The lighting and sound are the browser's own, so Unreal will look different.
+Open `Play.html` on a computer. No Unreal and no internet needed. It runs this game's own fight, animation, effects and camera code, with all four fighters and all three bosses, by keyboard and mouse, controller or touch. **Begin the climb** fights every boss in turn, saves as you go, and gives you a new power after each. **Fight one boss** lets you pick. To put it on itch.io, rename it to `index.html`, zip it and upload the zip as an HTML game. `bash Tools/Web/build.sh <work folder>` makes it again after a change to the code or the tables. The lighting and sound are the browser's own, so Unreal will look different.
 
 ## Run it on a Mac
 1. Install Unreal Engine 5.9 and Xcode, and open Xcode once.
@@ -28,8 +28,9 @@ On Windows, open the `.uproject`, say **Yes** to rebuilding, and press **Play**.
 | Guard, parry if timed | Shift | LB |
 | Dodge, hold to sprint | Space | B |
 | Lock on | Q or middle click | Click right stick |
-| Magic | X | X |
-| Second power, switch powers | C or V, T | LT, D-pad left |
+| Cast a spell | 1 to 8, and 9 for your fused one | |
+| Cast the last spell again | X | X |
+| Cast the next spell, choose the next spell | C or V, T | LT, D-pad left |
 | Shoot | R | Click left stick |
 | Flask | F | Y |
 | Rest at the lantern | E | A |
@@ -39,7 +40,7 @@ On Windows, open the `.uproject`, say **Yes** to rebuilding, and press **Play**.
 ### Touch screens
 Touch the screen and the buttons appear. Using a keyboard or controller hides them again.
 - **Left thumb:** put it down anywhere on the lower left to move.
-- **Right side:** Attack, Strong, Guard (tap just in time to parry, hold to block), Roll (hold to sprint), Magic, Shoot, Flask and Lock. Second and Switch appear once you have two powers.
+- **Right side:** Attack, Strong, Guard (tap just in time to parry, hold to block), Roll (hold to sprint), Magic, Shoot, Flask and Lock. Switch chooses the next spell. In the browser, tap a round icon to cast that spell.
 - **Drag anywhere else** to turn the camera.
 - **At the lantern:** Rest, Class, Build, Evolve, Boss and Watch. On the evolution ring, tap a power, then Take.
 
@@ -79,7 +80,12 @@ Each boss is a row of `DT_BoaBosses`, with its own strikes in `DT_BoaStrikes` an
 
 A build adds 10 points to a class. Strength raises weapon damage. Intelligence raises magic damage, and each point above 10 also adds focus, a longer Held Breath and stronger blows while it is held. **Fresh** adds nothing. The numbers are in `DT_BoaClasses`, `DT_BoaWeapons` and `DT_BoaBuilds`.
 
+### Difficulty
+**Easy**, **Normal**, **Hard** and **Brutal** are rows of `DT_BoaDifficulty`. Hard is the old Normal and Brutal is the old Hard. On Easy and Normal each fall makes the next try hurt a little less, up to five times. Playtesters beat a boss on the first try about 99% of the time on Easy, 82% on Normal and 44% on Hard.
+
 ### Spells and evolutions
+Every fighter knows all eight spells from the start. Your own is the strongest, and none is weaker than `SpellFloor`. Focus comes back slowly by itself, and faster when you land blows. `Tests/spells_test.cpp` checks this without Unreal.
+
 Every power is a spell and an always-on gift. Press **T** at the lantern to open the ring. The first evolution picks a second power, or your own again. The next two deepen one of the pair. Powers far from your own on the ring are weaker, and a vow gives full strength for one flask. The pair also fuses into one spell with its own name, such as Zenks's Blizzard.
 
 This test starts with all three evolutions, so every spell can be tried. Set *Starting Evolutions* to 0 in BP_BoaPawn to earn them by beating bosses. Names and colors are in `DT_BoaPowers` and `DT_BoaFusions`, numbers in `DT_BoaTuning`.

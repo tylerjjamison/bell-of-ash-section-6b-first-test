@@ -8,7 +8,7 @@ static void Check(bool bOk, const char* What) { ++Checks; if (!bOk) { ++Fails; s
 int main(int, char** Arg)
 {
 	const std::string Dir = Arg[1]; FSim S; int Count[64] = {};
-	const auto Set = [&](EBoss State, int Phase = 1) { S = FSim(); S.C = LoadBoa(Dir, 1, "Unbroken", "Corvane"); S.Reset(5); S.B.bActive = true; S.B.Phase = Phase; S.B.State = State; S.B.T = 0; S.P.X = S.B.X - 60; S.P.Y = S.B.Y; S.P.Face = 0; S.B.Face = 3.14159; for (int& N : Count) N = 0; };
+	const auto Set = [&](EBoss State, int Phase = 1) { S = FSim(); S.C = LoadBoa(Dir, 2, "Unbroken", "Corvane"); S.Reset(5); S.B.bActive = true; S.B.Phase = Phase; S.B.State = State; S.B.T = 0; S.P.X = S.B.X - 60; S.P.Y = S.B.Y; S.P.Face = 0; S.B.Face = 3.14159; for (int& N : Count) N = 0; };
 	const auto Run = [&](int Steps) { for (int I = 0; I < Steps; ++I) { S.Tick(); for (const FEvent& E : S.Events) ++Count[int(E.Kind)]; S.Events.clear(); } };
 	const auto Saw = [&](EEvent E) { return Count[int(E)]; };
 

@@ -25,7 +25,7 @@ int main(int Args, char** Arg)
 	while (In >> Word)
 	{
 		int Level, Count; unsigned Seed; In >> Level >> Seed >> Count; ++Fights;
-		Boa::FSim S; S.C = LoadBoa(Arg[1], Level, Args > 3 ? Arg[3] : "Unbroken");
+		Boa::FSim S; S.C = LoadBoa(Arg[1], Level, Args > 3 ? Arg[3] : "Unbroken"); static const Boa::FDifficulty Was[] = { { .6, .8, .3, 1.3, 5 }, { 1, 1, .24, 1, 4 }, { 1.4, 1.2, .18, .85, 3 } }; S.C.Level = Was[Level];	// 17.3 difficulties
 		std::string Here = __FILE__; Here = Here.substr(0, Here.find_last_of('/') + 1);
 		for (FRow& R : Csv(Here + "original_17_3.csv")) S.C.T.Set(R["---"], std::strtod(R["Value"].c_str(), nullptr));
 		if (bBrain) S.C.T.Brain = 1;

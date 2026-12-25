@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Bell of Ash</title>
-<meta name="claude:search" content="Bell of Ash, a playable 3D boss-fight action game in the browser, in the style of a souls-like. Pick one of four fighters, including the Curseborn, and fight Ossric the Bellwarden, Vesna the Lamplighter or Corvane the Ossuary Saint with parries, rolls, magic and evolutions. Dark ember-lit stone arena. Works with keyboard and mouse, touch or a controller.">
+<meta name="claude:search" content="Bell of Ash, a playable 3D boss-fight action game in the browser, in the style of a souls-like. Pick one of four fighters, learn eight spells, and climb past Ossric the Bellwarden, Vesna the Lamplighter or Corvane the Ossuary Saint with parries, rolls, magic and evolutions. Dark ember-lit stone arena. Works with keyboard and mouse, touch or a controller.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <style>
 @font-face{font-family:Fell;src:url(data:font/woff2;base64,{{IMFeENsc28P}})}
@@ -17,37 +17,48 @@ button{font:700 max(14px,calc(25*var(--u)))/1.1 Sans,sans-serif;color:var(--ink)
 button:hover{background:#4a2030}button:focus-visible{outline:3px solid #ffd36b;outline-offset:2px}button[aria-pressed=true]{background:#8f2a22}button:disabled{opacity:.38;cursor:default}
 button.go{background:var(--ember);color:#1c0803;text-align:center}button.go:hover{background:#ffa765}
 .panel{position:absolute;z-index:3}
-#menu{inset:0;display:flex;align-items:center;padding:0 max(18px,calc(70*var(--u)));background:linear-gradient(90deg,rgba(10,3,8,.93),rgba(10,3,8,.78) 32%,rgba(10,3,8,0) 62%)}
-#menu>div{width:min(calc(640*var(--u)),100%);min-width:min(400px,100%);max-height:100%;overflow-y:auto;padding:10px 0;display:grid;gap:max(7px,calc(17*var(--u)))}
-#menu h1{font-size:max(38px,calc(112*var(--u)));margin-bottom:max(0px,calc(6*var(--u)))}
-.row{display:grid;gap:3px;grid-auto-flow:column;grid-auto-columns:1fr}#heroes{grid-auto-flow:row;grid-template-columns:1fr 1fr}
+#title{inset:0;display:grid;align-content:center;justify-items:start;gap:max(6px,calc(14*var(--u)));padding:0 max(22px,calc(110*var(--u)));background:linear-gradient(90deg,rgba(8,2,8,.82),rgba(8,2,8,.35) 45%,rgba(8,2,8,0) 70%)}
+#title h1{font-size:max(54px,calc(190*var(--u)));line-height:.86;text-shadow:0 0 calc(60*var(--u)) rgba(255,110,40,.45)}
+#title p{font:max(18px,calc(36*var(--u)))/1.2 FellI,serif;color:#e8d3b4;max-width:22em;margin-bottom:max(6px,calc(26*var(--u)))}
+#title button{width:max(220px,calc(430*var(--u)));font-size:max(17px,calc(32*var(--u)));min-height:max(44px,calc(72*var(--u)))}
+.low #title h1{font-size:56px}.low #title{gap:5px}.low #title p{margin-bottom:4px}.low #title button{min-height:40px}
+#menu{inset:0;display:flex;align-items:center;padding:0 max(18px,calc(70*var(--u)));background:linear-gradient(90deg,rgba(10,3,8,.93),rgba(10,3,8,.8) 34%,rgba(10,3,8,0) 62%)}
+#menu>div{width:min(calc(700*var(--u)),100%);min-width:min(420px,100%);max-height:100%;overflow-y:auto;padding:10px 0;display:grid;gap:max(7px,calc(16*var(--u)))}
+#menu h2{font-size:max(28px,calc(70*var(--u)))}
+.row{display:grid;gap:3px;grid-auto-flow:column;grid-auto-columns:1fr}#heroes,#foes{grid-auto-flow:row;grid-template-columns:1fr 1fr}
 .row button{padding-inline:max(9px,calc(16*var(--u)))}#levels button,#builds button{text-align:center;padding-inline:4px}
-.low #menu>div{gap:5px;padding:5px 0}.low #menu h1{font-size:28px}.low #menu button{min-height:34px}.low #gift,.low #best{display:none}.low .two{position:sticky;bottom:0}#who{font:max(16px,calc(29*var(--u)))/1.2 FellI,serif}#gift{font-size:max(14px,calc(22*var(--u)))}#best{color:var(--dim);font-size:max(13px,calc(21*var(--u)))}
-.two{display:grid;grid-template-columns:2fr 1fr;gap:3px}.two .go{font-size:max(18px,calc(34*var(--u)));min-height:max(46px,calc(74*var(--u)))}
-#pause,#won{inset:0;display:grid;place-items:center}#pause,#evolve{background:rgba(9,3,8,.72)}
+#who{font:max(17px,calc(31*var(--u)))/1.2 FellI,serif}#gift,#how{font-size:max(14px,calc(23*var(--u)));min-height:2.6em}#how,#best{color:var(--dim)}#how{min-height:0}#best{font-size:max(13px,calc(21*var(--u)))}
+#book{display:flex;gap:max(4px,calc(8*var(--u)))}#book canvas{width:max(30px,calc(54*var(--u)));height:max(30px,calc(54*var(--u)));cursor:pointer}
+.low #menu>div{gap:4px;padding:4px 0;min-width:min(400px,100%)}.low #menu h2{font-size:22px}.low #menu button{min-height:32px}.low #how,.low #best{display:none}.low #gift{min-height:0}.low .two{position:sticky;bottom:0}
+.two{display:grid;grid-template-columns:2fr 1fr 1fr;gap:3px}.two .go{font-size:max(18px,calc(34*var(--u)));min-height:max(46px,calc(74*var(--u)))}.two button{text-align:center;padding-inline:4px}
+#pause,#won,#story,#keys{inset:0;display:grid;place-items:center}#pause,#evolve,#keys{background:rgba(9,3,8,.78)}
 #pause>div,#won>div{display:grid;gap:max(8px,calc(16*var(--u)));width:min(92%,max(300px,calc(560*var(--u))));max-height:100%;overflow:auto;padding:12px}
+#story{background:#080308;text-align:center;z-index:5}#story>div{display:grid;gap:max(14px,calc(34*var(--u)));justify-items:center;width:min(88%,calc(1150*var(--u)));min-width:min(88%,300px)}
+#story p{font:max(22px,calc(48*var(--u)))/1.3 FellI,serif;text-wrap:balance;animation:rise 1.6s ease-out both}#story h2{font-size:max(26px,calc(60*var(--u)));color:#ffb36b}#story small{color:var(--dim);font-size:max(14px,calc(25*var(--u)))}#story button{min-width:max(180px,calc(330*var(--u)));text-align:center}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}}
+#keys>div{display:grid;gap:12px;max-height:100%;overflow:auto;padding:12px;font-size:max(14px,calc(24*var(--u)))}#keys table{border-spacing:0 max(2px,calc(5*var(--u)))}#keys td:first-child{color:#ffd36b;font-weight:700;padding-right:max(16px,calc(34*var(--u)));white-space:nowrap}
 h2{font-size:max(30px,calc(66*var(--u)))}#pause button,#won button{text-align:center}
 label{display:grid;grid-template-columns:7.5em 1fr;align-items:center;font-size:max(14px,calc(23*var(--u)))}input{accent-color:var(--ember);width:100%;height:max(26px,calc(36*var(--u)))}
 #won{background:radial-gradient(rgba(12,4,8,.88),rgba(12,4,8,.35) 75%);text-align:center}#grade{font:max(80px,calc(210*var(--u)))/.85 Fell,serif}
-dt,dd{white-space:nowrap}dl{display:flex;justify-content:center;gap:max(14px,calc(34*var(--u)))}dt{color:var(--dim);font-size:max(13px,calc(20*var(--u)))}dd{font-weight:700;font-size:max(16px,calc(28*var(--u)))}
+dt,dd{white-space:nowrap}dl{display:flex;justify-content:center;gap:max(12px,calc(28*var(--u)))}#won>div{width:min(94%,max(360px,calc(640*var(--u))))}dt{color:var(--dim);font-size:max(13px,calc(20*var(--u)))}dd{font-weight:700;font-size:max(16px,calc(28*var(--u)))}
 #evolve{inset:0;display:grid;grid-template-columns:1.1fr 1fr;align-items:center;gap:3%;padding:max(8px,calc(30*var(--u))) 4%}
 #ring{position:relative;height:min(94%,max(320px,calc(860*var(--u))))}#ring button{position:absolute;transform:translate(-50%,-50%);text-align:center;box-shadow:inset 0 -3px var(--c);width:max(92px,calc(176*var(--u)));padding:2px}
 #ring small{display:block;font-weight:400;font-size:.85em}#ring p{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:max(20px,calc(40*var(--u))) Fell,serif}
 #evolve>div:last-child{display:grid;gap:max(6px,calc(16*var(--u)));font-size:max(14px,calc(25*var(--u)))}#eFuse{font-family:FellI,serif;font-size:1.15em}#eLeft{color:#ffd36b}
 .acts{display:flex;flex-wrap:wrap;gap:3px}
-#hint{position:absolute;right:max(14px,calc(50*var(--u)));top:max(60px,calc(110*var(--u)));background:rgba(10,4,10,.66);padding:max(8px,calc(18*var(--u))) max(12px,calc(24*var(--u)));font-size:max(13px,calc(21*var(--u)));pointer-events:none;transition:opacity .6s;z-index:2}
-#hint.gone{opacity:0}#hint table{border-spacing:0 1px}#hint td:first-child{color:#ffd36b;font-weight:700;padding-right:14px}
 #stop{position:absolute;right:max(10px,calc(40*var(--u)));top:max(10px,calc(36*var(--u)));z-index:3;background:rgba(16,10,20,.6)}
 #load{position:absolute;inset:0;display:grid;place-items:center;font:26px/1.3 Fell,serif;background:#0b0509;padding:24px;text-align:center;z-index:9}
-@media(prefers-reduced-motion:reduce){#hint{transition:none}}
+@media(prefers-reduced-motion:reduce){#story p{animation:none}}
 </style></head><body>
 <div id="stage"><canvas id="view"></canvas><canvas id="hud"></canvas>
-<div id="menu" class="panel" hidden><div><h1>Bell of Ash</h1><div class="row" id="heroes"></div><p id="who"></p><p id="gift"></p><div class="row" id="foes"></div><div class="row" id="levels"></div><div class="row" id="builds"></div><div class="two"><button class="go" id="fight">Fight</button><button id="watch">Watch one</button></div><p id="best"></p></div></div>
-<div id="pause" class="panel" hidden><div><h2>Paused</h2><button class="go" id="resume">Keep fighting</button><button id="retry">Start this fight again</button><button id="quit">Change fighter or boss</button><label>Sounds<input type="range" id="vFx" min="0" max="1" step=".05"></label><label>Music<input type="range" id="vMusic" min="0" max="1" step=".05"></label><label>Camera speed<input type="range" id="vSens" min=".3" max="2.5" step=".1"></label></div></div>
+<div id="title" class="panel" hidden><h1>Bell of Ash</h1><p>Every bell in the keep has a warden. Climb, and silence them one by one.</p><button class="go" id="climb"></button><button id="anew" hidden>Start a new climb</button><button id="single">Fight one boss</button><button id="help">Controls and sound</button></div>
+<div id="menu" class="panel" hidden><div><h2 id="menuTitle"></h2><div class="row" id="heroes"></div><p id="who"></p><div id="book"></div><p id="gift"></p><div class="row" id="foes"></div><div class="row" id="levels"></div><p id="how"></p><div class="row" id="builds"></div><div class="two"><button class="go" id="fight">Fight</button><button id="watch">Watch</button><button id="back">Back</button></div><p id="best"></p></div></div>
+<div id="story" class="panel" hidden><div><p id="lore"></p><h2 id="foeName"></h2><small id="tally"></small><button class="go" id="on"></button></div></div>
+<div id="pause" class="panel" hidden><div><h2 id="pauseTitle">Paused</h2><button class="go" id="resume">Keep fighting</button><button id="retry">Start this fight again</button><button id="keysOpen">Controls</button><button id="quit">Leave the fight</button><label>Sounds<input type="range" id="vFx" min="0" max="1" step=".05"></label><label>Music<input type="range" id="vMusic" min="0" max="1" step=".05"></label><label>Camera speed<input type="range" id="vSens" min=".3" max="2.5" step=".1"></label></div></div>
+<div id="keys" class="panel" hidden><div><h2>Controls</h2><table id="keyTable"></table><button class="go" id="keysClose">Close</button></div></div>
 <div id="evolve" class="panel" hidden><div id="ring"></div><div><h2 id="eName"></h2><p id="eFuse"></p><p id="eArt"></p><p id="eOn"></p><p id="eLeft"></p><div class="acts"><button class="go" id="take">Take it</button><button id="vow">Swear a vow (one less flask)</button><button id="forget">Forget all</button><button id="close">Close</button></div></div></div>
 <div id="won" class="panel" hidden><div><div id="grade"></div><h2 id="wonTitle"></h2><dl id="stats"></dl><button class="go" id="next"></button><button id="again">Fight again</button><button id="leave">Change fighter or boss</button></div></div>
 <button id="stop" hidden>Pause</button>
-<div id="hint" hidden><table><tr><td>WASD, mouse</td><td>Move, look</td></tr><tr><td>Left click / J</td><td>Attack</td></tr><tr><td>Right click / K</td><td>Strong attack</td></tr><tr><td>Shift</td><td>Guard. Just in time: parry</td></tr><tr><td>Space</td><td>Dodge. Hold: sprint</td></tr><tr><td>Q</td><td>Lock on</td></tr><tr><td>X, C, T</td><td>Magic, second power, switch</td></tr><tr><td>R, F</td><td>Shoot, flask</td></tr><tr><td>Gold edge</td><td>Parry it</td></tr><tr><td>Red edge</td><td>Roll through it</td></tr><tr><td>White ring</td><td>Do not attack, wait</td></tr><tr><td>H</td><td>Show or hide this</td></tr></table></div>
 <div id="load">Lighting the lanterns</div></div>
 <script type="application/json" id="data">{{DATA}}</script><script type="text/plain" id="wasm">{{WASM}}</script><script>{{PAGE}}</script>
 </body></html>

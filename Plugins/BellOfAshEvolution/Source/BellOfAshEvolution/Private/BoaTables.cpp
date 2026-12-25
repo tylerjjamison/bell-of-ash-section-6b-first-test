@@ -86,7 +86,8 @@ bool UBoaTables::LoadFight(FName ClassRow, FName Difficulty, FName BuildRow, FNa
 	});
 	const FBoaDifficultyRow Level = Row<FBoaDifficultyRow>(TEXT("BoaDifficulty"), Difficulty);
 	Fight.Level.DamageTaken = Level.DamageTaken; Fight.Level.EnemyHealth = Level.EnemyHealth; Fight.Level.ParryWindow = Level.ParryWindow;
-	Fight.Level.BossRest = Level.BossRest; Fight.Level.Flasks = Level.Flasks;
+	Fight.Level.BossRest = Level.BossRest; Fight.Level.Flasks = Level.Flasks; Fight.Level.Mercy = Level.Mercy;
+	Fight.bBook = true;	// every fighter knows all eight spells
 	return Problems.Num() == 0;
 }
 
@@ -112,7 +113,7 @@ FString UBoaTables::FormName(const Boa::FSim& Sim) const
 }
 FString UBoaTables::ArtName(const Boa::FSim& Sim, Boa::EArt Art) const
 {
-	return Art == Boa::EArt::Fused ? FusionName(Sim.C.Principle, Sim.Second()) : PowerInfo(Art == Boa::EArt::Own ? Sim.C.Principle : Sim.Second()).Art;
+	return Art == Boa::EArt::Fused ? FusionName(Sim.C.Principle, Sim.Second()) : PowerInfo(Sim.Lead({ Art, Sim.Held().Which })).Art;
 }
 
 TArray<FName> UBoaTables::RowNames(const TCHAR* Table) const

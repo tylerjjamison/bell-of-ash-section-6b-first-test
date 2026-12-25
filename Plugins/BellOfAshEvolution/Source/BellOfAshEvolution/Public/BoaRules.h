@@ -51,7 +51,8 @@
 	X(CorvaneChoirAt) X(CorvaneChoirTime) X(CorvaneChoirRest) X(CorvaneChoirCount2) X(CorvaneChoirCount3) X(CorvaneGraveWait) \
 	X(CorvaneGraveSpeed) X(CorvaneGraveTurn) X(CorvaneGraveLife) X(CorvaneGraveDamage) X(CorvaneGraveFocus) X(CorvaneSink) \
 	X(CorvaneBuryEvery) X(CorvaneBuryAim) X(CorvaneBuryRise) X(CorvaneBuryCount) X(CorvaneBuryDamage) X(CorvaneBuryRadius) \
-	X(CorvaneBuryRest)
+	X(CorvaneBuryRest) \
+	X(SpellRegen) X(SpellFloor) X(MercyMost)
 
 namespace Boa
 {
@@ -77,7 +78,8 @@ namespace Boa
 	int RingGap(EPrinciple A, EPrinciple B);	// 0 to 4 steps
 	// One evolution. The first one picks a second power, the next two deepen one of the pair.
 	struct FEvolution { EPrinciple Power; bool bVow = false, bGift = false; };
-	enum class EArt { Own, Second, Fused };
+	enum class EArt { Own, Second, Fused, Free };	// Free is any spell in the book
+	struct FSpell { EArt Art = EArt::Own; EPrinciple Which = EPrinciple::Stillness; };
 	enum class EShape { Arc, Circle, Leap, Dash, Cast };
 	enum class ESpell { None, Bones, Scythe };	// what a Cast sets off
 	struct FStrike
@@ -102,7 +104,7 @@ namespace Boa
 	bool FindDeed(const std::string& Memory, EBoss& Out);	// what a row of DT_BoaStrings without strikes does
 	bool FindSpell(const std::string& Name, ESpell& Out);	// empty is None
 	bool FindFoe(const std::string& Name, EFoe& Out);		// by its row in DT_BoaBosses
-	struct FDifficulty { double DamageTaken = 1, EnemyHealth = 1, ParryWindow = 0, BossRest = 1; int Flasks = 0; };
+	struct FDifficulty { double DamageTaken = 1, EnemyHealth = 1, ParryWindow = 0, BossRest = 1; int Flasks = 0; double Mercy = 0; };
 	struct FConfig
 	{
 		FTuning T;
@@ -114,6 +116,7 @@ namespace Boa
 		FDifficulty Level;
 		double Vigor = 10, Endurance = 10, Strength = 10, Intelligence = 10;
 		std::vector<FEvolution> Path;
+		bool bBook = false;						// knows all eight spells from the start
 		EFoe Foe = EFoe::Ossric;
 		EPrinciple Gift = EPrinciple::Anger;	// the power this boss held
 		int FindStrike(const std::string& Name) const;
@@ -184,6 +187,8 @@ namespace Boa
 		double Now = 0, Stop = 0, RollHabit = 0;
 		bool bLock = false;
 		EArt Chosen = EArt::Own;		// what Magic casts. Magic2 casts the next one
+		EPrinciple Free = EPrinciple::Stillness;	// the spell Chosen means when it is EArt::Free
+		int Falls = 0;					// deaths to this boss. Each makes the next try a little gentler
 		int Points = 0;					// evolutions waiting at the lantern
 		bool bBossGift = false;			// a boss fell, so the power they held is easier to grasp
 		EPrinciple GiftOf = EPrinciple::Anger;
@@ -213,6 +218,16 @@ namespace Boa
 		int MaxFlasks() const;							// each vow costs one
 		std::vector<EArt> Arts() const;
 		EArt Next() const;								// the art Magic2 casts
+		// ---------- The spell book ----------
+		std::vector<FSpell> Book() const;				// all eight from your own round the ring, then the fused art if you have one
+		FSpell Held() const { return bTaken ? Taken : FSpell{ Chosen, Free }; }
+		void Pick(FSpell Spell);						// waits for a cast in progress to finish
+		void PickNext();
+		double Cost(FSpell Spell) const { return Spell.Art == EArt::Free ? PowerCost(Spell.Which) : ArtCost(Spell.Art); }
+		bool CanCast(FSpell Spell) const { return P.Focus >= Cost(Spell) && (P.HP > C.T.RageFloor || !(Spell.Art == EArt::Free ? Spell.Which == EPrinciple::Anger : Uses(Spell.Art, EPrinciple::Anger))); }
+		EPrinciple Lead(FSpell Spell) const { return Spell.Art == EArt::Free ? Spell.Which : Spell.Art == EArt::Own ? C.Principle : Second(); }	// whose color it wears
+		EPrinciple Lead() const { return Lead(Held()); }
+		double Mercy() const { return 1 - C.Level.Mercy * std::min(double(Falls), C.T.MercyMost); }
 		std::vector<EPrinciple> Parts(EArt Art) const;	// a fused art sets off both powers
 		bool Uses(EArt Art, EPrinciple Which) const;
 		bool Casting(EPrinciple Which) const { return P.State == EPlayer::Cast && !P.bShot && Uses(P.Art, Which); }
@@ -243,6 +258,8 @@ namespace Boa
 		void MoveP(double DX, double DY);
 		bool WalkP(double X, double Y) const;
 		bool Try(EAct Act, double IX, double IY, bool bMoving);
+		FSpell Taken; bool bTaken = false;
+		void TakeUp() { if (bTaken) { bTaken = false; Chosen = Taken.Art; Free = Taken.Which; } }
 		bool Cast(bool bShot, EArt Art, double IX, double IY, bool bMoving);
 		bool InArc(double X, double Y, double R, double Face, double TX, double TY, double TR, double Reach, double Arc) const;
 		void HurtP(double Damage, double FX, double FY, bool bFromBoss, bool bParryable);

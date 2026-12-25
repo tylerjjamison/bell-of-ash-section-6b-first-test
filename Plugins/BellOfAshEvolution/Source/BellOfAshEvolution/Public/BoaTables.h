@@ -130,6 +130,7 @@ struct BELLOFASHEVOLUTION_API FBoaDifficultyRow : public FTableRowBase
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double ParryWindow = 0.24;
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double BossRest = 1.0;
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") int32 Flasks = 4;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double Mercy = 0.0;	// how much less each fall makes the next try hurt
 };
 
 // Table: DT_BoaClasses

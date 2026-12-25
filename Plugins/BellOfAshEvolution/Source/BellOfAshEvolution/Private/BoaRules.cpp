@@ -89,11 +89,11 @@ namespace Boa
 	{
 		if (!NearLantern() || !MayEvolve(Which) || (bVow && !MayVow(Which))) return false;
 		C.Path.push_back({ Which, bVow, bBossGift && Which == GiftOf });
-		--Points; bBossGift = false; Chosen = EArt::Fused; P.Flasks = MaxFlasks();
+		--Points; bBossGift = false; Chosen = EArt::Fused; bTaken = false; P.Flasks = MaxFlasks();
 		Say(EEvent::Evolved, P.X, P.Y);
 		return true;
 	}
-	void FSim::Forget() { Points += Stage(); C.Path.clear(); Chosen = EArt::Own; P.Flasks = MaxFlasks(); }
+	void FSim::Forget() { Points += Stage(); C.Path.clear(); Chosen = C.bBook ? EArt::Free : EArt::Own; Free = C.Principle; bTaken = false; P.Flasks = MaxFlasks(); }
 	std::vector<EArt> FSim::Arts() const
 	{
 		if (Stage() == 0) return { EArt::Own };
@@ -108,10 +108,26 @@ namespace Boa
 	std::vector<EPrinciple> FSim::Parts(EArt Art) const
 	{
 		if (Art == EArt::Own) return { C.Principle };
+		if (Art == EArt::Free) return { Free };
 		if (Art == EArt::Second || Second() == C.Principle) return { Second() };
 		return { C.Principle, Second() };
 	}
-	bool FSim::Uses(EArt Art, EPrinciple Which) const { return (Art != EArt::Second && Which == C.Principle) || (Art != EArt::Own && Which == Second()); }
+	bool FSim::Uses(EArt Art, EPrinciple Which) const { return Art == EArt::Free ? Which == Free : (Art != EArt::Second && Which == C.Principle) || (Art != EArt::Own && Which == Second()); }
+	std::vector<FSpell> FSim::Book() const
+	{
+		std::vector<FSpell> All;
+		if (!C.bBook) { for (EArt Art : Arts()) All.push_back({ Art, Art == EArt::Own ? C.Principle : Second() }); return All; }
+		for (int I = 0; I < Powers; ++I) All.push_back({ EArt::Free, EPrinciple((int(C.Principle) + I) % Powers) });
+		if (Stage() > 0) All.push_back({ EArt::Fused, Second() });	// last, so the other keys never move
+		return All;
+	}
+	void FSim::Pick(FSpell Spell) { Taken = Spell; bTaken = true; if (P.State != EPlayer::Cast) TakeUp(); }
+	void FSim::PickNext()
+	{
+		const std::vector<FSpell> All = Book(); const FSpell Mine = Held(); size_t At = 0;
+		for (size_t I = 0; I < All.size(); ++I) if (All[I].Art == Mine.Art && (Mine.Art != EArt::Free || All[I].Which == Mine.Which)) At = I + 1;
+		Pick(All[At % All.size()]);
+	}
 	double FSim::PowerCost(EPrinciple Which) const
 	{
 		const double Costs[] = { C.T.CinderCost, C.T.SunCost, 0, C.T.GaleCost, C.T.TideCost, C.T.RimeCost, C.T.BreathCost, C.T.CutCost };	// Anger is paid in health
@@ -119,7 +135,7 @@ namespace Boa
 	}
 	double FSim::ArtCost(EArt Art) const
 	{
-		if (Art != EArt::Fused) return PowerCost(Art == EArt::Own ? C.Principle : Second());
+		if (Art != EArt::Fused) return PowerCost(Art == EArt::Own ? C.Principle : Art == EArt::Free ? Free : Second());
 		const double Whole = Second() == C.Principle ? PowerCost(C.Principle) * C.T.PureCost : (PowerCost(C.Principle) + PowerCost(Second())) * C.T.FusedCost;
 		return std::min(C.T.FusedCostMost, std::floor(Whole + .5));
 	}
@@ -130,7 +146,7 @@ namespace Boa
 	{
 		Seed_ = Seed ? Seed : 1; Now = 0; Stop = 0; RollHabit = 0; bLock = false; Want = EAct::None; WantAt = GuardAt = GuardPressed = DodgeAt = -9;
 		bGuard = bDodge = bDodgeWait = bWinded = false;
-		P = FPlayer(); Habits = FHabits(); P.Focus = C.T.FocusStart;
+		P = FPlayer(); Habits = FHabits(); P.Focus = C.T.FocusStart; TakeUp(); if (C.bBook && Chosen == EArt::Own) { Chosen = EArt::Free; Free = C.Principle; }
 		Events.clear(); Shots.clear();
 		Respawn(); Events.clear();
 	}
@@ -144,7 +160,7 @@ namespace Boa
 		P.X = C.T.StartX; P.Y = Room.Y; P.Face = 0; bLock = false;
 		P.HP = P.HPShown = MaxHP(); P.Stamina = MaxStamina(); P.Flasks = MaxFlasks(); Start(EPlayer::Idle);
 		if (B.bAlive) ResetBoss();
-		ClearHazards(); Shots.clear(); Cinders.clear(); Wells.clear(); P.Breath = 0; P.Riposte = 0; P.Slip = 0; P.Focus = std::max(C.T.FocusStart, P.Focus);
+		ClearHazards(); Shots.clear(); Cinders.clear(); Wells.clear(); P.Breath = 0; P.Riposte = 0; P.Slip = 0; P.Focus = C.bBook ? MaxFocus() : std::max(C.T.FocusStart, P.Focus);
 		Say(EEvent::Respawn, P.X, P.Y);
 	}
 	bool FSim::NearLantern() const { return P.State != EPlayer::Dead && !B.bActive && Len(P.X - (C.T.StartX - 45), P.Y - Room.Y) < 90; }
@@ -152,7 +168,7 @@ namespace Boa
 	{
 		if (!NearLantern()) return false;
 		if (!B.bAlive) { B.bAlive = true; }
-		const double Focus = P.Focus; Respawn(); P.Focus = std::max(Focus, C.T.FocusStart);
+		const double Focus = P.Focus; Respawn(); if (!C.bBook) P.Focus = std::max(Focus, C.T.FocusStart);
 		return true;
 	}
 
@@ -207,13 +223,14 @@ namespace Boa
 		if (bLock) P.Face = std::atan2(B.Y - P.Y, B.X - P.X); else if (bMoving) P.Face = std::atan2(IY, IX);
 		if (bRage) P.HP -= C.T.RageCost;
 		P.Spent = P.Focus; P.Focus = bCut ? 0 : P.Focus - Cost;
-		P.Art = Art; P.Share = bShot || Art != EArt::Fused ? 1 : Second() == C.Principle ? C.T.PurePower : C.T.FusedPower; P.bShot = bShot; P.bCastDone = false; Start(EPlayer::Cast); P.StaminaWait = C.T.StaminaDelay;
+		P.Art = Art; P.Share = bShot || (Art != EArt::Fused && Art != EArt::Free) ? 1 : Art == EArt::Free ? std::max(1.0, C.T.SpellFloor / Power(Free)) : Second() == C.Principle ? C.T.PurePower : C.T.FusedPower; P.bShot = bShot; P.bCastDone = false; Start(EPlayer::Cast); P.StaminaWait = C.T.StaminaDelay;
 		if (!bShot && Uses(Art, EPrinciple::Wind)) { P.RollDir = bMoving && !bLock ? std::atan2(IY, IX) : P.Face; Say(EEvent::Gale, P.X, P.Y, P.RollDir); return true; }
 		Say(EEvent::Cast, P.X, P.Y, P.Face);
 		return true;
 	}
 	bool FSim::Try(EAct Act, double IX, double IY, bool bMoving)
 	{
+		TakeUp();
 		if (Act == EAct::Roll)
 		{
 			if (P.Stamina <= 0) return false;
@@ -234,6 +251,7 @@ namespace Boa
 		if (Act == EAct::Magic || Act == EAct::Shot) return Cast(Act == EAct::Shot, Chosen, IX, IY, bMoving);
 		if (Act == EAct::Magic2)
 		{
+			if (C.bBook) { PickNext(); TakeUp(); return Cast(false, Chosen, IX, IY, bMoving); }
 			if (Stage() == 0) { Say(EEvent::OneArt, P.X, P.Y); return true; }
 			return Cast(false, Next(), IX, IY, bMoving);
 		}
@@ -266,7 +284,7 @@ namespace Boa
 			if (C.T.SlipTime > 0 && P.State == EPlayer::Roll) { P.Slip = C.T.SlipTime; P.Focus = std::min(MaxFocus(), P.Focus + C.T.SlipFocus); Say(EEvent::Slip, P.X, P.Y, P.RollDir); }
 			return;
 		}
-		D *= C.Level.DamageTaken;
+		D *= C.Level.DamageTaken * Mercy();
 		const bool bFront = std::fabs(Wrap(std::atan2(FY - P.Y, FX - P.X) - P.Face)) < C.T.FrontAngle;
 		const double A = std::atan2(P.Y - FY, P.X - FX);
 		if (P.State == EPlayer::Block && bFront)
@@ -295,10 +313,10 @@ namespace Boa
 	{
 		if (P.State == EPlayer::Dead || P.bSafe) return;
 		if (B.bActive && B.bAlive) ++B.HitsTaken;
-		P.HP -= D * C.Level.DamageTaken; Say(EEvent::Burned, P.X, P.Y);
+		P.HP -= D * C.Level.DamageTaken * Mercy(); Say(EEvent::Burned, P.X, P.Y);
 		if (P.HP <= 0) { P.HP = 0; Die(); }
 	}
-	void FSim::Die() { Start(EPlayer::Dead); bLock = false; Say(EEvent::Died, P.X, P.Y); }
+	void FSim::Die() { ++Falls; Start(EPlayer::Dead); bLock = false; Say(EEvent::Died, P.X, P.Y); }
 
 	void FSim::UpdateCast()
 	{
@@ -985,8 +1003,10 @@ namespace Boa
 		Cause = "";
 		UpdateHabits();
 		RollHabit *= std::exp(-Step / 10);
+		if (P.State != EPlayer::Cast) TakeUp();
 		UpdatePlayer();
 		UpdateArts();
+		if (C.bBook && P.State != EPlayer::Dead) P.Focus = std::min(std::max(P.Focus, MaxFocus()), P.Focus + C.T.SpellRegen * Step);
 		const double World = Step * (P.Breath > 0 ? C.T.BreathSlow : 1);
 		if (C.Foe == EFoe::Vesna) UpdateFire(World);
 		if (C.Foe == EFoe::Corvane) UpdateGrave(World);

@@ -18,7 +18,8 @@ struct FGame
 {
 	FTables Tab; ABoaPawn Pw; FCam Cam; FLight Spell, Lamp; AEvoFx Fx; AEvoFighterVisual Hero, Foe;
 	FArena Arena; FModel Room; std::vector<FV3> Fires; FV3 Lantern;
-	bool bWatched = false; int Deaths = 0, Wins = 0;
+	bool bWatched = false; int BossAt = 0, Deaths = 0, Wins = 0;
+	std::string By;	// what hurt you last, for the advice after a death
 	double WonTime = 0; int WonHits = 0, WonParries = 0, WonFlasks = 0;
 };
 static FGame* G = nullptr;
@@ -39,13 +40,13 @@ static std::vector<FV3> FiresAt() { std::vector<FV3> O; for (double A : Boa::Bra
 // Tester is a row of DT_BoaTesters counted from 0, or -1 for a person. Keep holds on to the evolutions you have.
 OUT(start) void Start(int Class, int Boss, int Level, int Build, int Tester, int Points, int Keep, unsigned Seed)
 {
-	std::vector<Boa::FEvolution> Path; Boa::EArt Chosen = Boa::EArt::Own; Boa::EPrinciple GiftOf = Boa::EPrinciple::Anger; bool bGift = false;
-	if (G && Keep) { const auto& S = G->Pw.Sim; Path = S.C.Path; Chosen = S.Chosen; Points = S.Points; bGift = S.bBossGift; GiftOf = S.GiftOf; }
-	delete G; G = new FGame(); Snds.clear();
+	std::vector<Boa::FEvolution> Path; Boa::EArt Chosen = Boa::EArt::Own; Boa::EPrinciple GiftOf = Boa::EPrinciple::Anger; bool bGift = false; int Falls = 0; Boa::EPrinciple Free = Boa::EPrinciple::Stillness;
+	if (G && Keep) { Free = G->Pw.Sim.Free; if (G->BossAt == Boss) { Falls = G->Pw.Sim.Falls; } const auto& S = G->Pw.Sim; Path = S.C.Path; Chosen = S.Chosen; Points = S.Points; bGift = S.bBossGift; GiftOf = S.GiftOf; }
+	delete G; G = new FGame(); G->BossAt = Boss; Snds.clear();
 	FTables& Tab = G->Tab; Tab.Load("", Heroes[Class], Level, Foes[Boss]);
 	FRow Extra = Csv("/DT_BoaBuilds.csv").at(size_t(Build)); const auto N = [&](const char* K) { return std::atof(Extra.at(K).c_str()); };
 	Tab.Fight.Vigor += N("Vigor"); Tab.Fight.Endurance += N("Endurance"); Tab.Fight.Strength += N("Strength"); Tab.Fight.Intelligence += N("Intelligence");
-	ABoaPawn& Pw = G->Pw; Pw.Tables = &Tab; Pw.Sim.C = Tab.Fight; Pw.Sim.C.Path = Path; Pw.Sim.Chosen = Chosen; Pw.Sim.Points = Points; Pw.Sim.bBossGift = bGift; Pw.Sim.GiftOf = GiftOf;
+	ABoaPawn& Pw = G->Pw; Pw.Tables = &Tab; Pw.Sim.C = Tab.Fight; Pw.Sim.C.Path = Path; Pw.Sim.C.bBook = true; Pw.Sim.Chosen = Chosen; Pw.Sim.Free = Free; Pw.Sim.Falls = Falls; Pw.Sim.Points = Points; Pw.Sim.bBossGift = bGift; Pw.Sim.GiftOf = GiftOf;
 	G->Lantern = LanternAt(Tab.Fight); G->Fires = FiresAt(); G->Arena = BuildArena(RoomWide, G->Lantern, Tab.Look); G->Room = BuildBellRoom(RoomWide, G->Lantern, G->Fires);
 	for (FModel* M : { &G->Arena.Model, &G->Room }) { for (auto& Node : M->Nodes) { for (auto& Part : Node.Parts) { Part.Clear(); } } }
 	G->Hero.Model = BuildHero(Heroes[Class]); G->Foe.Model = BuildBoss(Foes[Boss]);
@@ -103,8 +104,7 @@ static unsigned Shown(bool bPlaying)
 {
 	using Boa::Bit; using Boa::ETouch;
 	const Boa::FSim& S = G->Pw.Sim; if (!bPlaying || G->bWatched) { return 0; }
-	unsigned Out = Boa::FightTouches;
-	if (S.Stage() > 0) { Out |= Bit(ETouch::Magic2) | Bit(ETouch::Switch); }
+	unsigned Out = Boa::FightTouches & ~Bit(ETouch::Switch);	// the page draws the spell book itself
 	if (S.NearLantern()) { Out |= Bit(ETouch::Rest) | Bit(ETouch::Evolve) | Bit(ETouch::Class); }
 	return Out;
 }
@@ -129,8 +129,14 @@ OUT(input) int Input(float Ahead, float Side, float Yaw, float Pitch, unsigned H
 	if (Hit(64, ETouch::Lock)) { S.ToggleLock(); }
 	if (Hit(128, ETouch::Rest) && S.Rest()) { Pw.bCameraPlaced = false; Pw.HandleEvents(); }
 	if (Presses & 512) { Pw.Yaw += UE_PI; S.bLock = false; }
-	if (Hit(256, ETouch::Switch)) { if (S.Stage() == 0) { Pw.Say(bTouch ? "OneArtTouch" : "OneArt"); } else { S.Chosen = S.Next(); Pw.RefreshMagic(); Pw.MessageText = G->Tab.ArtName(S, S.Chosen); Pw.MessageAge = 0; } }
+	if (Hit(256, ETouch::Switch)) { S.PickNext(); Pw.RefreshMagic(); }
 	return Touch.Pressed(ETouch::Evolve) ? 1 : Touch.Pressed(ETouch::Class) ? 2 : 0;
+}
+// Casts a page of the book, counted from 0, or only takes it in hand
+OUT(spell) void Spell(int I, int Cast)
+{
+	ABoaPawn& Pw = G->Pw; const auto Book = Pw.Sim.Book(); if (G->bWatched || I < 0 || size_t(I) >= Book.size()) { return; }
+	Pw.Sim.Pick(Book[size_t(I)]); if (Cast) { Pw.Sim.Press(Boa::EAct::Magic); } Pw.RefreshMagic();
 }
 OUT(letGo) void LetGo() { G->Pw.Sim.ReleaseAll(); G->Pw.Sim.MoveX = G->Pw.Sim.MoveY = 0; Touch.Clear(); for (auto& F : Fingers) { F.bDown = false; } }
 
@@ -180,6 +186,7 @@ OUT(frame) const char* Frame(float Dt, float Aspect, int bPlaying)
 		for (const auto& E : S.Events)
 		{
 			Kinds.push_back(int(E.Kind)); if (E.Kind == Boa::EEvent::Died) { ++G->Deaths; }
+			if (E.Kind == Boa::EEvent::Hurt || E.Kind == Boa::EEvent::GuardBreak) { const auto* K = S.Strike(); G->By = *S.Cause ? S.Cause : K ? (K->bParryable ? "gold" : "red") : "ring"; } else if (E.Kind == Boa::EEvent::Burned) { G->By = "fire"; }
 			if (E.Kind == Boa::EEvent::Won) { ++G->Wins; G->WonTime = S.B.FightTime; G->WonHits = S.B.HitsTaken; G->WonParries = S.B.Parries; G->WonFlasks = S.B.FlasksUsed; }
 		}
 		Pw.HandleEvents();
@@ -209,12 +216,14 @@ OUT(frame) const char* Frame(float Dt, float Aspect, int bPlaying)
 	Text = "{"; Add("\"ends\":[%zu,%zu,%zu,%zu],\"eye\":[%.2f,%.2f,%.2f],\"to\":[%.2f,%.2f,%.2f],\"fov\":%.2f,\"flash\":%.3f,\"dread\":%.3f,\"calm\":%.3f,\"gloom\":%.3f,", Ends[0], Ends[1], Ends[2], Ends[3], E.X, E.Y, E.Z, To.X, To.Y, To.Z, G->Cam.Fov, Pw.Flash, Pw.Dread, Pw.Calm, Pw.Gloom);
 	const FLight &L = G->Spell, &M = G->Lamp;
 	Add("\"light\":[%.2f,%.3f,%.3f,%.3f],\"lamp\":[%.2f,%.1f,%.1f,%.1f],\"hero\":[%.1f,%.1f],\"foe\":[%.1f,%.1f],\"face\":%.3f,", L.Intensity, L.C.R, L.C.G, L.C.B, M.Intensity, M.At.X, M.At.Y, M.At.Z, Pw.HeroAt.X, Pw.HeroAt.Y, Pw.BossAt.X, Pw.BossAt.Y, S.P.Face);
-	const auto PC = Tab.PowerColor(S.Chosen == Boa::EArt::Own ? S.C.Principle : S.Second());
-	Add("\"hp\":%.4f,\"hps\":%.4f,\"hw\":%.1f,\"st\":%.4f,\"sw\":%.1f,\"fo\":%.4f,\"fw\":%.1f,\"ac\":[%.3f,%.3f,%.3f],\"can\":%d,", S.P.HP / S.MaxHP(), S.P.HPShown / S.MaxHP(), S.MaxHP() * 3.6, S.P.Stamina / S.MaxStamina(), S.MaxStamina() * 3.6, S.P.Focus / S.MaxFocus(), S.MaxFocus() * 3.3, PC.R, PC.G, PC.B, S.P.Focus >= S.ArtCost() && (!S.Uses(S.Chosen, Boa::EPrinciple::Anger) || S.P.HP > S.C.T.RageFloor));
+	const auto PC = Tab.PowerColor(S.Lead());
+	Add("\"hp\":%.4f,\"hps\":%.4f,\"hw\":%.1f,\"st\":%.4f,\"sw\":%.1f,\"fo\":%.4f,\"fw\":%.1f,\"ac\":[%.3f,%.3f,%.3f],\"can\":%d,", S.P.HP / S.MaxHP(), S.P.HPShown / S.MaxHP(), S.MaxHP() * 3.6, S.P.Stamina / S.MaxStamina(), S.MaxStamina() * 3.6, S.P.Focus / S.MaxFocus(), S.MaxFocus() * 3.3, PC.R, PC.G, PC.B, S.CanCast(S.Held()));
 	Add("\"boss\":%d,\"alive\":%d,\"bh\":%.4f,\"bs\":%.4f,\"po\":%.4f,\"ph\":%d,\"fl\":%d,\"lock\":%d,\"near\":%d,\"pts\":%d,\"stage\":%d,\"dead\":%d,", S.B.bActive && S.B.bAlive, S.B.bAlive, S.B.HP / std::max(1., S.B.MaxHP), S.B.HPShown / std::max(1., S.B.MaxHP), S.B.State == Boa::EBoss::Broken ? 1 : S.B.Posture / 100, S.B.Phase, S.P.Flasks, S.bLock, S.NearLantern(), S.Points, S.Stage(), S.P.State == Boa::EPlayer::Dead);
 	Add("\"wins\":%d,\"deaths\":%d,\"time\":%.2f,\"won\":[%.2f,%d,%d,%d],\"ma\":%.3f,\"ba\":%.3f,", G->Wins, G->Deaths, S.B.FightTime, G->WonTime, G->WonHits, G->WonParries, G->WonFlasks, Pw.MessageAge, Pw.BannerAge);
-	Text += "\"form\":" + Quote(*Tab.FormName(S)) + ",\"art\":" + Quote(*Tab.ArtName(S, S.Chosen)) + ",\"title\":" + Quote(*Tab.Boss.Title) + ",\"msg\":" + Quote(*Pw.MessageText) + ",\"ban\":" + Quote(*Pw.BannerText) + ",\"sub\":" + Quote(*Pw.BannerSub);
+	Text += "\"form\":" + Quote(*Tab.FormName(S)) + ",\"art\":" + Quote(*Tab.ArtName(S, S.Held().Art)) + ",\"title\":" + Quote(*Tab.Boss.Title) + ",\"msg\":" + Quote(*Pw.MessageText) + ",\"ban\":" + Quote(*Pw.BannerText) + ",\"sub\":" + Quote(*Pw.BannerSub);
 	Add(",\"bc\":[%.3f,%.3f,%.3f]", Pw.BannerColor.R, Pw.BannerColor.G, Pw.BannerColor.B);
+	Text += ",\"book\":["; { bool bFirstPage = true; const auto H = S.Held(); for (const auto& Page : S.Book()) { Add("%s[%d,%d,%d,%.0f]", bFirstPage ? "" : ",", Page.Art == Boa::EArt::Fused ? 8 : int(Page.Which), S.CanCast(Page), Page.Art == H.Art && (H.Art != Boa::EArt::Free || Page.Which == H.Which), S.Cost(Page)); bFirstPage = false; } }
+	Add("],\"falls\":%d,\"mercy\":%.2f,\"by\":\"%s\",\"fused\":", S.Falls, S.Mercy(), G->By.c_str()); Text += Quote(S.Stage() ? *Tab.ArtName(S, Boa::EArt::Fused) : "");
 	Slot = 0; for (AEvoFighterVisual* V : { &G->Hero, &G->Foe }) { Add(",\"%s\":{\"hide\":%d,\"tint\":[%.3f,%.3f,%.3f,%.3f],\"heat\":%.3f,\"blade\":[%.3f,%.3f,%.3f,%.3f]}", Slot++ ? "him" : "me", V->bHidden, V->Tint.R, V->Tint.G, V->Tint.B, V->Amount, V->Heat, V->Blade.R, V->Blade.G, V->Blade.B, V->BladeGlow); }
 	Text += ",\"ev\":["; for (size_t I = 0; I < Kinds.size(); ++I) { Add("%s\"%s\"", I ? "," : "", EV[Kinds[I]]); }
 	Text += "],\"snd\":["; for (size_t I = 0; I < Snds.size(); ++I) { Add("%s[%d,%.3f,%.3f]", I ? "," : "", Snds[I].Kind, Snds[I].V, Snds[I].P); }

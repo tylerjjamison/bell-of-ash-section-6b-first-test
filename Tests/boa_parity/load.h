@@ -49,6 +49,6 @@ inline Boa::FConfig LoadBoa(const std::string& Dir, int Level, const std::string
 		if (S.Strikes.empty() && !Boa::FindDeed(S.Memory, S.Does)) { std::printf("no deed %s\n", S.Memory.c_str()); std::exit(2); }
 		S.Blocks = N(R, "Blocks"); S.Near = N(R, "Near"); S.Far = N(R, "Far"); S.Behind = N(R, "Behind"); S.MinPhase = int(N(R, "MinPhase")); S.MaxPhase = int(N(R, "MaxPhase")); S.bPunishHeal = R["bPunishHeal"] == "true"; S.Rush = N(R, "Rush"); S.Drinks = N(R, "Drinks"); S.Close = N(R, "Close"); S.MidRange = N(R, "Mid"); S.Distant = N(R, "Distant"); C.Strings.push_back(S);
 	}
-	FRow L = Csv(Dir + "/DT_BoaDifficulty.csv").at(size_t(Level)); C.Level = { N(L, "DamageTaken"), N(L, "EnemyHealth"), N(L, "ParryWindow"), N(L, "BossRest"), int(N(L, "Flasks")) };
+	FRow L = Csv(Dir + "/DT_BoaDifficulty.csv").at(size_t(Level)); C.Level = { N(L, "DamageTaken"), N(L, "EnemyHealth"), N(L, "ParryWindow"), N(L, "BossRest"), int(N(L, "Flasks")), N(L, "Mercy") };
 	return C;
 }

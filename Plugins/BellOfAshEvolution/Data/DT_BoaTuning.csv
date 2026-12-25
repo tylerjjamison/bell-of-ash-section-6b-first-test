@@ -300,3 +300,6 @@ CorvaneBuryCount,3,
 CorvaneBuryDamage,34,
 CorvaneBuryRadius,88,
 CorvaneBuryRest,1.7,The opening after the last one
+SpellRegen,4,New: focus that comes back each second when you know every spell
+SpellFloor,0.8,"New: a spell far from your nature is never weaker than this share. Your own is 1"
+MercyMost,5,New: falls that make the next try gentler

@@ -159,13 +159,14 @@ void ABoaPawn::Restart(FName ClassRow, FName BuildRow, FName BossRow)
 	const bool bSame = ClassRow == Was;
 	const std::vector<Boa::FEvolution> Path = Sim.C.Path;
 	const Boa::EArt Chosen = Sim.Chosen;
+	const Boa::EPrinciple Free = Sim.Free;
 	const int32 Points = bSame ? Sim.Points : FMath::Clamp(StartingEvolutions, 0, 3);
 	const bool bGift = bSame && Sim.bBossGift;
 	const Boa::EPrinciple GiftOf = Sim.GiftOf;
 	Build = BuildRow;
 	Sim = Boa::FSim();
 	Sim.C = Tables->Fight;
-	if (bSame) { Sim.C.Path = Path; Sim.Chosen = Chosen; }
+	if (bSame) { Sim.C.Path = Path; Sim.Chosen = Chosen; Sim.Free = Free; }
 	Sim.Points = Points; Sim.bBossGift = bGift; Sim.GiftOf = GiftOf;
 	Sim.Reset(static_cast<unsigned>(FMath::Rand()) + 1u);
 	HeroAt = HeroWas = BoaLook::At(Sim.P.X, Sim.P.Y); BossAt = BossWas = BoaLook::At(Sim.B.X, Sim.B.Y);
@@ -176,7 +177,7 @@ void ABoaPawn::Restart(FName ClassRow, FName BuildRow, FName BossRow)
 }
 void ABoaPawn::ClearEffects() { Spikes.Reset(); Cracks.Reset(); Trail.Reset(); Pulses.Reset(); Slashes.Reset(); }
 // Your color is the power you chose last
-void ABoaPawn::RefreshMagic() { Magic = Tables->PowerColor(Sim.Chosen == Boa::EArt::Own ? Sim.C.Principle : Sim.Second()); }
+void ABoaPawn::RefreshMagic() { Magic = Tables->PowerColor(Sim.Lead()); }
 
 // ---------- Evolving at the lantern ----------
 void ABoaPawn::OpenEvolution()
@@ -284,7 +285,8 @@ unsigned ABoaPawn::TouchButtons() const
 	if (bEvolving) { return Bit(ETouch::Take) | Bit(ETouch::Forget) | Bit(ETouch::Close) | (Sim.MayVow(Picked()) ? Bit(ETouch::Vow) : 0u); }
 	if (!TesterTitle.IsEmpty()) { return Bit(ETouch::Watch); }
 	unsigned Shown = Boa::FightTouches;
-	if (Sim.Stage() > 0) { Shown |= Bit(ETouch::Magic2) | Bit(ETouch::Switch); }
+	Shown |= Bit(ETouch::Switch);
+	if (Sim.Stage() > 0 && !Sim.C.bBook) { Shown |= Bit(ETouch::Magic2); }
 	if (Sim.NearLantern()) { Shown |= Bit(ETouch::Rest) | Bit(ETouch::Class) | Bit(ETouch::Build) | Bit(ETouch::Evolve) | Bit(ETouch::Boss) | Bit(ETouch::Watch); }
 	return Shown;
 }
@@ -374,8 +376,15 @@ void ABoaPawn::ReadInput(float DeltaSeconds)
 	if ((bKeys && (Pressed(EKeys::C) || Pressed(EKeys::V) || Pressed(EKeys::Gamepad_LeftTrigger))) || Touch.Pressed(Boa::ETouch::Magic2)) { Sim.Press(Boa::EAct::Magic2); }
 	if ((bKeys && (Pressed(EKeys::T) || Pressed(EKeys::Gamepad_DPad_Left))) || Touch.Pressed(Boa::ETouch::Switch))
 	{
-		if (Sim.Stage() == 0) { Say(bTouch ? TEXT("OneArtTouch") : TEXT("OneArt")); }
-		else { Sim.Chosen = Sim.Next(); RefreshMagic(); MessageText = Tables->ArtName(Sim, Sim.Chosen); MessageAge = 0.f; }
+		if (Sim.Stage() == 0 && !Sim.C.bBook) { Say(bTouch ? TEXT("OneArtTouch") : TEXT("OneArt")); }
+		else { Sim.PickNext(); RefreshMagic(); MessageText = Tables->ArtName(Sim, Sim.Held().Art); MessageAge = 0.f; }
+	}
+	// 1 to 9 cast straight from the book, in the order the HUD shows them
+	if (Sim.C.bBook)
+	{
+		const FKey Numbers[] = { EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five, EKeys::Six, EKeys::Seven, EKeys::Eight, EKeys::Nine };
+		const std::vector<Boa::FSpell> Book = Sim.Book();
+		for (size_t I = 0; I < Book.size(); ++I) { if (Pressed(Numbers[I])) { Sim.Pick(Book[I]); Sim.Press(Boa::EAct::Magic); RefreshMagic(); } }
 	}
 }
 
@@ -1307,10 +1316,23 @@ void ABoaHUD::DrawHUD()
 
 	{
 		// The spell in hand, bright when it can be cast
-		const bool bCan = P.Focus >= Sim.ArtCost() && (!Sim.Uses(Sim.Chosen, Boa::EPrinciple::Anger) || P.HP > Sim.C.T.RageFloor);
-		FLinearColor Ready = Pawn->Tables->PowerColor(Sim.Chosen == Boa::EArt::Own ? Sim.C.Principle : Sim.Second()); Ready.A = bCan ? 1.f : 0.4f;
+		const bool bCan = Sim.CanCast(Sim.Held());
+		FLinearColor Ready = Pawn->Tables->PowerColor(Sim.Lead()); Ready.A = bCan ? 1.f : 0.4f;
 		DrawRect(Ready, Edge * U, 166 * U, 12 * U, 12 * U);
-		Text(Pawn->Tables->ArtName(Sim, Sim.Chosen), Edge + 22.f, 158, 24, bCan ? BoaLook::Ink : Dim);
+		Text(Pawn->Tables->ArtName(Sim, Sim.Held().Art), Edge + 22.f, 158, 24, bCan ? BoaLook::Ink : Dim);
+		if (Sim.C.bBook && !Pawn->bEvolving)
+		{
+			// The whole book: one square for each spell, in its color, with the key that casts it
+			const std::vector<Boa::FSpell> Book = Sim.Book(); const Boa::FSpell Held = Sim.Held();
+			for (size_t I = 0; I < Book.size(); ++I)
+			{
+				const float X = Edge + static_cast<float>(I) * 46.f; const bool bHeld = Book[I].Art == Held.Art && (Held.Art != Boa::EArt::Free || Book[I].Which == Held.Which);
+				FLinearColor Mark = Pawn->Tables->PowerColor(Sim.Lead(Book[I])); Mark.A = Sim.CanCast(Book[I]) ? 0.9f : 0.25f;
+				if (bHeld) { DrawRect(BoaLook::Ink, (X - 3.f) * U, 193 * U, 44 * U, 44 * U); }
+				DrawRect(Navy, X * U, 196 * U, 38 * U, 38 * U); DrawRect(Mark, (X + 3.f) * U, 199 * U, 32 * U, 32 * U);
+				if (!bTouch) { Text(FString::Printf(TEXT("%d"), static_cast<int32>(I) + 1), X + 19.f, 201, 22, BoaLook::Ink, true); }
+			}
+		}
 	}
 	if (Pawn->bEvolving) { DrawEvolution(*Pawn, Wide); DrawTouch(*Pawn); return; }
 
@@ -1346,10 +1368,10 @@ void ABoaHUD::DrawHUD()
 	}
 	if (bTouch) { DrawTouch(*Pawn); return; }
 	if (!Pawn->bShowHelp) { Text(TEXT("H  Keys"), Wide - 160.f, 50, 22, Dim); return; }
-	const FString Magic = Sim.Stage() > 0 ? FString::Printf(TEXT("X  %s     C  %s     R  Shoot"), *Pawn->Tables->ArtName(Sim, Sim.Chosen), *Pawn->Tables->ArtName(Sim, Sim.Next())) : FString::Printf(TEXT("X  %s        R  Shoot"), *Pawn->Tables->ArtName(Sim, Sim.Chosen));
+	const FString Magic = Sim.C.bBook ? FString(TEXT("1 to 9  Spells        X  Last spell        R  Shoot")) : Sim.Stage() > 0 ? FString::Printf(TEXT("X  %s     C  %s     R  Shoot"), *Pawn->Tables->ArtName(Sim, Sim.Held().Art), *Pawn->Tables->ArtName(Sim, Sim.Next())) : FString::Printf(TEXT("X  %s        R  Shoot"), *Pawn->Tables->ArtName(Sim, Sim.Held().Art));
 	const TCHAR* Lines[] = {
 		TEXT("WASD  Move        Mouse  Camera"), TEXT("Left click / J  Attack (three-hit chain)"), TEXT("Right click / K  Strong attack"), TEXT("Shift  Guard. Just in time: parry"),
-		TEXT("Space  Dodge. Hold: sprint"), TEXT("Q / middle click  Lock on"), *Magic, TEXT("F  Flask        E  Rest at the lantern"), TEXT("At the lantern:  C  Class   V  Build   T  Evolve   N  Boss"), TEXT("T  Switch powers"), TEXT("P  Watch a playtester"), TEXT(""),
+		TEXT("Space  Dodge. Hold: sprint"), TEXT("Q / middle click  Lock on"), *Magic, TEXT("F  Flask        E  Rest at the lantern"), TEXT("At the lantern:  C  Class   V  Build   T  Evolve   N  Boss"), TEXT("T  Next spell        C  Cast the next one"), TEXT("P  Watch a playtester"), TEXT(""),
 		TEXT("Gold edge: parry it"), TEXT("Red edge: roll through it"), TEXT("White ring: do not attack, wait"), TEXT("H  Hide this") };
 	const float Left = Wide - 480.f;
 	DrawRect(Navy, Left * U, 40 * U, 430 * U, (UE_ARRAY_COUNT(Lines) * 29 + 24) * U);
@@ -1377,7 +1399,7 @@ void ABoaHUD::DrawTouch(const ABoaPawn& Pawn)
 		if (!(Shown & Boa::Bit(Which))) { continue; }
 		const Boa::FTouchSpot At = Boa::FTouchPad::Spot(Which, Pawn.TouchWide, Pawn.TouchMargin);
 		const bool bHeld = Pawn.Touch.Held(Which), bLit = Which == Boa::ETouch::Lock && Sim.bLock;
-		FLinearColor Rim = Which == Boa::ETouch::Magic ? Pawn.Tables->PowerColor(Sim.Chosen == Boa::EArt::Own ? Sim.C.Principle : Sim.Second()) : bLit ? BoaLook::Gold : BoaLook::Ink;
+		FLinearColor Rim = Which == Boa::ETouch::Magic ? Pawn.Tables->PowerColor(Sim.Lead()) : bLit ? BoaLook::Gold : BoaLook::Ink;
 		Rim.A = bHeld || bLit ? 0.8f : 0.3f;
 		const FLinearColor Fill = Which == Boa::ETouch::Light || Which == Boa::ETouch::Heavy ? FLinearColor(0.16f, 0.012f, 0.02f, 0.62f) : FLinearColor(0.01f, 0.008f, 0.02f, 0.62f);
 		Disc(At.X, At.Y, At.R, Rim);
