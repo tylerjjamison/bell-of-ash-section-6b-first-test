@@ -181,6 +181,8 @@ OUT(letGo) void LetGo() { G->Pw.Sim.ReleaseAll(); G->Pw.Sim.MoveX = G->Pw.Sim.Mo
 OUT(phase) void Phase(int To) { Boa::FBoss& B = G->Pw.Sim.B; B.Phase = To; B.bPending = true; B.HP = B.MaxHP * (To == 3 ? .33 : .66); B.State = Boa::EBoss::Rest; B.T = 0; B.Rest = 1; }
 
 // ---------- Evolving ----------
+// Only the checks use this: stand somewhere, look somewhere
+OUT(put) void Put(float X, float Y, float Yaw, float HP) { ABoaPawn& Pw = G->Pw; Pw.Sim.P.X = X; Pw.Sim.P.Y = Y; if (HP > 0) { Pw.Sim.P.HP = HP; } if (Yaw > -90) { Pw.Yaw = Yaw; Pw.Sim.P.Face = Yaw; Pw.bCameraPlaced = false; } }
 OUT(evolution) const char* Evolution()
 {
 	const Boa::FSim& S = G->Pw.Sim; Text = "{"; Add("\"own\":%d,\"second\":%d,\"stage\":%d,\"points\":%d,\"near\":%d,\"form\":", int(S.C.Principle), int(S.Second()), S.Stage(), S.Points, S.NearLantern());
