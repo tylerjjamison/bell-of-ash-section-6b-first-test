@@ -2,6 +2,7 @@
 // Low-poly models in plain C++ with no Unreal types. Sculpt then turns the plain shapes into hand-pressed ash.
 // Colors come from DT_Palette and settings from DT_Look. Only the shapes themselves are here.
 #include <string>
+#include <deque>
 #include <vector>
 
 #define EVO_PALETTE(X) \
@@ -91,7 +92,8 @@ namespace EvoScene
 		FPart Parts[NumSlots];
 		bool bCrisp = false;	// jewelry and rope: too fine to be pressed by hand, so Sculpt leaves it alone
 	};
-	struct FModel { std::vector<FNode> Nodes; float BladeLength = 0, Grain = 0, Tall = 1; bool bJointed = false, bKnees = false; FV3 Glass{ 13.6f, 0, 54 }; };	// Grain picks where the cracks run. Glass is where a carried lamp shines, on the piece that hangs
+	// Nodes is a deque, so a pointer to one part stays good while more are added
+	struct FModel { std::deque<FNode> Nodes; float BladeLength = 0, Grain = 0, Tall = 1; bool bJointed = false, bKnees = false; FV3 Glass{ 13.6f, 0, 54 }; };	// Grain picks where the cracks run. Glass is where a carried lamp shines, on the piece that hangs
 
 	struct FPose { float SwingYaw = 0, SwingPitch = 0, Lean = 0, Spin = 0, Run = 0, Phase = 0, Time = 0, Trail = 0, Reach = 0, Grip = 0, GripRoll = 0; bool bBare = false; FPlace Bones[NumBones];
 		bool bDodge = false; FPlace Body; FTurn Legs[2], Neck;	// a dodge moves the whole body, set by DodgePose in EvoMotion.h
