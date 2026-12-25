@@ -1,5 +1,7 @@
 # Bell of Ash in Unreal: version 42
 
+**Newest work: see [HANDOFF.md](HANDOFF.md).** The text below describes the version before the route.
+
 The first slice of the native port of version 17.3: **The Unbroken, the Zenks Pirate, the Religious Shrimp or the Curseborn against Ossric, the Bellwarden, Vesna, the Lamplighter, or Corvane, the Ossuary Saint**. It has stamina, dodge, parry, lock-on, spells of each fighter's own, evolutions and fused forms, a quick shot, flasks and Ossric's three phases, with his version 18 habits. The browser and Godot versions are separate and are not touched.
 
 **Bosses:** you start against Ossric. Press **N** at the lantern for Vesna, and again for Corvane.

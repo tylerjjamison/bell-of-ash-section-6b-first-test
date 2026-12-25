@@ -1,0 +1,14 @@
+const ok=(n,v,x)=>console.log(v?'ok    ':'FAILED',n,x??'');const e=(f,a)=>p.evaluate(f,a);
+await e(()=>{localStorage.clear();window.say=()=>{for(let i=0;i<6&&boa.mode=='story';i++)document.querySelector('#storyText .go').click();return boa.mode};window.ev=new Set;window.cues={};window.songs=new Set;
+const D=new Set,key=(c,on)=>{if(on==D.has(c))return;on?D.add(c):D.delete(c);window.dispatchEvent(new KeyboardEvent(on?'keydown':'keyup',{code:c,bubbles:true}))};
+window.pos=()=>[boa.F.hero[0]/2+2140,boa.F.hero[1]/2+500];
+window.at_=(x,y,a=0)=>{for(let i=0;i<3;i++){boa.X.put(x,y,a,100);boa.frame(.034,false)}};window.st=(n,keys='',tap='',every=20,hp=100)=>{const b=boa;for(let i=0;i<n;i++){if(hp&&i%4==0)b.X.put(...pos(),-99,hp);for(const k of['KeyW','KeyS','Space','ShiftLeft'])key(k,keys.includes(k));if(tap){key(tap,false);if(i%every==0)key(tap,true)}b.frame(.0166,false);b.F.ev.forEach(e=>ev.add(e));b.F.cue.forEach(c=>cues[c[0]]=(cues[c[0]]||0)+1);songs.add(b.F.song[0])}if(tap)key(tap,false);return b.F};
+window.begin=h=>{boa.pick.hero=h;boa.pick.level=1;boa.journey(true);const m=boa.mode;say();boa.frame(.0001,false);return m}});
+await e(()=>begin(0));
+ok('W walks',await e(()=>{const a=pos()[0];st(60,'KeyW');return pos()[0]-a>60}));
+ok('shut gate stops you',await e(()=>{at_(-1330,510,0);st(240,'KeyW');return pos()[0]<-1190}),await e(()=>pos()[0]|0));
+await e(()=>{at_(-625,-180,.7);st(5);boa.use();st(30)});await e(()=>new Promise(r=>setTimeout(r,4400)));await e(()=>say());
+ok('opens after the bell',await e(()=>{st(200);at_(-1330,510,0);st(200,'KeyW');return pos()[0]>-1150}),await e(()=>pos()[0]|0));
+await e(()=>{at_(1960,500,0);st(260);boa.frame(.001)});await snap('jailer');console.log('boss',await e(()=>JSON.stringify([boa.F.boss,boa.F.bh,boa.F.ph,boa.mode])));
+const L=await e(()=>{const log=[];boa.X.phase(3);for(let k=0;k<500&&!boa.F.j[7];k++){const x=boa.F.foe[0]/2+2140,y=boa.F.foe[1]/2+500;at_(x-62,y,0);st(10,'',['KeyJ','KeyK','KeyG','KeyX'][k%4],10);if(k%60==0)log.push(boa.F.bh.toFixed(2))}return log.join(' ')});ok('the Jailer falls',await e(()=>boa.F.j[7]==1),L);
+ok('the silver gate ends it',await e(async()=>{st(400);at_(2350,500,0);st(200,'KeyW');boa.frame(.001);await new Promise(r=>setTimeout(r,2800));return ev.has('End')&&boa.mode=='story'}),await e(()=>pos()+' '+boa.mode));await snap('end');console.log(await e(()=>[...songs].join(' ')));

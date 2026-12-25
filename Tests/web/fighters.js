@@ -1,0 +1,8 @@
+const ok=(n,v,x)=>console.log(v?'ok    ':'FAILED',n,x??'');const e=(f,a)=>p.evaluate(f,a);
+await e(()=>{localStorage.clear();window.say=()=>{for(let i=0;i<6&&boa.mode=='story';i++)document.querySelector('#storyText .go').click();return boa.mode};window.ev=new Set;window.cues={};window.songs=new Set;
+const D=new Set,key=(c,on)=>{if(on==D.has(c))return;on?D.add(c):D.delete(c);window.dispatchEvent(new KeyboardEvent(on?'keydown':'keyup',{code:c,bubbles:true}))};
+window.pos=()=>[boa.F.hero[0]/2+2140,boa.F.hero[1]/2+500];
+window.at_=(x,y,a=0)=>{for(let i=0;i<3;i++){boa.X.put(x,y,a,100);boa.frame(.034,false)}};window.st=(n,keys='',tap='',every=20,hp=100)=>{const b=boa;for(let i=0;i<n;i++){if(hp&&i%4==0)b.X.put(...pos(),-99,hp);for(const k of['KeyW','KeyS','Space','ShiftLeft'])key(k,keys.includes(k));if(tap){key(tap,false);if(i%every==0)key(tap,true)}b.frame(.0166,false);b.F.ev.forEach(e=>ev.add(e));b.F.cue.forEach(c=>cues[c[0]]=(cues[c[0]]||0)+1);songs.add(b.F.song[0])}if(tap)key(tap,false);return b.F};
+window.begin=h=>{boa.pick.hero=h;boa.pick.level=1;boa.journey(true);const m=boa.mode;say();boa.frame(.0001,false);return m}});
+for(let h=0;h<20;h++){
+const r=await e(h=>{begin(h);cues={};ev.clear();const c=()=>{at_(-2100,300,0)};c();st(120,'KeyW');c();st(70,'KeyW Space');for(const k of['KeyJ','KeyK','KeyG','Digit1']){c();st(75,'',k,75)}const n=Object.keys(cues),has=r=>n.filter(x=>r.test(x)).reduce((a,x)=>a+cues[x],0);return[has(/^Footsteps/),has(/_Foot/),has(/^Weapons/),has(/Swing_|_Swing/)-has(/^Weapons.*_Swing/),has(/^Magic/),boa.F.artName||'-',[...ev].filter(x=>/Art|Stance/.test(x)).join('+')]},h);console.log(h,r[0]&&r[1]&&r[2]?'ok':'MISSING',r.join(' | '))}
