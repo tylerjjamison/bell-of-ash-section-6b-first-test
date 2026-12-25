@@ -41,9 +41,9 @@ bool FBoaSliceTest::RunTest(const FString& Parameters)
 	for (const TCHAR* Class : { TEXT("Unbroken"), TEXT("Zenks"), TEXT("Shrimp"), TEXT("Curseborn") })
 	{
 		UBoaTables* Each = NewObject<UBoaTables>();
-		TestTrue(FString::Printf(TEXT("%s loads"), Class), Each->LoadFight(Class, TEXT("Normal")));
-		TestTrue(FString::Printf(TEXT("%s has their own spells"), Class), Each->Fight.Spells.size() > 0);
-		TestTrue(FString::Printf(TEXT("%s has their own dodges"), Class), Each->Fight.Dodges[0].Fast > 0.0);
+		TestTrue(*FString::Printf(TEXT("%s loads"), Class), Each->LoadFight(Class, TEXT("Normal")));
+		TestTrue(*FString::Printf(TEXT("%s has their own spells"), Class), Each->Fight.Spells.size() > 0);
+		TestTrue(*FString::Printf(TEXT("%s has their own dodges"), Class), Each->Fight.Dodges[0].Fast > 0.0);
 		for (const FString& Problem : Each->Problems) { AddError(Problem); }
 	}
 
