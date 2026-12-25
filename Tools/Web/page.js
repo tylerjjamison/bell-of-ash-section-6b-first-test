@@ -235,7 +235,7 @@ function hud(){const u=H/1080*DPR,w=W/H*1080;c2.setTransform(1,0,0,1,0,0);c2.cle
  if(road)roadHud(w,m,text,bar);
  if(!road&&F.near&&!watch&&!touch&&(F.pts>0||F.stage>0||!F.alive))text((F.alive?'':'E  Ring the bell again      ')+(F.pts>0?'T  Take a new power':'T  Your powers'),w/2,900,30,'#ffd08a','Fell','center');
  const say=lesson&&taught.size<LESSONS.length?lesson[touch?2:1]:'';
- if(F.ma>=0&&F.ma<2.8&&F.msg){c2.globalAlpha=Math.min(1,(2.8-F.ma)*2);text(F.msg,w/2,F.ba<3.2&&F.ban&&F.ban!=F.title?450:290,36,'#f2eadb','FellI','center');c2.globalAlpha=1}
+ if(F.ma>=0&&F.ma<2.8&&F.msg){c2.globalAlpha=Math.min(1,(2.8-F.ma)*2);text(F.msg,w/2,F.ba<3.2&&F.ban&&F.ban!=F.title?450:road&&F.area&&F.aa<4.2&&!F.boss?410:290,36,'#f2eadb','FellI','center');c2.globalAlpha=1}
  else if(say&&!F.dead&&!watch){c2.globalAlpha=Math.min(1,lessonAge*3);c2.font='32px Sans';const l=c2.measureText(say).width+60;c2.fillStyle='rgba(8,3,9,.72)';c2.fillRect(w/2-l/2,178,l,62);c2.fillStyle='#ffb36b';c2.fillRect(w/2-l/2,178,5,62);text(say,w/2,220,32,'#f8ecd8','Sans','center');c2.globalAlpha=1}
  // Your fall, and what to try next time
  if(F.dead&&fell){const a=Math.min(1,F.ba*1.4);c2.globalAlpha=a;const g=c2.createLinearGradient(0,330,0,760);g.addColorStop(0,'rgba(5,1,3,0)');g.addColorStop(.3,'rgba(5,1,3,.86)');g.addColorStop(.7,'rgba(5,1,3,.86)');g.addColorStop(1,'rgba(5,1,3,0)');c2.fillStyle=g;c2.fillRect(0,330,w,430);text(TEXT.Dead,w/2,535,108,'#d8453f','Fell','center');text(WHY[fell.by]||'Watch the shoulders. Every blow is announced.',w/2,605,34,'#f2eadb','FellI','center');if(road&&F.drop[0]>0)text(TEXT.Lost,w/2,655,28,'#ffd382','Sans','center');else if(fell.mercy<1)text(`The ash hardens you. Blows now hurt ${Math.round((1-fell.mercy)*100)}% less`,w/2,655,28,'#ffb36b','Sans','center');c2.globalAlpha=1}
@@ -280,7 +280,7 @@ export function frame(dt,draw=true){
  const low=mode=='play'?.045*(intro>0?Math.max(0,1-intro/1.3):1):0;low?cam.setViewOffset(W,H,0,H*low,W,H):cam.clearViewOffset();
  cam.fov=2*Math.atan(Math.tan(fov*Math.PI/360)*H/W)*180/Math.PI;cam.updateProjectionMatrix();window.boaLook?.(cam,F,at);bloom.strength=.42+F.flash*.7;
  const g=grade.uniforms;g.sat.value=1.12*(1-(idle()?0:.7*F.dread))*(1-(idle()?0:.45*F.calm))*(stop?.5:1);g.gain.value=(1-(idle()?0:.42*F.gloom))*(stop?.55:1);g.dark.value=Math.min(1,.62+.25*F.dread+.12*F.calm+.2*F.gloom);g.flash.value=Math.min(.3,F.flash*.35);g.split.value=.0012+F.flash*.012+F.dread*.004;g.t.value=performance.now()%1000/160;
- if(draw)co.render();hud()}
+ if(draw){co.render();hud()}}
 function loop(t){const ms=t-last;last=t;pace(ms);try{frame(Math.min(.1,ms/1000))}catch(e){fail(e);return}requestAnimationFrame(loop)}
 const fail=e=>{console.error(e);$('load').hidden=false;$('load').textContent='Something broke: '+(e.message||e)+'. Reload the page to try again.'};
 
