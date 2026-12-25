@@ -16,7 +16,7 @@ namespace EvoScene
 	float StrikeFrame(const FClip& Clip, float T, float WindUp, float Active, float Recover);
 	void PlaceBody(const FBody& Body, FPose& Pose);
 
-	// A dodge, from 0 to 1. Way is 0 ahead, 1 left, 2 right, 3 back. Each fighter has their own four, in EvoMotion.cpp.
+	// A dodge, from 0 to 1. Way is 0 ahead, 1 left, 2 right, 3 back, and 4 crawls into Ossric. Each fighter has their own four, in EvoMotion.cpp.
 	struct FDodgeCue { bool bOn = false, bMirror = false; std::string Class; int Way = 0; float K = 0; };
 	void DodgePose(const FDodgeCue& Cue, bool bJointed, FPose& Pose);
 

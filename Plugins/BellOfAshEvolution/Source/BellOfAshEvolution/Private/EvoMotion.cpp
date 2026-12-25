@@ -79,6 +79,13 @@ namespace EvoScene
 	{
 		static const std::vector<FDodgeAnim> All =
 		{
+			// Everyone: down on hands and knees into the bell, then kneeling under its heart. This one is not a dodge
+			{ "Any", 4, {
+				{ 0,	-30, 0, 0,		20, 40, 0,		-40, -60,	10,		20, 10,		0, 1, 10 },
+				{ .2f,	-74, 7, 0,		62, 20, 6,		-70, -50,	46,		40, 50,		0, 1, 16 },
+				{ .4f,	-76, -7, 0,		20, 62, 6,		-50, -70,	46,		10, 60,		0, 1, 16 },
+				{ .6f,	-76, 7, 0,		62, 20, 6,		-70, -50,	46,		40, 50,		0, 1, 16 },
+				{ 1,	-30, 0, 0,		72, 8, 8,		-88, -70,	24,		0, 0,		0, 1, 14 } } },
 			// The Unbroken: weight. He throws a shoulder at the floor and lets the armor carry him over.
 			{ "Unbroken", 0, {
 				{ 0,	-14, 0, 0,		24, -26, 0,		0, 0,		-10,	10, -8,		0, 1, 20 },

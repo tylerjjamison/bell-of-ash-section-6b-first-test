@@ -9,6 +9,12 @@ export function wake(){if(A){A.resume();return}
  room=A.createConvolver();const n=A.sampleRate*2.2|0,ir=A.createBuffer(2,n,A.sampleRate);for(let c=0;c<2;c++){const x=ir.getChannelData(c);for(let i=0;i<n;i++)x[i]=R()*Math.exp(-i/A.sampleRate*3.4)}room.buffer=ir;const w=A.createGain();w.gain.value=.22;room.connect(w);w.connect(out);fx.connect(room);mus.connect(room);
  // the same recipes as EvoSound.cpp
  buf.whack=make(.18,t=>S(t,95,22)*.8+R()*Math.exp(-55*t)*.6);buf.clang=make(.5,t=>S(t,1320,12)*.35+S(t,2110,16)*.25+S(t,3370,24)*.2);buf.bell=make(2.2,t=>S(t,110,1.6)*.4+S(t,220,2)*.3+S(t,262,2.6)*.2+S(t,440,4)*.12);
+ // what was struck, and what struck it
+ let w=0;const N=(t,c)=>R()*Math.exp(-c*t),Low=k=>w+=(R()-w)*k;
+ buf.stone=make(.17,t=>S(t,210,38)*.45+S(t,520,60)*.25+N(t,70)*.6);buf.wet=make(.36,t=>S(t,130,26)*.4+Low(.2)*Math.exp(-13*t)*1.5+N(t,60)*.2);
+ buf.bone=make(.15,t=>S(t,640,34)*.4+S(t,1110,48)*.3+N(t,120)*.4);buf.bronze=make(1.1,t=>S(t,196,3.4)*.3+S(t,392,4.4)*.2+S(t,531,6)*.18+S(t,1180,14)*.18+N(t,90)*.3);
+ buf.cloth=make(.17,t=>S(t,82,30)*.6+Low(.2)*Math.exp(-30*t)*1.1);buf.steel=make(.36,t=>S(t,1870,15)*.3+S(t,2930,22)*.22+S(t,4410,32)*.14+N(t,140)*.3);
+ buf.wood=make(.17,t=>S(t,310,30)*.5+S(t,720,46)*.3+N(t,110)*.3);buf.flood=make(3.2,t=>(Low(.035)*4+Math.sin(6.28318*41*t)*.18)*Math.sin(3.14159*t/3.2));
  let l=0;buf.air=make(.26,t=>{l+=(R()-l)*(.12+.5*Math.sin(Math.min(1,t/.26)*3.14));return l*Math.sin(Math.min(1,t/.26)*3.14)*1.2});
  let q=0;buf.boom=make(1.1,t=>{q+=(R()-q)*.06;return Math.sin(6.28*(44*t+3.2*(1-Math.exp(-t*22))))*Math.exp(-t*4.4)+q*Math.exp(-t*7)*1.6});
  buf.step=make(.07,t=>R()*Math.exp(-t*75)*.5+S(t,70,40)*.5);buf.fire=make(.7,t=>{q+=(R()-q)*.2;return q*Math.exp(-t*4)*1.4*(1-Math.exp(-t*30))});
@@ -18,8 +24,8 @@ export function wake(){if(A){A.resume();return}
 export function levels(v){vol=v;if(A){fx.gain.setTargetAtTime(v.fx,A.currentTime,.03);mus.gain.setTargetAtTime(quiet?v.music*.35:v.music,A.currentTime,.3)}}
 export function hush(on){quiet=on;levels(vol)}
 export function play(n,v=1,p=1,at=0,to){if(!A||A.state!='running'||!buf[n]||v<=0)return;const s=A.createBufferSource(),g=A.createGain();s.buffer=buf[n];s.playbackRate.value=p;g.gain.value=v;s.connect(g);g.connect(to||fx);s.start(at||0)}
-export const own=(k,v,p)=>play(['whack','clang','bell'][k],v*.75,p);
-const EV={Swing:['air',.5,1.1],Roll:['air',.6,.7],BossSwing:['air',.75,.62],Shot:['air',.5,1.7],Slam:['boom',.9,1],Bomb:['fire',.8,1],Flare:['fire',1,.7],Cinder:['fire',.9,.8],Sun:['fire',.8,1.4],Gale:['air',.8,.5],Rime:['clang',.35,1.9],Cut:['clang',.6,.5],PostureBreak:['boom',1,1.3],Riposte:['boom',1,.9],Backstab:['boom',.8,1.2],Phase:['great',1,.75],Wake:['great',.8,1],Won:['great',1,1.5],Died:['great',.9,.5],Toll:['great',.8,1],Evolved:['great',.6,2],Drink:['tick',.6,.6],Vanish:['air',.7,.45],Appear:['air',.7,1.5],Slip:['air',.6,1.9]};
+export const own=(k,v,p)=>play(['whack','clang','bell','stone','wet','bone','bronze','cloth','steel','wood','flood'][k],v*.75,p);
+const EV={Swing:['air',.5,1.1],Roll:['air',.6,.7],BossSwing:['air',.75,.62],Shot:['air',.5,1.7],Slam:['boom',.9,1],Bomb:['fire',.8,1],Flare:['fire',1,.7],Cinder:['fire',.9,.8],Sun:['fire',.8,1.4],Gale:['air',.8,.5],Rime:['clang',.35,1.9],Cut:['clang',.6,.5],PostureBreak:['boom',1,1.3],Riposte:['boom',1,.9],Backstab:['boom',.8,1.2],Phase:['great',1,.75],Wake:['great',.8,1],Won:['great',1,1.5],Died:['great',.9,.5],Toll:['great',.8,1],Evolved:['great',.6,2],Drink:['tick',.6,.6],Vanish:['air',.7,.45],Appear:['air',.7,1.5],Flood:['great',1,.6],CrawlOut:['boom',.8,1.1],Slip:['air',.6,1.9]};
 export function events(l){for(const e of l){const q=EV[e];if(q)play(q[0],q[1],q[2]*(1+R()*.05))}}
 export const step=()=>play('step',.22,1+R()*.15);
 const note=(f,at,d,v,type='sawtooth',cut=700)=>{const o=A.createOscillator(),o2=A.createOscillator(),l=A.createBiquadFilter(),g=A.createGain();o.type=o2.type=type;o.frequency.value=f;o2.frequency.value=f*1.004;l.type='lowpass';l.frequency.setValueAtTime(cut*.5,at);l.frequency.linearRampToValueAtTime(cut,at+d*.4);l.frequency.linearRampToValueAtTime(cut*.4,at+d);g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(v,at+Math.min(.9,d*.35));g.gain.linearRampToValueAtTime(0,at+d);o.connect(l);o2.connect(l);l.connect(g);g.connect(mus);o.start(at);o2.start(at);o.stop(at+d+.05);o2.stop(at+d+.05)};

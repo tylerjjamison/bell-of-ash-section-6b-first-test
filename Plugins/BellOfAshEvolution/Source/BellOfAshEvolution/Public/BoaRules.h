@@ -52,7 +52,9 @@
 	X(CorvaneGraveSpeed) X(CorvaneGraveTurn) X(CorvaneGraveLife) X(CorvaneGraveDamage) X(CorvaneGraveFocus) X(CorvaneSink) \
 	X(CorvaneBuryEvery) X(CorvaneBuryAim) X(CorvaneBuryRise) X(CorvaneBuryCount) X(CorvaneBuryDamage) X(CorvaneBuryRadius) \
 	X(CorvaneBuryRest) \
-	X(SpellRegen) X(SpellFloor) X(MercyMost) X(QuickDodge) X(DodgeWays) X(DodgeCancel) X(DodgeWindUp) X(DodgeHurt)
+	X(SpellRegen) X(SpellFloor) X(MercyMost) X(QuickDodge) X(DodgeWays) X(DodgeCancel) X(DodgeWindUp) X(DodgeHurt) \
+	X(FloodOpen) X(FloodFrom) X(FloodFull) X(FloodTime) X(FloodReach) X(FloodMouth) X(FloodCrawl) X(FloodDamage) X(FloodEvery) \
+	X(FloodHeart) X(FloodHeartEvery) X(FloodRest)
 
 namespace Boa
 {
@@ -68,7 +70,11 @@ namespace Boa
 	};
 	struct FMove { double WindUp = 0, Active = 0, Recover = 0, Stamina = 0, Reach = 0, Arc = 0, Lunge = 0, Damage = 1; bool bBig = false, bHop = false; };
 	// A weapon's character. Behind multiplies blows to the back.
-	struct FWeapon { double Damage = 1, StrengthShare = 1, Posture = 1, Riposte = 2.6, Behind = 1; };
+	struct FWeapon { double Damage = 1, StrengthShare = 1, Posture = 1, Riposte = 2.6, Behind = 1;
+		double Metal = 1, Tone = 1; };	// how much it rings against something hard, and how high
+	// What a wall, a floor or a boss is made of. It decides how a blow sounds, and nothing else.
+	enum class ESurface { Stone, Wet, Bone, Bronze, Cloth };
+	bool FindSurface(const std::string& Name, ESurface& Out);
 	// The eight powers, in their order around the ring. Each one is a spell and an always-on gift.
 	enum class EPrinciple { Fire, Heat, Anger, Wind, Water, Cold, Stillness, Essentialism };
 	constexpr int Powers = 8;
@@ -98,7 +104,7 @@ namespace Boa
 		bool bDrains = false;	// a hit heals the boss a little
 	};
 	enum class EFoe { Ossric, Vesna, Corvane };
-	enum class EBoss { Idle, String, Rest, Reel, Broken, Shift, Toll, Dead, Bait, Hop, Throw, Blink, Relight, Await, Requiem, Choir, Bury };
+	enum class EBoss { Idle, String, Rest, Reel, Broken, Shift, Toll, Dead, Bait, Hop, Throw, Blink, Relight, Await, Requiem, Choir, Bury, Flood };
 	struct FCombo { std::string Memory; std::vector<int> Strikes; double Near = 0, Far = 0, Behind = 0; int MinPhase = 1, MaxPhase = 3; bool bPunishHeal = false;
 		double Rush = 1, Drinks = 1, Close = 1, MidRange = 1, Distant = 1, Blocks = 1;	// how much more the boss likes it against each habit
 		EBoss Does = EBoss::String; };	// anything else has no strikes, such as Toll
@@ -125,6 +131,7 @@ namespace Boa
 		bool bBook = false;						// knows spells from the start
 		std::vector<EPrinciple> Spells;			// which ones, their own first. No two fighters share a spell. Empty is all eight
 		EFoe Foe = EFoe::Ossric;
+		ESurface Walls = ESurface::Stone, Floor = ESurface::Stone, Body = ESurface::Bronze;
 		EPrinciple Gift = EPrinciple::Anger;	// the power this boss held
 		int FindStrike(const std::string& Name) const;
 	};
@@ -134,7 +141,8 @@ namespace Boa
 	enum class EEvent { Swing, Land, Hit, Parry, Block, GuardBreak, Hurt, Roll, Drink, Heal, Cast, Breath, Shot, ShotGone, BossSwing, Slam, Toll, PostureBreak, Riposte, Hush, Phase, Wake, Died, Respawn, Won, NoFocus, NoFlask, Gale, Backstab,
 		Cinder, Sun, Rage, Tide, Rime, Cut, Fused, NoLife, OneArt, Slip, Evolved,
 		Baited, Burned, Flare, Lob, Bomb, Vanish, Appear, Dark, Relit,
-		Plant, Bone, Hurl, Catch, Requiem, Choir, GraveOut, Sink, Emerge, Drained };
+		Plant, Bone, Hurl, Catch, Requiem, Choir, GraveOut, Sink, Emerge, Drained,
+		Flood, CrawlIn, CrawlOut, Heart, Wall, BossWall };
 	struct FEvent { EEvent Kind; double X = 0, Y = 0, Angle = 0; bool bBig = false; };
 
 	struct FPlayer
@@ -145,7 +153,8 @@ namespace Boa
 		EWay Way = EWay::Ahead;
 		EPlayer State = EPlayer::Idle;
 		EArt Art = EArt::Own;
-		bool bSafe = false, bHitBoss = false, bHealed = false, bCastDone = false, bShot = false, bMoving = false, bSprint = false, bLanded = false, bRefunded = false;
+		bool bSafe = false, bHitBoss = false, bHealed = false, bCastDone = false, bShot = false, bMoving = false, bSprint = false, bLanded = false, bRefunded = false, bClinked = false;
+		double Inside = 0, InX = 0, InY = 0, Knock = 9;	// seconds since you crawled inside Ossric, where from, and since you last struck his heart. 0 is outside
 	};
 	struct FBoss
 	{
@@ -210,6 +219,8 @@ namespace Boa
 		bool Rest();				// at the lantern. Also wakes the boss again after a win
 		bool NearLantern() const;
 		void Tick();				// one fixed step
+		// The flood of blood and ash. Everything farther than this from Ossric is under it. Below 0 there is none
+		double FloodEdge() const;
 
 		double MaxHP() const { return C.T.HealthBase + (C.Vigor - 10) * C.T.HealthPerVigor; }
 		// ---------- Powers and evolutions ----------
@@ -258,6 +269,7 @@ namespace Boa
 	private:
 		unsigned Seed_ = 1;
 		EAct Want = EAct::None;
+		double FloodTick = 0;
 		double WantX = 0, WantY = 0;	// where you were heading when you pressed dodge, for one that has to wait its turn
 		double WantAt = -9, GuardAt = -9, GuardPressed = -9, DodgeAt = -9;
 		bool bGuard = false, bDodge = false, bDodgeWait = false, bWinded = false;
@@ -272,6 +284,9 @@ namespace Boa
 		bool Cast(bool bShot, EArt Art, double IX, double IY, bool bMoving);
 		bool InArc(double X, double Y, double R, double Face, double TX, double TY, double TR, double Reach, double Arc) const;
 		void HurtP(double Damage, double FX, double FY, bool bFromBoss, bool bParryable);
+		void CrawlIn();
+		void CrawlOut();
+		void UpdateInside(EAct Now_);
 		void Refund();		// a roll that passes through something costs nothing
 		void Parried();
 		void Die();

@@ -99,12 +99,20 @@ namespace Boa
 		if (K && (SeenState != B.State || SeenIndex != B.Index || B.T < SeenT)) Meet(S);
 		if (!K && !bHolding) { Answer = EAnswer::None; bTryAgain = false; }
 		if (B.State == EBoss::Bait && SeenState != EBoss::Bait) bTempted = Rand() < Sk * (.25 + Who.Nerve * .7);	// a raised guard looks like any other pause at first
+		if (B.State == EBoss::Flood && SeenState != EBoss::Flood) bWary = Rand() < std::min(.9, Who.Miss * 2.5) * Sk;	// some do not see at once where to go
 		SeenState = B.State; SeenIndex = B.Index; SeenT = B.T;
 
 		// Walk to the distance this person likes, then circle
 		const double Want = Who.Distance, Turn = D > Want + 25 ? .15 * Side : D < Want - 25 ? 2.4 * Side : 1.5 * Side;
 		S.MoveX = B.bActive ? std::cos(A + Turn) : 1; S.MoveY = B.bActive ? std::sin(A + Turn) : 0;
 
+		if (B.State == EBoss::Flood)
+		{
+			S.Guard(false); bHolding = false; Answer = EAnswer::None;
+			if (P.Inside > 0) { if (Rand() < .12) S.Press(EAct::Light); return; }
+			if (B.T > .5 + Who.Reaction + (bWary ? 2.2 : 0)) { S.MoveX = std::cos(A); S.MoveY = std::sin(A); if (D > 190 && P.State == EPlayer::Idle && P.Stamina > 30 && Rand() < .04) S.Press(EAct::Roll); }
+			return;
+		}
 		if (Flee(S)) return;
 		if (Answer == EAnswer::Parry && S.Now >= AnswerAt) { S.Guard(true); bHolding = true; Answer = EAnswer::None; LetGoAt = S.Now + .3 + Rand() * .15; }
 		if (bHolding) { if (S.Now < LetGoAt) return; S.Guard(false); bHolding = false; }
@@ -152,7 +160,7 @@ namespace Boa
 			const FStrike* K = S.Strike();
 			bool bRing = false; for (const FWave& V : S.Waves) bRing |= V.bHit && std::fabs(std::hypot(S.P.X - V.X, S.P.Y - V.Y) - V.R) < S.C.T.WaveWidth + 12;
 			if (E.Kind == EEvent::Lob) ++Notes.Blows["Thrown lamp"].Seen;
-			if (E.Kind == EEvent::Burned) { FBlow& B = Notes.Blows["Fire"]; ++B.Seen; ++B.Hurt; B.Damage += std::max(0.0, HealthWas - S.P.HP); bScalded = true; }
+			if (E.Kind == EEvent::Burned) { FBlow& B = Notes.Blows[*S.Cause ? S.Cause : "Fire"]; ++B.Seen; ++B.Hurt; B.Damage += std::max(0.0, HealthWas - S.P.HP); bScalded = true; }
 			bLamp |= E.Kind == EEvent::Bomb;
 			if (E.Kind == EEvent::Baited) { FBlow& B = Notes.Blows["Raised guard"]; ++B.Seen; ++B.Hurt; }
 			if (E.Kind == EEvent::Hurl) ++Notes.Blows["Thrown scythe"].Seen;

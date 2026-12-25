@@ -115,6 +115,8 @@ struct BELLOFASHEVOLUTION_API FBoaBossesRow : public FTableRowBase
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString ColorHex;
 	/** The power this boss held. It is easier to grasp after winning */
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Gift;
+	/** What the boss is made of: Stone, Wet, Bone, Bronze or Cloth */
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Body;
 	/** Numbers of DT_BoaTuning that differ for this boss, such as BossHealth=640 */
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Tuning;
 };
@@ -136,6 +138,9 @@ struct BELLOFASHEVOLUTION_API FBoaPlacesRow : public FTableRowBase
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double Fog = 0.015;	// browser only. Unreal uses FogDensity in DT_Look
 	/** The plain stone. The light and dark stone follow it */
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString StoneHex;
+	/** Stone, Wet, Bone, Bronze or Cloth: how a blow sounds against it */
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Walls;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Floor;
 };
 
 // Table: DT_BoaDifficulty
@@ -267,6 +272,9 @@ struct BELLOFASHEVOLUTION_API FBoaWeaponsRow : public FTableRowBase
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double Posture = 1.0;
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double Riposte = 2.6;
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double Behind = 1.0;
+	/** How much it rings against something hard, 0 to 1 */
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double Metal = 1.0;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double Tone = 1.0;
 	// Looks only, in degrees: how the weapon is held at rest
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") float RestYaw = 51.f;
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") float RestPitch = -31.f;

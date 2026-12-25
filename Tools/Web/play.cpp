@@ -186,7 +186,7 @@ OUT(frame) const char* Frame(float Dt, float Aspect, int bPlaying)
 		for (const auto& E : S.Events)
 		{
 			Kinds.push_back(int(E.Kind)); if (E.Kind == Boa::EEvent::Died) { ++G->Deaths; }
-			if (E.Kind == Boa::EEvent::Hurt || E.Kind == Boa::EEvent::GuardBreak) { const auto* K = S.Strike(); G->By = *S.Cause ? S.Cause : K ? (K->bParryable ? "gold" : "red") : "ring"; } else if (E.Kind == Boa::EEvent::Burned) { G->By = "fire"; }
+			if (E.Kind == Boa::EEvent::Hurt || E.Kind == Boa::EEvent::GuardBreak) { const auto* K = S.Strike(); G->By = *S.Cause ? S.Cause : K ? (K->bParryable ? "gold" : "red") : "ring"; } else if (E.Kind == Boa::EEvent::Burned) { G->By = *S.Cause ? S.Cause : "fire"; }
 			if (E.Kind == Boa::EEvent::Won) { ++G->Wins; G->WonTime = S.B.FightTime; G->WonHits = S.B.HitsTaken; G->WonParries = S.B.Parries; G->WonFlasks = S.B.FlasksUsed; }
 		}
 		Pw.HandleEvents();

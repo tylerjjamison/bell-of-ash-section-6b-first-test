@@ -30,6 +30,11 @@ bool UBoaTables::LoadFight(FName ClassRow, FName Difficulty, FName BuildRow, FNa
 	Place = Row<FBoaPlacesRow>(TEXT("BoaPlaces"), BossRow);
 	BossColor = FLinearColor(FColor::FromHex(Boss.ColorHex));
 	const FString BossName = BossRow.ToString();
+	const auto Made = [&](const FString& Name, Boa::ESurface& Out)
+	{
+		if (!Boa::FindSurface(TCHAR_TO_UTF8(*Name), Out)) { Problems.Add(FString::Printf(TEXT("'%s' has an unknown surface '%s'"), *BossName, *Name)); }
+	};
+	Made(Boss.Body, Fight.Body); Made(Place.Walls, Fight.Walls); Made(Place.Floor, Fight.Floor);
 	if (!Boa::FindFoe(TCHAR_TO_UTF8(*BossName), Fight.Foe)) { Problems.Add(FString::Printf(TEXT("DT_BoaBosses row '%s' has no fight in BoaRules"), *BossName)); }
 	if (!Boa::FindPower(TCHAR_TO_UTF8(*Boss.Gift), Fight.Gift)) { Problems.Add(FString::Printf(TEXT("DT_BoaBosses row '%s' has an unknown gift '%s'"), *BossName, *Boss.Gift)); }
 	if (!Boa::SetAll(Fight.T, TCHAR_TO_UTF8(*Boss.Tuning))) { Problems.Add(FString::Printf(TEXT("DT_BoaBosses row '%s' names a number that is not in DT_BoaTuning"), *BossName)); }
@@ -46,7 +51,7 @@ bool UBoaTables::LoadFight(FName ClassRow, FName Difficulty, FName BuildRow, FNa
 	}
 	Weapon = Row<FBoaWeaponsRow>(TEXT("BoaWeapons"), FName(*Hero.Weapon));
 	Fight.Weapon.Damage = Weapon.Damage; Fight.Weapon.StrengthShare = Weapon.StrengthShare; Fight.Weapon.Posture = Weapon.Posture;
-	Fight.Weapon.Riposte = Weapon.Riposte; Fight.Weapon.Behind = Weapon.Behind;
+	Fight.Weapon.Riposte = Weapon.Riposte; Fight.Weapon.Behind = Weapon.Behind; Fight.Weapon.Metal = Weapon.Metal; Fight.Weapon.Tone = Weapon.Tone;
 	const TCHAR* MoveNames[] = { TEXT("Light1"), TEXT("Light2"), TEXT("Light3"), TEXT("Heavy") };
 	for (int32 I = 0; I < 4; ++I)
 	{

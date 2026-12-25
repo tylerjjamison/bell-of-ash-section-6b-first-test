@@ -1,4 +1,4 @@
----,Title,Line,Phase2,Phase3,Won,ColorHex,Gift,Tuning
-Ossric,"Ossric, the Bellwarden",Roll through the ringing,The bell cracks,The bell breaks loose,Bell silenced,FF6A62,Anger,
-Vesna,"Vesna, the Lamplighter",A raised guard is bait,Her lantern flares,She snuffs the light,Light reclaimed,FFB46A,Fire,BossHealth=560 BossRadius=17 BossSpeed=135 BossNear=130 BossTurnRate=6
-Corvane,"Corvane, the Ossuary Saint","Watch the floor, not him",The choir of bones answers,The Saint goes to ground,Requiem ended,7AFFC8,Cold,BossHealth=760 BossRadius=26 BossSpeed=118 BossNear=200 BossTurnRate=4
+---,Title,Line,Phase2,Phase3,Won,ColorHex,Gift,Tuning,Body
+Ossric,"Ossric, the Bellwarden",Roll through the ringing,The bell cracks,The bell breaks loose,Bell silenced,FF6A62,Anger,,Bronze
+Vesna,"Vesna, the Lamplighter",A raised guard is bait,Her lantern flares,She snuffs the light,Light reclaimed,FFB46A,Fire,BossHealth=560 BossRadius=17 BossSpeed=135 BossNear=130 BossTurnRate=6,Cloth
+Corvane,"Corvane, the Ossuary Saint","Watch the floor, not him",The choir of bones answers,The Saint goes to ground,Requiem ended,7AFFC8,Cold,BossHealth=760 BossRadius=26 BossSpeed=118 BossNear=200 BossTurnRate=4,Bone

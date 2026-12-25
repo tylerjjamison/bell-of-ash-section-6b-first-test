@@ -308,3 +308,15 @@ DodgeWays,1,New: four different dodges for each fighter from DT_BoaDodges. 0 is 
 DodgeCancel,0.1,New: share of a swing's recovery before you can dodge out of it
 DodgeWindUp,0.6,New: share of a swing's wind-up in which you can still change your mind and dodge
 DodgeHurt,0.2,New: seconds after being hit before you can dodge
+FloodOpen,0.5,New: Ossric's third phase begins with a flood of blood and ash. Seconds before you can crawl inside him
+FloodFrom,1.5,Seconds before it starts to close in from the walls
+FloodFull,5.8,Seconds until it reaches him
+FloodTime,8.6,Seconds until it drains away. 0 is no flood
+FloodReach,780,How far from him it starts
+FloodMouth,20,How near you must be to crawl in
+FloodCrawl,0.7,Seconds to crawl in
+FloodDamage,15,Each time it burns you
+FloodEvery,0.35,Seconds between burns
+FloodHeart,0.45,Striking the heart inside him. Share of a light attack
+FloodHeartEvery,0.5,Seconds between those blows
+FloodRest,2.4,The opening after it drains

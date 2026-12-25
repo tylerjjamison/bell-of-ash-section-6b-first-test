@@ -38,5 +38,5 @@ struct FString{std::string S;FString(){}FString(const char*c):S(c){}FString(std:
 struct FName{std::string S;FName(){}FName(const char*c):S(c){}bool operator==(const char*c)const{return S==c;}FString ToString()const{return FString(S);}};
 #define TCHAR_TO_UTF8(x) (x)
 #include "EvoScene.h"
-enum class EEvoSound : uint8 { Whack, Clang, Bell };
+enum class EEvoSound : uint8 { Whack, Clang, Bell, Stone, Wet, Bone, Bronze, Cloth, Steel, Wood, Flood };
 #include "BoaTesters.h"

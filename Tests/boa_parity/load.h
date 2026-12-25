@@ -29,10 +29,12 @@ inline Boa::FConfig LoadBoa(const std::string& Dir, int Level, const std::string
 	if (!Need.empty()) { std::printf("tuning missing %s\n", Need.begin()->c_str()); std::exit(2); }
 	FRow Foe; for (FRow& R : Csv(Dir + "/DT_BoaBosses.csv")) if (R["---"] == Boss) Foe = R;
 	if (Foe.empty() || !Boa::FindFoe(Boss, C.Foe) || !Boa::FindPower(Foe["Gift"], C.Gift) || !Boa::SetAll(C.T, Foe["Tuning"])) { std::printf("bad boss %s\n", Boss.c_str()); std::exit(2); }
+	bool bMade = Boa::FindSurface(Foe["Body"], C.Body); for (FRow& R : Csv(Dir + "/DT_BoaPlaces.csv")) if (R["---"] == Boss) bMade &= Boa::FindSurface(R["Walls"], C.Walls) && Boa::FindSurface(R["Floor"], C.Floor);
+	if (!bMade) { std::printf("bad surface\n"); std::exit(2); }
 	FRow K; for (FRow& R : Csv(Dir + "/DT_BoaClasses.csv")) if (R["---"] == Class) K = R;
 	if (K.empty()) { std::printf("no class %s\n", Class.c_str()); std::exit(2); }
 	C.Vigor = N(K, "Vigor"); C.Endurance = N(K, "Endurance"); C.Strength = N(K, "Strength"); C.Intelligence = N(K, "Intelligence"); C.Spells = Boa::FindPowers(K["Spells"]); if (!Boa::FindPower(K["Principle"], C.Principle)) { std::printf("no power %s\n", K["Principle"].c_str()); std::exit(2); }
-	for (FRow& R : Csv(Dir + "/DT_BoaWeapons.csv")) if (R["---"] == K["Weapon"]) C.Weapon = { N(R, "Damage"), N(R, "StrengthShare"), N(R, "Posture"), N(R, "Riposte"), N(R, "Behind") };
+	for (FRow& R : Csv(Dir + "/DT_BoaWeapons.csv")) if (R["---"] == K["Weapon"]) C.Weapon = { N(R, "Damage"), N(R, "StrengthShare"), N(R, "Posture"), N(R, "Riposte"), N(R, "Behind"), N(R, "Metal"), N(R, "Tone") };
 	const char* const Ways[] = { "Ahead", "Left", "Right", "Back" };
 	for (FRow& R : Csv(Dir + "/DT_BoaDodges.csv")) for (int W = 0; W < 4; ++W) if (R["---"] == Class + Ways[W]) { C.Dodges[W] = { N(R, "Time"), N(R, "Fast"), N(R, "Slow"), N(R, "FastTime"), N(R, "SafeTo"), N(R, "Cost") }; }
 	int I = 0;

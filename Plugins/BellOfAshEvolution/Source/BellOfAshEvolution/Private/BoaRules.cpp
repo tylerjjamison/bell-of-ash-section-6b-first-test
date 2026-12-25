@@ -59,6 +59,12 @@ namespace Boa
 
 	static const char* const PowerNames[Powers] = { "Fire", "Heat", "Anger", "Wind", "Water", "Cold", "Stillness", "Essentialism" };
 	const char* PowerName(EPrinciple Power) { return PowerNames[int(Power)]; }
+	bool FindSurface(const std::string& Name, ESurface& Out)
+	{
+		static const char* const Names[] = { "Stone", "Wet", "Bone", "Bronze", "Cloth" };
+		for (int I = 0; I < 5; ++I) if (Name == Names[I]) { Out = ESurface(I); return true; }
+		return false;
+	}
 	bool FindPower(const std::string& Name, EPrinciple& Out)
 	{
 		for (int I = 0; I < Powers; ++I) if (Name == PowerNames[I]) { Out = EPrinciple(I); return true; }
@@ -201,7 +207,7 @@ namespace Boa
 	void FSim::ToggleLock() { bLock = !bLock && B.bAlive && B.bActive && Len(B.X - P.X, B.Y - P.Y) < 520; }
 
 	// ---------- Player ----------
-	void FSim::Start(EPlayer State) { P.State = State; P.T = 0; P.bHitBoss = false; P.GuardPush = 0; P.bLanded = false; }
+	void FSim::Start(EPlayer State) { P.State = State; P.T = 0; P.bHitBoss = false; P.GuardPush = 0; P.bLanded = P.bClinked = false; }
 	bool FSim::Open(double X, double Y, double R) const
 	{
 		const auto In = [&](double X0, double Y0, double X1, double Y1) { return X - R >= X0 && X + R <= X1 && Y - R >= Y0 && Y + R <= Y1; };
@@ -422,6 +428,7 @@ namespace Boa
 		const bool bHold = bGuard || Now - GuardPressed < T.GuardMinimum;
 		if (P.Riposte > 0) P.Riposte = std::max(0.0, P.Riposte - Dt);
 		if (P.State != EPlayer::Roll) P.Slip = std::max(0.0, P.Slip - Dt);
+		if (P.Inside > 0) { if (B.State != EBoss::Flood) CrawlOut(); else { UpdateInside(Now_); return; } }
 		const double X0 = P.X, Y0 = P.Y; const EPlayer State = P.State;
 		switch (State)
 		{
@@ -475,6 +482,12 @@ namespace Boa
 			{
 				P.bHitBoss = true; HitBoss(Damage, M.bBig, false, 0);
 			}
+			else if (P.T >= M.WindUp + M.Active * .5 && !P.bHitBoss && !P.bClinked)
+			{
+				// The blade meets a wall
+				P.bClinked = true; const double FX = std::cos(P.Face), FY = std::sin(P.Face);
+				for (double L = R; L <= M.Reach; L += 4) if (!Open(P.X + FX * L, P.Y + FY * L, 0)) { Say(EEvent::Wall, P.X + FX * L, P.Y + FY * L, P.Face, M.bBig); break; }
+			}
 			if (P.State == State)
 			{
 				// A dodge gets you out of a swing you regret: early in the wind-up, or soon after the blow
@@ -504,9 +517,43 @@ namespace Boa
 		if (Target())
 		{
 			const double D = Len(P.X - B.X, P.Y - B.Y), M = R + T.BossRadius;
-			if (D < M && D > 0) { const double A = std::atan2(P.Y - B.Y, P.X - B.X); MoveP(std::cos(A) * (M - D), std::sin(A) * (M - D)); }
+			if (B.State == EBoss::Flood && B.T > T.FloodOpen && D < M + T.FloodMouth && bMoving && std::fabs(Wrap(std::atan2(IY, IX) - Aim())) < 1.2 && (P.State == EPlayer::Idle || P.State == EPlayer::Roll || P.State == EPlayer::Block)) CrawlIn();
+			else if (D < M && D > 0) { const double A = std::atan2(P.Y - B.Y, P.X - B.X); MoveP(std::cos(A) * (M - D), std::sin(A) * (M - D)); }
 		}
 		if (P.State != EPlayer::Dead && B.bAlive && !B.bActive && P.X > T.WakeX && P.X < 2500) { B.bActive = true; B.Wait = T.BossFirstWait; Say(EEvent::Wake, B.X, B.Y); }
+	}
+	// ---------- Inside the bell ----------
+	double FSim::FloodEdge() const
+	{
+		if (B.State != EBoss::Flood || !B.bAlive || B.T < C.T.FloodFrom) return -1;
+		const double K = std::min(1.0, (B.T - C.T.FloodFrom) / (C.T.FloodFull - C.T.FloodFrom)), Last = C.T.BossRadius + 4;
+		return C.T.FloodReach + (Last - C.T.FloodReach) * K;
+	}
+	void FSim::CrawlIn()
+	{
+		Start(EPlayer::Idle); P.Inside = Step; P.InX = P.X; P.InY = P.Y; P.Knock = 9; P.bSprint = false; Want = EAct::None;
+		B.Face = std::atan2(P.Y - B.Y, P.X - B.X); Say(EEvent::CrawlIn, B.X, B.Y, B.Face);
+	}
+	void FSim::CrawlOut()
+	{
+		P.Inside = 0; const double Far = C.T.BossRadius + C.T.BodyRadius + 4;
+		for (int I = 0; I < 16; ++I)
+		{
+			const double Q = B.Face + (I + 1) / 2 * (I % 2 ? .39 : -.39), X = B.X + std::cos(Q) * Far, Y = B.Y + std::sin(Q) * Far;
+			if (WalkP(X, Y)) { P.X = X; P.Y = Y; break; }
+		}
+		P.Face = std::atan2(B.Y - P.Y, B.X - P.X); Say(EEvent::CrawlOut, P.X, P.Y, B.Face);
+	}
+	void FSim::UpdateInside(EAct Now_)
+	{
+		// Nothing reaches you in here. His heart hangs overhead, and it can be struck
+		const FTuning& T = C.T; const double K = std::min(1.0, P.Inside / T.FloodCrawl);
+		P.Inside += Step; P.Knock += Step; P.bSafe = true; P.VX = P.VY = 0; P.X = P.InX + (B.X - P.InX) * K; P.Y = P.InY + (B.Y - P.InY) * K;
+		P.Face = K < 1 ? B.Face + 3.14159265358979323846 : B.Face;	// in head first, then turned to look back out
+		P.Stamina = std::min(MaxStamina(), P.Stamina + T.StaminaRegen * Step); P.HPShown = P.HPShown > P.HP ? std::max(P.HP, P.HPShown - 40 * Step) : P.HP;
+		if (K < 1 || (Now_ != EAct::Light && Now_ != EAct::Heavy) || P.Knock < T.FloodHeartEvery) return;
+		Want = EAct::None; P.Knock = 0; P.Focus = std::min(MaxFocus(), P.Focus + T.FocusLight); Say(EEvent::Heart, B.X, B.Y, B.Face);
+		HurtBoss((T.LightBase + (C.Strength - 10) * T.LightPerStrength * C.Weapon.StrengthShare) * C.Weapon.Damage * T.FloodHeart, 0);
 	}
 	void FSim::UpdateArts()
 	{
@@ -596,7 +643,7 @@ namespace Boa
 	void FSim::HitBoss(double D, bool bHeavy, bool bArt, double Posture)
 	{
 		const double A = std::atan2(B.Y - P.Y, B.X - P.X);
-		if (B.State == EBoss::Shift) { Say(EEvent::Block, B.X, B.Y, A); return; }
+		if (B.State == EBoss::Shift || B.State == EBoss::Flood) { Say(EEvent::Block, B.X, B.Y, A); return; }
 		if (B.State == EBoss::Bait && !bArt)
 		{
 			// Vesna wanted that. The blade turns yours aside and she answers at once
@@ -631,7 +678,7 @@ namespace Boa
 	}
 	void FSim::HurtBoss(double D, double Posture)
 	{
-		if (B.State == EBoss::Shift || !B.bAlive || B.bUnder) return;
+		if (B.State == EBoss::Shift || !B.bAlive || B.bUnder || (B.State == EBoss::Flood && P.Inside <= 0)) return;
 		B.HP -= D * (B.State == EBoss::Broken ? C.T.BrokenDamage : 1); B.Posture += Posture * (B.State == EBoss::Rest ? C.T.PostureRestScale : 1);
 		if (B.State != EBoss::Broken && B.State != EBoss::Reel && B.Posture >= 100) { B.Posture = 0; Scythe = FScythe(); Go(EBoss::Broken); P.Riposte = C.T.BrokenRiposte; Say(EEvent::PostureBreak, B.X, B.Y, 0, true); }
 		if (B.Phase < 3 && B.HP < B.MaxHP * (B.Phase == 1 ? C.T.Phase2At : C.T.Phase3At)) { ++B.Phase; B.bPending = true; B.HP = std::max(B.HP, B.MaxHP * (B.Phase == 2 ? C.T.Phase2Floor : C.T.Phase3Floor)); }
@@ -664,6 +711,7 @@ namespace Boa
 		if (B.T < WindUp + S.Active)
 		{
 			if (!B.bSwung) { B.bSwung = true; Say(EEvent::BossSwing, B.X, B.Y, B.Face, true);
+				if (S.Shape == EShape::Arc) for (double L = C.T.BossRadius; L <= S.Reach; L += 6) if (!Open(B.X + FX * L, B.Y + FY * L, 0)) { Say(EEvent::BossWall, B.X + FX * L, B.Y + FY * L, B.Face, true); break; }
 				if (S.Casts == ESpell::Bones) { const int Group = ++Groups; for (int I = 0; I < (B.Phase >= 2 ? 3 : 1); ++I) BoneLine(B.Face + (I == 1 ? 1 : I == 2 ? -1 : 0) * C.T.CorvaneBoneSpread, Group); Say(EEvent::Plant, B.X, B.Y, B.Face); }
 				if (S.Casts == ESpell::Scythe) { Scythe = FScythe(); Scythe.bOut = true; Scythe.X = B.X; Scythe.Y = B.Y; Scythe.Way = B.Face; Scythe.Side = Rand() < .5 ? 1 : -1; Say(EEvent::Hurl, B.X, B.Y, B.Face); }
 			}
@@ -732,7 +780,16 @@ namespace Boa
 		{
 			if (B.T > .7 && !B.Did) { B.Did = 1; RingBell(1); }
 			if (B.T > 1.35 && B.Did == 1) { B.Did = 2; RingBell(1); }
-			if (B.T > 2.1) RestBoss(.5);
+			if (B.T > 2.1) { if (B.Phase == 3 && T.FloodTime > 0) { Go(EBoss::Flood); FloodTick = 0; Say(EEvent::Flood, B.X, B.Y, 0, true); } else RestBoss(.5); }
+			return;
+		}
+		if (B.State == EBoss::Flood)
+		{
+			// He kneels, and everything the bell ever drank comes back up through the floor. The only dry place is inside him
+			if (P.Inside <= 0) B.Face = TurnTo(B.Face, A, T.BossTurnRate * Dt);
+			FloodTick -= Dt; const double Edge = FloodEdge();
+			if (Edge >= 0 && D > Edge + T.BodyRadius && P.Inside <= 0 && FloodTick <= 0) { FloodTick = T.FloodEvery; Cause = "Flood"; Scald(T.FloodDamage); }
+			if (B.T > T.FloodTime) RestBoss(T.FloodRest);
 			return;
 		}
 		if (B.State == EBoss::Toll)
