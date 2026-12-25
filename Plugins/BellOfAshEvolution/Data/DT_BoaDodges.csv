@@ -59,18 +59,18 @@ KingAhead,Fall forward,0.52,400,110,0.36,0.4,1.05
 KingLeft,Stagger,0.5,415,120,0.36,0.39,1
 KingRight,Stagger,0.5,415,120,0.36,0.39,1
 KingBack,Let it pass,0.4,440,80,0.27,0.34,0.75
-HarrowAhead,Door breaker,0.52,400,110,0.36,0.4,1.05
-HarrowLeft,Cartwheel on four,0.5,415,120,0.36,0.39,1
-HarrowRight,Cartwheel on four,0.5,415,120,0.36,0.39,1
-HarrowBack,Backhand spring,0.5,415,120,0.36,0.39,1
-VaelAhead,All fours,0.5,440,140,0.38,0.4,1
-VaelLeft,Pounce aside,0.44,470,130,0.32,0.37,0.9
-VaelRight,Pounce aside,0.44,470,130,0.32,0.37,0.9
-VaelBack,Cat back,0.5,440,140,0.38,0.4,1
-AshveinAhead,Mist step,0.36,620,60,0.24,0.34,0.95
-AshveinLeft,Cape turn,0.46,430,150,0.36,0.38,0.9
-AshveinRight,Cape turn,0.46,430,150,0.36,0.38,0.9
-AshveinBack,Rise,0.5,440,140,0.38,0.4,1
+FourswarmAhead,Door breaker,0.52,400,110,0.36,0.4,1.05
+FourswarmLeft,Cartwheel on four,0.5,415,120,0.36,0.39,1
+FourswarmRight,Cartwheel on four,0.5,415,120,0.36,0.39,1
+FourswarmBack,Backhand spring,0.5,415,120,0.36,0.39,1
+ManisheAhead,All fours,0.5,440,140,0.38,0.4,1
+ManisheLeft,Pounce aside,0.44,470,130,0.32,0.37,0.9
+ManisheRight,Pounce aside,0.44,470,130,0.32,0.37,0.9
+ManisheBack,Cat back,0.5,440,140,0.38,0.4,1
+AsheladdAhead,Mist step,0.36,620,60,0.24,0.34,0.95
+AsheladdLeft,Cape turn,0.46,430,150,0.36,0.38,0.9
+AsheladdRight,Cape turn,0.46,430,150,0.36,0.38,0.9
+AsheladdBack,Rise,0.5,440,140,0.38,0.4,1
 CantorAhead,Skip,0.44,470,130,0.32,0.37,0.9
 CantorLeft,Pirouette,0.44,470,130,0.32,0.37,0.9
 CantorRight,Pirouette,0.44,470,130,0.32,0.37,0.9

@@ -342,10 +342,10 @@ ChargeMore,2.3,Full charge adds this many heavies to the first
 ChargePosture,34,
 GlassGiven,1.75,The Cantor: damage dealt
 GlassTaken,1.8,And taken
-BloodShare,0.13,Ashvein: share of each wound he drinks
-EchoAfter,0.14,Harrow: seconds until the lower arms land
+BloodShare,0.13,Asheladd: share of each wound he drinks
+EchoAfter,0.14,Fourswarm: seconds until the lower arms land
 EchoShare,0.32,
-PackEach,0.07,Vael: each blow in a row
+PackEach,0.07,Manishe: each blow in a row
 PackMost,6,
 PackTime,4,Seconds before the hunt cools
 RallyShare,0.55,After Bloodborne: share of a hurt you can win back by striking

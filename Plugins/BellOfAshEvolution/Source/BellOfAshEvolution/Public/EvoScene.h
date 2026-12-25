@@ -9,7 +9,10 @@
 	X(Eclipse) X(EclipseDisc) X(Bone) X(Cloth) X(Dark) X(Shard) X(FoeSkin) X(FoeIron) X(FoeCloth) X(FoeEye) \
 	X(Steel) X(Mail) X(Cape) X(Robe) X(RobeTrim) X(Wax) X(RedEye) X(Ash) X(AshFire) \
 	X(Coat) X(CoatDark) X(Skin) X(Hat) X(Prawn) X(PrawnDark) X(Hoodie) X(HoodieDark) X(Trouser) X(Ruby) X(Leather) X(LeatherDark) X(Hair) X(PaleSkin) \
-	X(Vestment) X(VestmentDark) X(GraveFire) X(Glass) X(GlassDeep)
+	X(Vestment) X(VestmentDark) X(GraveFire) X(Glass) X(GlassDeep) \
+	X(Tide) X(TideDark) X(TideScale) X(Poncho) X(PonchoDark) X(Suit) X(Rags) X(RagsDark) X(Pallid) X(Keep) X(KeepDark) X(Bronze) X(Noir) X(NoirDark) X(Neon) X(Chrome) \
+	X(HairDark) X(Fur) X(FurDark) X(Hide) X(Feast) X(Cream) X(Still) X(StillDark) X(Mask) X(Royal) X(RoyalDark) X(Silver) X(Clay) X(Field) X(FieldDark) X(Straw) \
+	X(Mane) X(ManeDark) X(Pelt) X(EngineHot) X(Rust) X(Night) X(Lining) X(Moon) X(Crystal) X(CrystalLit) X(Choir) X(Sea) X(SeaDark) X(Beard)
 
 #define EVO_LOOK(X) \
 	X(SunIntensity) X(SunPitch) X(SunYaw) X(SkyIntensity) X(FogDensity) X(FogFalloff) X(VolumetricFog) X(FogThickness) \
