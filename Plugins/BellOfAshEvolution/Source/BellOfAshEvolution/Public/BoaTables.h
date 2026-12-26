@@ -200,6 +200,8 @@ struct BELLOFASHEVOLUTION_API FBoaClassesRow : public FTableRowBase
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Trait;
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString TraitDoes;
 	/** What opens them in the browser version. Empty is open from the start */
+	/** Rarity: D, C, B, A, S or SS. It never changes a number in a fight. D marks a fighter who starts weak, for a challenge */
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Tier;
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Gate;
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString How;
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Lore1;
@@ -309,6 +311,30 @@ struct BELLOFASHEVOLUTION_API FBoaBuildsRow : public FTableRowBase
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double Endurance = 0.0;
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double Strength = 0.0;
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double Intelligence = 0.0;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double Luck = 0.0;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double Faith = 0.0;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double Stillness = 0.0;
+};
+
+// The air a fighter carries, out of their own past. Table: DT_BoaAuras
+USTRUCT(BlueprintType)
+struct BELLOFASHEVOLUTION_API FBoaAurasRow : public FTableRowBase
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString ColorHex = TEXT("FFFFFF");
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") float Glow = 0.f;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") float Rate = 0.f;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") float Life = 0.f;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") float Size = 0.f;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") float Low = 0.f;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") float High = 0.f;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") float Wide = 0.f;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") float Rise = 0.f;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") float Drift = 0.f;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") float Rim = 0.f;
+	/** What it is. Rate is pieces a second, Low to High how far up the body they start, Wide how far out. Rise and Drift are their speed up and ahead */
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Line;
 };
 
 // A playtester's personality. Table: DT_BoaTesters
@@ -343,7 +369,11 @@ struct BELLOFASHEVOLUTION_API FBoaWeaponsRow : public FTableRowBase
 
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Title;
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double Damage = 1.0;
-	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double StrengthShare = 1.0;
+	/** How much each stat adds to this weapon: S, A, B, C, D, E, or nothing */
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Strength;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Intelligence;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Faith;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Luck;
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double Posture = 1.0;
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double Riposte = 2.6;
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double Behind = 1.0;
@@ -401,6 +431,8 @@ public:
 	Boa::FConfig Fight;
 	FBoaClassesRow Hero;
 	EvoScene::FGait Gait;
+	FBoaAurasRow Aura;
+	FLinearColor AuraColor = FLinearColor::White;
 	TArray<FBoaSpellsRow> Signs;	// in the order of Fight.Signs
 	FBoaWeaponsRow Weapon;
 	FBoaBuildsRow Build;

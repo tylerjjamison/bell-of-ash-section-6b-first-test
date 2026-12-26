@@ -62,6 +62,7 @@ public:
 	/** What a jointed fighter performs. Set it before Animate. Other fighters ignore it. */
 	/** Set while they dodge. The whole body follows it instead of the walk */
 	EvoScene::FDodgeCue Dodge;
+	EvoScene::FActCue Act;
 	EvoScene::FCue Cue;
 	/** How they run, from DT_BoaGaits, and how they stand to fight. Fly is how far a sword nobody holds has left its owner */
 	EvoScene::FGait Gait;

@@ -3,9 +3,29 @@
 # and, to put them in the page:  bodies.py pack <Art/Models> bodies.json
 import base64,glob,gzip,json,os,sys
 if sys.argv[1]=='pack':
-	o={};B=lambda f:base64.b64encode(open(f,'rb').read()).decode()
+	import csv,numpy as np
+	o={};E=lambda q:base64.b64encode(q).decode();B=lambda f:E(open(f,'rb').read());SHAPE={r['---']:r for r in csv.DictReader(open(sys.argv[2]+'/Proportions.csv'))}
+	# How long each fighter's arms and legs are and how big the head is, against the model as built. Numbers come from Proportions.csv
+	def shape(J,raw,r):
+		v=J['v'];b=J['bones'];A=lambda q:np.array(q,float);old=[A(x[2]) for x in b];new=[None]*len(b);names=[x[0] for x in b];M=[]
+		for i,(n,up,h,*_) in enumerate(b):
+			k=float(r[{'upperarm':'UpperArm','forearm':'Forearm','thigh':'Thigh','shin':'Shin','head':'Head'}[n.split('.')[0].rstrip('2')]]) if n.split('.')[0].rstrip('2') in('upperarm','forearm','thigh','shin','head') else 1
+			m=np.eye(3)*(k if n=='head' or n.startswith('feeler') else 1)
+			if n.startswith('feeler'):m=np.eye(3)*float(r['Head'])
+			if k!=1 and n!='head':	# only along the limb
+				c=n.replace('upperarm','forearm') if 'upperarm' in n else n.replace('forearm','hand') if 'forearm' in n else n.replace('thigh','shin') if 'thigh' in n else n.replace('shin','foot')
+				d=A(b[names.index(c)][2])-old[i];d/=np.linalg.norm(d);m=m+np.outer(d,d)*(k-1)
+			if n.startswith('sway'):m[1,1]=(float(r['Thigh'])+float(r['Shin']))/2	# the cloth keeps up with the legs
+			M.append(m);new[i]=A(h) if up<0 else new[up]+M[up]@(old[i]-old[up])
+		f=names.index('foot.L');new=[q+[0,old[f][1]-new[f][1],0] for q in new];new[0]=old[0]
+		P=np.frombuffer(raw,'<i2',v*3).reshape(3,v).T/32767*J['box'];at=v*6+v*4+J['i']*2+v*3;I=np.frombuffer(raw,'u1',v*4,at).reshape(4,v).T;K=np.frombuffer(raw,'u1',v*4,at+v*4).reshape(4,v).T/255;Q=np.zeros((v,3))
+		for i in range(len(b)):
+			w=(K*(I==i)).sum(1);on=w>0;Q[on]+=w[on,None]*((P[on]-old[i])@M[i].T+new[i])
+		J['box']=float(np.abs(Q).max()*1.001)
+		for i,x in enumerate(b):x[3]=[round(float(q),4) for q in M[i]@(A(x[3])-old[i])+new[i]];x[2]=[round(float(q),4) for q in new[i]]
+		return np.round(Q/J['box']*32767).astype('<i2').T.tobytes()+raw[v*6:]
 	for f in sorted(glob.glob(sys.argv[2]+'/*.json')):
-		b=f[:-5];o[os.path.basename(b)]=dict(j=json.load(open(f)),b=B(b+'.bin'),t=B(b+'_color.webp'),n=B(b+'_normal.webp'),a=B(b+'_aux.webp'))
+		b=f[:-5];J=json.load(open(f));raw=gzip.decompress(open(b+'.bin','rb').read());raw=shape(J,raw,SHAPE[J['name']]);o[os.path.basename(b)]=dict(j=J,b=E(gzip.compress(raw)),t=B(b+'_color.webp'),n=B(b+'_normal.webp'),a=B(b+'_aux.webp'))
 	json.dump(o,open(sys.argv[3],'w'));print(len(o),'bodies,',os.path.getsize(sys.argv[3])//1024,'KB');sys.exit()
 import bpy,numpy as np
 from mathutils import Vector as V

@@ -21,11 +21,11 @@ export function make(who,name,rig,ahead,AHEAD){
  const S=headAt/neck,crouch=jointed?.91:0;	// this body's size beside the game's
  // ---------- What it looks like ----------
  const bones=J.bones.map(()=>{const b=new T.Bone();b.matrixAutoUpdate=b.matrixWorldAutoUpdate=false;return b}),[map,m1]=picture(p.t,true),[normalMap,m2]=picture(p.n),[aux,m3]=picture(p.a);
- const u={uZ:ahead,uF:{value:new T.Color()},uT:{value:new T.Vector4()}},m=new T.MeshStandardMaterial({map,normalMap,roughnessMap:aux,metalnessMap:aux,roughness:1,metalness:.85,normalScale:new T.Vector2(1,-1),envMapIntensity:1.5});m.userData.u=u;
+ const u={uZ:ahead,uR:{value:new T.Vector3(1,.46,.24).multiplyScalar(.07)},uF:{value:new T.Color()},uT:{value:new T.Vector4()}},m=new T.MeshStandardMaterial({map,normalMap,roughnessMap:aux,metalnessMap:aux,roughness:1,metalness:.85,normalScale:new T.Vector2(1,-1),envMapIntensity:1.5});m.userData.u=u;
  m.onBeforeCompile=h=>{Object.assign(h.uniforms,u);h.vertexShader='uniform float uZ;\n'+h.vertexShader.replace('#include <project_vertex>',AHEAD);
-  h.fragmentShader='uniform vec3 uF;uniform vec4 uT;vec3 own;\n'+h.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\nown=diffuseColor.rgb;diffuseColor.rgb=mix(own*1.35,uT.rgb,uT.a*.6);')
+  h.fragmentShader='uniform vec3 uF,uR;uniform vec4 uT;vec3 own;\n'+h.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\nown=diffuseColor.rgb;diffuseColor.rgb=mix(own*1.35,uT.rgb,uT.a*.6);')
   .replace('#include <emissivemap_fragment>',`float lit=texture2D(roughnessMap,vRoughnessMapUv).r;float ri=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);
-  totalEmissiveRadiance+=own*(.07+lit*lit*3.2)+vec3(1.,.46,.24)*ri*.07*(.35+.65*max(normal.y,0.))+uF*pow(max(own.r,.02),.7)*.4;`)};m.customProgramCacheKey=()=>'body';
+  totalEmissiveRadiance+=own*(.07+lit*lit*3.2)+uR*ri*(.35+.65*max(normal.y,0.))+uF*pow(max(own.r,.02),.7)*.4;`)};m.customProgramCacheKey=()=>'body';
  const o=new T.SkinnedMesh(blank(),m);o.frustumCulled=false;o.castShadow=o.receiveShadow=true;o.matrixAutoUpdate=false;o.bindMode='detached';o.visible=false;o.userData.n=-1;o.boundingSphere=new T.Sphere(V(),3);o.bind(new T.Skeleton(bones,bones.map(()=>new T.Matrix4())),new T.Matrix4());
  const ready=(async()=>{const raw=await new Response(new Blob([bytes(p.b)]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(),v=J.v;let a=0;
   const take=(A,n)=>{const q=new A(raw.slice(a,a+n*A.BYTES_PER_ELEMENT));a+=q.byteLength;return q},turn=(q,k,Out,f=x=>x)=>{const w=new Out(v*k);for(let i=0;i<v;i++)for(let c=0;c<k;c++)w[i*k+c]=f(q[c*v+i]);return w};
@@ -48,14 +48,14 @@ export function make(who,name,rig,ahead,AHEAD){
  if(W&&!jointed){const want=rig.blade/100/(rig.tall||1)-long,hi=W.hi*S;if(nFly<0){slide=clamp(Math.max(want-hi,-W.lo*S-.6),0,Math.max(0,-W.lo*S-.45));wide=clamp(want/(hi+slide),.8,1.3)}gripRest=rest[nW].clone().addScaledVector(V(...W.d),-slide/S);qWeapon=frame(Q(),V(...W.d),V(...W.e)).invert()}
  const pairs=[['L',0,0],['L2',1,0],['R2',2,0]].concat(nFly>=0?[['R',2,0]]:[]).map(([s,i])=>[arm(s),find(OFF,i),find(ELBOW,i),s]).filter(q=>q[0]&&q[1]>=0&&q[2]>=0),armR=arm(hand),armL=arm('L'),armFree=arm(lefty?'R':'L'),nArm1=find(ARM,1);
  const sways=[60,120,162,198,240,300].map((d,i)=>[ix['sway'+i],V(-Math.sin(d*Math.PI/180),0,-Math.cos(d*Math.PI/180)),V()]).filter(q=>q[0]!=null),last=V(),lag=V();let clock=0,still=true,pace=0,stride=0;const walked=V(),way=V(0,0,-1),smooth=x=>x*x*(3-2*x);
- const bodyQ=Q(),chestQ=Q(),inv=Q(),pole=V(),fwd=V(),hip=ix.body,chest=ix.chest,ONE=V(1,1,1),scaleOf=V(),pos=V(),mat=new T.Matrix4(),size=V();
+ const bodyQ=Q(),hipQ=Q(),chestQ=Q(),inv=Q(),pole=V(),fwd=V(),hip=ix.body,chest=ix.chest,ONE=V(1,1,1),scaleOf=V(),pos=V(),mat=new T.Matrix4(),size=V();
  const local=(n,x,y,z,v)=>v.set(x,y,z).applyMatrix4(G[n]);
- return made[who]={o,ready,place(f,a,b){seen.fill(false);for(let i=a;i<b;i+=13){const n=f[i],M=G[n];if(!M)continue;M.set(f[i+1],f[i+4],f[i+7],f[i+10],f[i+2],f[i+5],f[i+8],f[i+11],f[i+3],f[i+6],f[i+9],f[i+12],0,0,0,1);seen[n]=true}
+ return made[who]={o,ready,place(f,a,b){seen.fill(false);let turned=false;for(let i=a;i<b;i+=13){const n=f[i],M=G[n];if(n==999){hipQ.setFromRotationMatrix(mat.set(f[i+1],f[i+4],f[i+7],0,f[i+2],f[i+5],f[i+8],0,f[i+3],f[i+6],f[i+9],0,0,0,0,1));turned=true;continue}if(!M)continue;M.set(f[i+1],f[i+4],f[i+7],f[i+10],f[i+2],f[i+5],f[i+8],f[i+11],f[i+3],f[i+6],f[i+9],f[i+12],0,0,0,1);seen[n]=true}
    if(!seen[nBody])return;for(let i=0;i<R.length;i++)if(seen[i])turnOf[i].setFromRotationMatrix(mat.extractRotation(G[i]));
    done.fill(false);const bs=t1.setFromMatrixColumn(G[nBody],0).length();k=S*bs;clock=performance.now()/1000;
    // Trunk and head
    bodyQ.copy(turnOf[nBody]);chestQ.copy(jointed?turnOf[find(BONE,1)]:bodyQ);if(jointed)pos.setFromMatrixPosition(G[nBody]).add(t1.set(0,rest[hip].y*k-crouch*bs,0).applyQuaternion(bodyQ));else pos.copy(rest[hip]).multiplyScalar(S).applyMatrix4(G[nBody]);
-   put(ix.root,bodyQ,t1.copy(rest[hip]).multiplyScalar(-k).applyQuaternion(bodyQ).add(pos));put(hip,bodyQ,pos);put(chest,chestQ,on(hip,chest,t1));put(ix.head,nHead>=0&&seen[nHead]?turnOf[nHead]:chestQ,on(chest,ix.head,t1));fwd.set(0,0,-1).applyQuaternion(bodyQ);
+   put(ix.root,bodyQ,t1.copy(rest[hip]).multiplyScalar(-k).applyQuaternion(bodyQ).add(pos));put(hip,bodyQ,pos);put(chest,chestQ,on(hip,chest,t1));put(ix.head,nHead>=0&&seen[nHead]?turnOf[nHead]:chestQ,on(chest,ix.head,t1));fwd.set(0,0,-1).applyQuaternion(bodyQ);if(turned)put(hip,hipQ,pos);
    t1.copy(pos).sub(walked);walked.copy(pos);t1.y=0;const gone=t1.length();if(gone<.5){pace+=(gone-pace)*.3;if(gone>.002){way.lerp(t1.divideScalar(gone),.3).normalize();stride+=gone/(1.25*bs)}}
    // Legs. The soles go where the game's soles are, and a foot near the floor lies flat on it
    for(const[i,L]of legs.entries()){const s=nShin[i],n=nLeg[i],start=on(hip,L.a,t2),foot=rest[L.c].y*k;if(n<0||!seen[n]){	// The game gives a gliding robe no legs, so these walk by the ground that has passed
@@ -91,5 +91,5 @@ export function make(who,name,rig,ahead,AHEAD){
     else if(b=='weapon2'&&J.weapons.weapon2.d[1]<-.9){t1.set(0,0,-1).applyQuaternion(bodyQ);t1.y=0;frame(qa,UP,t1);frame(qc,UP,t2.set(0,0,-1)).invert();qb.slerp(qa.multiply(qc),.85)}
     put(i,qb,j<0?t1.copy(rest[i]).multiplyScalar(k):on(j,i,t1))}
    for(let i=0;i<N;i++){const z=k*(i==nW&&nFly<0?wide:1)*(jointed&&J.bones[i][0]=='weapon'?.0001:1);bones[i].matrixWorld.compose(at[i],rot[i],size.setScalar(z)).multiply(mat.makeTranslation(-rest[i].x,-rest[i].y,-rest[i].z))}},
-  heat(r,g,b){u.uF.value.setRGB(r,g,b)},paint(t){u.uT.value.set(...t)}}}
+  rim(r,g,b){u.uR.value.set(r,g,b)},heat(r,g,b){u.uF.value.setRGB(r,g,b)},paint(t){u.uT.value.set(...t)}}}
 export const of=n=>made[n];

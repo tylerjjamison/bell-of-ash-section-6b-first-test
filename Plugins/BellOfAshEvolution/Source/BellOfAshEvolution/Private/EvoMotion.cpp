@@ -6,6 +6,7 @@
 namespace EvoScene
 {
 #include "EvoMotion.inl"
+#include "EvoActs.inl"
 
 	static constexpr float HipHalf = 9, Spine = 48, ShoulderHalf = 17.5f, UpperArm = 28, Forearm = 26, Thigh = 43, Shin = 40, Sole = 8, RopeStep = 9;
 	static float Clamp01(float K) { return std::min(1.f, std::max(0.f, K)); }
@@ -229,6 +230,47 @@ namespace EvoScene
 		B.At.Z = Q.Hop - Low;
 	}
 
+	// ---------- Weapon arts ----------
+	static float Between(float A, float B, float K) { return A + std::remainder(B - A, 360.f) * K; }
+	static FTurn Between(FTurn A, FTurn B, float K) { return { Between(A.Pitch, B.Pitch, K), Between(A.Yaw, B.Yaw, K), Between(A.Roll, B.Roll, K) }; }
+	static bool ActFrame(const FActCue& Cue, float (&Out)[ActChannels])
+	{
+		for (const auto& A : Acts)
+		{
+			if (Cue.Name != A.Name) continue;
+			const float F = std::min(float(A.Count - 1), std::max(0.f, Cue.T * ActFps)); const int I = std::min(A.Count - 2, int(F)); const float K = F - float(I); const short* const L = ActFrames[A.First + I]; const short* const H = ActFrames[A.First + I + 1];
+			for (int C = 0; C < ActChannels; ++C) { const bool bPlace = C < 3 || C == 19 || C > 37; Out[C] = bPlace ? (L[C] + (H[C] - L[C]) * K) * .1f : Between(L[C] * .1f, H[C] * .1f, K); }
+			return true;
+		}
+		return false;
+	}
+	bool HasAct(const std::string& Name) { for (const auto& A : Acts) if (Name == A.Name) return true; return false; }
+	void ActPose(const FActCue& Cue, FPose& P)
+	{
+		float V[ActChannels]; if (!ActFrame(Cue, V)) return;
+		const float K = Smooth(Cue.Share); const auto Mix1 = [&](float& To, float Want) { To += (Want - To) * K; }; const auto Turn = [&](FTurn& To, const float* Q) { To = Between(To, { Q[0], Q[1], Q[2] }, K); };
+		if (!P.bDodge) { P.Body = FPlace(); P.bDodge = true; }
+		const FTurn Arm{ P.SwingPitch, P.SwingYaw, 0 }; P.bAct = true; P.Blade = Between(Arm, { V[20], V[21], V[22] }, K); P.Hips = Between(FTurn(), { V[35], V[36], V[37] }, K);
+		Mix1(P.Body.At.X, V[0]); Mix1(P.Body.At.Y, V[1]); Mix1(P.Body.At.Z, V[2]); Mix1(P.Body.Scale, 1); Turn(P.Body.Turn, V + 3);
+		for (int I = 0; I < 2; ++I) { Turn(P.Legs[I], V + 6 + I * 4); Mix1(P.Knees[I], V[9 + I * 4]); }
+		Turn(P.Neck, V + 14); P.SwingYaw = Between(P.SwingYaw, V[17], K); P.SwingPitch = Between(P.SwingPitch, V[18], K); Mix1(P.Pull, V[19]);
+		for (int I = 0; I < 3; ++I) { Turn(P.Offs[I], V + 23 + I * 4); Mix1(P.Elbows[I], V[26 + I * 4]); }
+		Mix1(P.Trail, V[38]); P.Lean = P.Spin = 0; if (V[39] > 0) { P.Reach = V[39]; P.Fly = std::max(P.Fly * (1 - K), K * Clamp01(V[39] / 60)); }
+	}
+	bool ActBody(const FActCue& Cue, FBody& B, FPose& P)
+	{
+		float V[ActChannels]; if (!ActFrame(Cue, V)) return false;
+		// The rig is a little shorter than this body, so what it stands on is stretched to match
+		const float Tall = (Thigh + Shin + Sole) / HipHeight; const FTurn Trunk{ V[3], V[4], V[5] }, Hip{ V[35], V[36], V[37] }; const auto Out = [&](FV3 D) { return Unit(Rotate(Trunk, D)); };
+		B.Dir[D_Shoulders] = Out({ 0, 1, 0 }); B.Dir[D_Hips] = Out(Rotate(Hip, { 0, 1, 0 })); B.Dir[D_Spine] = Out({ 0, 0, 1 }); const FTurn Neck{ V[14], V[15], V[16] }; B.Dir[D_HeadUp] = Out(Rotate(Neck, { 0, 0, 1 })); B.Dir[D_Face] = Out(Rotate(Neck, { 1, 0, 0 }));
+		for (int I = 0; I < 2; ++I) { const FTurn Leg{ V[6 + I * 4], V[7 + I * 4], V[8 + I * 4] }; B.Dir[I ? D_ThighR : D_ThighL] = Out(Rotate(Leg, { 0, 0, -1 })); B.Dir[I ? D_ShinR : D_ShinL] = Out(Rotate(Leg, Rotate({ V[9 + I * 4], 0, 0 }, { 0, 0, -1 }))); }
+		const FTurn Off{ V[23], V[24], V[25] }; B.Dir[D_UpperArmL] = Out(Rotate(Off, { 0, 0, -1 })); B.Dir[D_ForearmL] = Out(Rotate(Off, Rotate({ V[26], 0, 0 }, { 0, 0, -1 })));
+		const FV3 Way = Rotate({ V[18], V[17], 0 }, { 1, 0, 0 }), Down{ -.35f, .55f, -1 }, Pole = Unit(Down - Way * Dot(Down, Way)); const float D = std::max(12.f, (UpperArm + Forearm) * .98f - V[19]), A = (UpperArm * UpperArm - Forearm * Forearm + D * D) / (2 * D);
+		const FV3 Elbow = Way * A + Pole * std::sqrt(std::max(0.f, UpperArm * UpperArm - A * A)); B.Dir[D_UpperArmR] = Out(Elbow); B.Dir[D_ForearmR] = Out(Way * D - Elbow);
+		const FV3 HipAt = (FV3{ V[0], V[1], V[2] } + Rotate(Trunk, { 0, 0, HipHeight })) * Tall; P.Body = FPlace(); P.Body.At = HipAt; P.Trail = V[38];
+		P.SwingYaw = V[21]; P.SwingPitch = V[20]; P.Blade = Trunk; P.bAct = true; return true;
+	}
+
 	// ---------- Walking, running and standing to fight ----------
 	float StepRate(const FGait& G, float Speed)
 	{
@@ -270,7 +312,7 @@ namespace EvoScene
 		}
 	}
 
-	void FMover::Step(FPose& Pose, const FCue& Cue, float Dt)
+	void FMover::Step(FPose& Pose, const FCue& Cue, float Dt, const FBody* Act)
 	{
 		const FClip* Clip = FindClip(Cue.Clip); if (!Clip) Clip = &Clips[0];
 		const bool bBlow = Cue.WindUp > 0, bIdle = Clip == &Clips[0], bRoutine = std::string(Clip->Name) == "Routine";
@@ -291,11 +333,13 @@ namespace EvoScene
 			}
 			Want.Dir[D_Hips] = Unit(Mix(Want.Dir[D_Hips], { std::sin(Pose.Phase) * -.15f, 1, 0 }, Pose.Run));
 		}
+		if (Act) Want = *Act;
 		Fade = std::min(1.f, Fade + Dt / (bBlow ? .06f : .14f));
 		const float K = Smooth(Fade);
 		for (int I = 0; I < NumDirs; ++I) Now.Dir[I] = K >= 1 ? Want.Dir[I] : Unit(Mix(From.Dir[I], Want.Dir[I], K));
 		if (bBlow) Pose.Lean = 0;	// the performance leans by itself
 		PlaceBody(Now, Pose);
+		if (Act) { Pose.Body.At = { Pose.Body.At.X, Pose.Body.At.Y, std::max(0.f, Pose.Body.At.Z - Pose.Bones[B_Pelvis].At.Z) }; Pose.bDodge = true; }
 
 		// The dart circles at their side, and flies out along the same sweep a sword would take
 		const float ToThrow = !Cue.bRope ? 0.f : bBlow && Cue.T > Cue.WindUp + Cue.Active + Cue.Recover * .3f ? .1f : 1.f;
@@ -306,7 +350,10 @@ namespace EvoScene
 		const FV3 Front = FV3{ 34, 10, 118 } + FV3{ .2f * std::sin(Circle), std::cos(Circle), std::sin(Circle) } * 96;	// as filmed: great wheels in front of them
 		const float Out = bBlow ? Smooth((Cue.T - Cue.WindUp * .5f) / (Cue.WindUp * .5f + Cue.Active * .4f)) : 1.f;
 		const FV3 Flung = FV3{ 0, 8, 120 } + Rotate({ Pose.SwingPitch, Pose.SwingYaw, 0 }, { 95 + (std::max(100.f, Cue.Reach) - 95) * Out, 0, 0 });
-		FV3 Next = Mix(Mix(Side, Front, Wide), Flung, Throw); Next.Z = std::max(5.f, Next.Z);
+		FV3 Next = Mix(Mix(Side, Front, Wide), Flung, Throw);
+		// In an art it flies out from the hand, a little behind the turn
+		if (Act) Next = Hand + Rotate(Pose.Blade, Rotate({ Pose.SwingPitch, Pose.SwingYaw, 0 }, { 60 + std::max(0.f, Cue.Reach - 60) * Smooth((Cue.T - Cue.WindUp * .6f) / .25f), 0, 0 }));
+		Next.Z = std::max(5.f, Next.Z);
 		if (Dt > 0) { const FV3 Way = (Next - Tip) * (1 / Dt); Bow = Mix(Bow, Way * -.012f + FV3{ 0, 0, -5 }, 1 - std::exp(-18 * Dt)); }
 		Tip = Next;
 

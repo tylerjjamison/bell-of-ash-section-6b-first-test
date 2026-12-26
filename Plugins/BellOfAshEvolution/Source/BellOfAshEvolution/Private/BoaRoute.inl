@@ -14,7 +14,7 @@ namespace Boa
 	{
 		if (!C.Map.bOn) return Rest() ? EUse::Ember : EUse::None;
 		if (P.State == EPlayer::Dead) return EUse::None;
-		if (Rest()) { Say(EEvent::Lit, C.Map.Embers[size_t(J.Ember)].X, C.Map.Embers[size_t(J.Ember)].Y); return EUse::Ember; }
+		if (Rest()) { Owed(); Say(EEvent::Lit, C.Map.Embers[size_t(J.Ember)].X, C.Map.Embers[size_t(J.Ember)].Y); return EUse::Ember; }
 		if (BellNear())
 		{
 			J.bBell = true; ++Points; Say(EEvent::Bell, C.Map.Bell.X, C.Map.Bell.Y, 0, true); PlaceFoes(true); return EUse::Bell;
@@ -23,14 +23,15 @@ namespace Boa
 	}
 	bool FSim::LevelUp(int Stat)
 	{
-		if (!C.Map.bOn || EmberNear() < 0 || Stat < 0 || Stat > 3 || J.Essence < J.Cost()) return false;
-		J.Essence -= J.Cost(); ++J.Up[Stat]; double* const Raised[] = { &C.Vigor, &C.Endurance, &C.Strength, &C.Intelligence }; *Raised[Stat] += 1;
+		if (!C.Map.bOn || EmberNear() < 0 || Stat < 0 || Stat > 6 || J.Essence < J.Cost()) return false;
+		J.Essence -= J.Cost(); ++J.Up[Stat]; double* const Raised[] = { &C.Vigor, &C.Endurance, &C.Strength, &C.Intelligence, &C.Luck, &C.Faith, &C.Still }; *Raised[Stat] += 1;
 		P.HP = P.HPShown = MaxHP(); P.Stamina = MaxStamina(); Say(EEvent::Level, P.X, P.Y, 0, true); return true;
 	}
 	void FSim::Resume(const FJourney& From)
 	{
-		J = From; C.Vigor += J.Up[0]; C.Endurance += J.Up[1]; C.Strength += J.Up[2]; C.Intelligence += J.Up[3]; if (J.Ember < 0 || size_t(J.Ember) >= C.Map.Embers.size()) J.Ember = 0;
+		J = From; C.Vigor += J.Up[0]; C.Endurance += J.Up[1]; C.Strength += J.Up[2]; C.Intelligence += J.Up[3]; C.Luck += J.Up[4]; C.Faith += J.Up[5]; C.Still += J.Up[6]; if (J.Ember < 0 || size_t(J.Ember) >= C.Map.Embers.size()) J.Ember = 0;
 	}
+	void FSim::Owed() { if (Stage() + Points < 1 + int(J.bBell) + int(J.Ember > 0)) ++Points; }
 	void FSim::PlaceFoes(bool bBellOnly)
 	{
 		for (size_t I = 0; I < C.Map.Spawns.size(); ++I)
@@ -55,7 +56,7 @@ namespace Boa
 	int FSim::BlowNow() const { return P.State == EPlayer::Light ? 0 : P.State == EPlayer::Heavy ? 1 : P.State != EPlayer::Cast ? 9 : P.bShot ? 2 : P.Art == EArt::Sign ? 10 + P.Sign : P.Art == EArt::Free ? 30 + int(Free) : 3 + int(P.Art); }
 	void FSim::Fallen()
 	{
-		B.HP = 0; B.bAlive = false; B.State = EBoss::Dead; B.T = 0; P.Riposte = 0; J.Essence += KindOf(B).Essence; Say(EEvent::FoeDown, B.X, B.Y, B.Face, KindOf(B).Essence >= 60);
+		B.HP = 0; B.bAlive = false; B.State = EBoss::Dead; B.T = 0; P.Riposte = 0; J.Essence += int(KindOf(B).Essence * (1 + C.T.LuckEssence * Over(C.Luck)) + .5); Say(EEvent::FoeDown, B.X, B.Y, B.Face, KindOf(B).Essence >= 60);
 		if (!bLock || LockOn < 0) return;
 		// Your eyes go on to the next one who is after you
 		int Next = -1; double Least = 240;
@@ -140,7 +141,7 @@ namespace Boa
 	// ---------- Weapon arts ----------
 	void FSim::UpdateWeaponArt(const FSign& S, double Since)
 	{
-		const double Hurt = S.Damage * (1 + (C.Strength - 10) * C.T.ArtPerStrength); const int N = std::max(1, int(S.Count));
+		const double Hurt = S.Damage * (1 + Might() * C.T.ArtPerStrength); const int N = std::max(1, int(S.Count));
 		const auto Land = [&](double Reach, double Arc, bool bBig) { Each([&] { if (P.State == EPlayer::Cast && InArc(P.X, P.Y, C.T.BodyRadius, P.Face, B.X, B.Y, C.T.BossRadius, Reach, Arc)) { HitBoss(Hurt, bBig, true, S.Posture); Touch(S); if (!bBig) Stop = std::min(Stop, .025); } }); };
 		const double Aim = std::atan2(B.Y - P.Y, B.X - P.X), Gap = Len(B.X - P.X, B.Y - P.Y) - C.T.BossRadius - C.T.BodyRadius;
 		switch (S.Kind)

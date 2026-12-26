@@ -406,3 +406,13 @@ OracleRime3,256,
 OracleRimeGap,0.36,
 OracleHold,2.4,Seconds he holds your breath for you
 OracleHoldSlow,0.45,
+LuckChance,0.03,Chance of a lucky blow for each point of Luck above 10
+LuckMost,0.45,
+LuckDamage,1.6,A lucky blow hits this many times as hard
+LuckEssence,0.05,More Essence from enemies for each point
+FaithFlask,0.06,Flasks heal this much more for each point of Faith above 10
+FaithParry,1.5,Health a parry gives back for each point
+StillnessParry,0.008,Seconds of parry window for each point of Stillness above 10
+StillnessParryMost,0.08,
+StillnessPosture,0.05,Blows break a stance this much faster for each point
+FaithArt,0.75,A point of Faith strengthens spells this much of what a point of Intelligence does

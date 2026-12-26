@@ -1,5 +1,8 @@
----,Title,Line,Vigor,Endurance,Strength,Intelligence
-Fresh,As you arrived,No points spent,0,0,0,0
-Blade,Blade build,Strength first. Steel does the work,2,2,6,0
-Mind,Mind build,Intelligence first. Stronger magic and more focus to spend,2,2,0,6
-Both,Split build,A little of everything,2,2,3,3
+---,Title,Line,Vigor,Endurance,Strength,Intelligence,Luck,Faith,Stillness
+Fresh,As you arrived,No points spent,0,0,0,0,0,0,0
+Blade,Strength build,Strength first. Steel does the work,2,2,6,0,0,0,0
+Mind,Intelligence build,Intelligence first. The strongest spells and the most focus,2,2,0,6,0,0,0
+Faith,Faith build,"Faith first. Strong spells, flasks that heal more and parries that heal",2,2,0,0,0,6,0
+Luck,Luck build,Luck first. Lucky blows hit far harder,2,2,0,0,6,0,0
+Still,Stillness build,Stillness first. Wait for the blow and turn it,2,2,0,0,0,0,6
+Both,Split build,A little of everything,2,2,2,2,1,2,1

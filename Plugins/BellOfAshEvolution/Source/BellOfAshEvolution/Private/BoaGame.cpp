@@ -327,7 +327,7 @@ void ABoaPawn::ReadTouch(const APlayerController& PC)
 	bFingers = bDown || bFingerWasDown;	// one frame longer, for a click that Unreal makes from a touch
 	bFingerWasDown = bDown;
 	if (bDown) { bTouch = true; }
-	Touch.Step(Fingers, TouchWide, TouchMargin, TouchButtons(), !bEvolving);
+	Touch.Step(Fingers, TouchWide, TouchMargin, TouchButtons(), !bEvolving, static_cast<float>(FApp::GetDeltaTime()));
 }
 void ABoaPawn::ReadInput(float DeltaSeconds)
 {
@@ -915,7 +915,10 @@ void ABoaPawn::ShowHero(float Dt)
 	const float RestYaw = Tables->Weapon.RestYaw, RestPitch = Tables->Weapon.RestPitch;
 	float WantYaw = RestYaw, WantPitch = RestPitch, Thrust = 0.f, Lean = 0.f, Spin = 0.f, Rate = 14.f;
 	const bool bSwing = P.State == Boa::EPlayer::Light || P.State == Boa::EPlayer::Heavy, bArt = IsArt();
-	const FArtPose Art = bArt ? ArtPose() : FArtPose();
+	// The arts are animated in Blender. The older pose only stands in for one that has not been made yet
+	EvoScene::FActCue& Act = Hero->Act; Act.bOn = bArt;
+	if (bArt) { Act.Name = Sim.Sign().Name; if (Sim.Sign().Kind == Boa::EKind::Stance && P.bHitBoss) { Act.Name += "Hit"; } Act.T = T; Act.bOn = EvoScene::HasAct(Act.Name); }
+	FArtPose Art = bArt ? ArtPose() : FArtPose(); if (Act.bOn) { Art = FArtPose(); Art.Yaw = RestYaw; Art.Pitch = RestPitch; }
 	switch (P.State)
 	{
 	case Boa::EPlayer::Light: case Boa::EPlayer::Heavy:
@@ -983,7 +986,8 @@ void ABoaPawn::ShowHero(float Dt)
 			Cue.Reach = static_cast<float>(Sim.Move().Reach * BoaLook::Scale); Cue.bRope = true;
 			break;
 		}
-		case Boa::EPlayer::Cast: if (bArt) { const FBoaMovesRow& M = Tables->Moves[P.Beat % 3]; static const char* const Rounds[] = { "Light1", "Light2", "Light3" }; Cue.Clip = Rounds[P.Beat % 3]; Cue.WindUp = static_cast<float>(M.WindUp); Cue.Active = static_cast<float>(M.Active); Cue.Recover = static_cast<float>(M.Recover); Cue.T = T < static_cast<float>(Sim.CastAt()) ? T : Cue.WindUp + FMath::Fmod(T, Cue.Active + 0.1f); Cue.Reach = static_cast<float>(Sim.Sign().Reach * BoaLook::Scale); Cue.bRope = true; break; }
+		case Boa::EPlayer::Cast: if (Act.bOn) { Cue.Clip = "Cast"; Cue.WindUp = static_cast<float>(Sim.Sign().CastAt); Cue.Active = static_cast<float>(Sim.Sign().Time); Cue.Recover = 0.3f; Cue.Reach = static_cast<float>(Sim.Sign().Reach * BoaLook::Scale); Cue.bRope = true; break; }
+			if (bArt) { const FBoaMovesRow& M = Tables->Moves[P.Beat % 3]; static const char* const Rounds[] = { "Light1", "Light2", "Light3" }; Cue.Clip = Rounds[P.Beat % 3]; Cue.WindUp = static_cast<float>(M.WindUp); Cue.Active = static_cast<float>(M.Active); Cue.Recover = static_cast<float>(M.Recover); Cue.T = T < static_cast<float>(Sim.CastAt()) ? T : Cue.WindUp + FMath::Fmod(T, Cue.Active + 0.1f); Cue.Reach = static_cast<float>(Sim.Sign().Reach * BoaLook::Scale); Cue.bRope = true; break; }
 			Cue.Clip = "Cast"; Cue.WindUp = FMath::Max(0.05f, static_cast<float>(Sim.CastAt())); Cue.Active = 0.12f; Cue.Recover = 0.3f; Cue.Reach = 150.f; Cue.bRope = true; break;
 		case Boa::EPlayer::Block: case Boa::EPlayer::Roll: Cue.Clip = "Guard"; break;
 		case Boa::EPlayer::Heal: Cue.Clip = "Drink"; break;
@@ -1005,6 +1009,15 @@ void ABoaPawn::ShowHero(float Dt)
 		Edge.Age = 0.f; Edge.Life = FMath::FRandRange(0.5f, 1.2f); Edge.Size = FMath::FRandRange(1.f, 2.4f);
 		Edge.Color = Tables->Palette.Colors[EvoScene::S_Ash]; Edge.Glow = 0.f;
 		Rises.Add(Edge);
+	}
+	// The air they carry with them, from DT_BoaAuras
+	if (const auto& Air = Tables->Aura; Dt > 0.f && P.State != Boa::EPlayer::Dead && FMath::FRandRange(0.f, 1.f) < Dt * Air.Rate)
+	{
+		FRise Bit; const float A = FMath::FRandRange(0.f, UE_TWO_PI), Out = Air.Wide * FMath::Sqrt(FMath::FRandRange(0.05f, 1.f));
+		Bit.At = HeroAt + FVector(FMath::Cos(A) * Out, FMath::Sin(A) * Out, FMath::FRandRange(Air.Low, Air.High));
+		Bit.Velocity = Forward * Air.Drift + FVector(FMath::FRandRange(-5.f, 5.f), FMath::FRandRange(-5.f, 5.f), Air.Rise * FMath::FRandRange(0.7f, 1.3f));
+		Bit.Age = 0.f; Bit.Life = Air.Life * FMath::FRandRange(0.7f, 1.3f); Bit.Size = Air.Size * FMath::FRandRange(0.6f, 1.3f); Bit.Color = Tables->AuraColor; Bit.Glow = Air.Glow;
+		Rises.Add(Bit);
 	}
 	HeroFlash = FMath::Max(0.f, HeroFlash - Dt);
 	Hero->SetTint(BoaLook::Red, HeroFlash > 0.f ? 0.75f : 0.f);

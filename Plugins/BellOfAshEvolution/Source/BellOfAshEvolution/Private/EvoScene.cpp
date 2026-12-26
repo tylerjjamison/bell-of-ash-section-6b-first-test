@@ -154,7 +154,8 @@ namespace EvoScene
 			if (N.Index == 1) O.Turn.Pitch = P.Reach; else if (N.Index == 2) O.Turn.Pitch = -P.Reach; else
 			{
 				O.Turn = { P.SwingPitch, P.SwingYaw, 0 };
-				if (P.Pull > 0) O.At = O.At - Rotate(O.Turn, FV3{ P.Pull, 0, 0 });
+				if (P.bAct) { O.At = O.At + Rotate(O.Turn, FV3{ N.Long - P.Pull, 0, 0 }) - Rotate(P.Blade, FV3{ N.Long, 0, 0 }); O.Turn = P.Blade; }
+				else if (P.Pull > 0) O.At = O.At - Rotate(O.Turn, FV3{ P.Pull, 0, 0 });
 			}
 			break;
 		case ENode::Sleeve:
@@ -885,7 +886,13 @@ namespace EvoScene
 		return M;
 	}
 
-	FModel BuildHero(const std::string& Class) { FModel Other = BuildCast(Class); if (!Other.Nodes.empty()) return Other; return Class == "Zenks" ? BuildZenks() : Class == "Shrimp" ? BuildShrimp() : Class == "Curseborn" ? BuildCurseborn() : BuildUnbroken(); }
+	static FModel Hero(const std::string& Class) { FModel Other = BuildCast(Class); if (!Other.Nodes.empty()) return Other; return Class == "Zenks" ? BuildZenks() : Class == "Shrimp" ? BuildShrimp() : Class == "Curseborn" ? BuildCurseborn() : BuildUnbroken(); }
+	FModel BuildHero(const std::string& Class)
+	{
+		FModel M = Hero(Class); float Long = 0; for (const FNode& N : M.Nodes) { if (N.Kind == ENode::Sleeve) Long = N.Long; if (N.Kind == ENode::Grip) Long = N.Pivot.X; }
+		for (FNode& N : M.Nodes) if (N.Kind == ENode::Arm && N.Index == 0 && Long > 0) N.Long = Long;	// where along it the hand is
+		return M;
+	}
 	// The Oracle you fight is the Oracle you can play, as he was before anyone found him: enormous
 	static FModel Feasted() { FModel M = BuildHero("Oracle"); M.Tall = 1.8f; return M; }
 	FModel BuildBoss(const std::string& Boss) { return Boss == "Glutton" ? Feasted() : Boss == "Jailer" ? BuildFoe(Boss) : Boss == "Vesna" ? BuildVesna() : Boss == "Corvane" ? BuildCorvane() : BuildOssric(); }

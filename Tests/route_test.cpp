@@ -89,5 +89,23 @@ int main(int, char** Arg)
 		FSim N; N.C = LoadBoa(D, 1, Who, "Jailer", true); N.Resume(S.J); N.Reset(9); Check(N.EmberNear() == 1 && N.J.bBell && N.J.Essence == S.J.Essence, "it can be picked up again");
 		S.B.bActive = true; S.B.Phase = 3; S.B.HP = 1; S.P.X = S.B.X - 70; S.P.Y = S.B.Y; S.P.Face = 0; for (int I = 0; I < 400 && S.B.bAlive; ++I) { S.P.HP = 100; if (S.P.State == EPlayer::Idle) S.Press(EAct::Light); S.Tick(); } Check(S.J.bWon, "the Jailer falls"); S.Foes.clear(); S.Events.clear(); FRun Q; Check(WalkTo(S, 2470, 500, Q, false) && S.J.bEnd, "and the way to the silver gate is open");
 	}
+	{
+		// Seven stats, each worth raising, and three paths that need not be the same one
+		FSim S = World(D, "Unbroken"); S.J.Essence = 99999; S.Owed(); S.Owed(); Check(S.Points == 1, "one power waits at the first ember, and only one"); const double Art = S.ArtPower(), Might = S.Might(), Flask = S.FlaskHeal(), Parry = S.ParryWindow();
+		for (int I = 0; I < 7; ++I) for (int K = 0; K < 4; ++K) Check(S.LevelUp(I), "a stat goes up"); Check(!S.LevelUp(7), "there is no eighth"); Check(S.J.Level() == 29, "every point counts as a level");
+		Check(S.ArtPower() > Art && S.Might() > Might && S.FlaskHeal() > Flask && S.ParryWindow() > Parry, "and each does something");
+		S.J.bBell = true; S.J.Ember = 1; for (int I = 0; I < 5; ++I) S.Owed(); Check(S.Points == 3, "three in all"); S.J.Ember = 0;
+		for (const EPrinciple Way : { EPrinciple::Fire, EPrinciple::Wind, EPrinciple::Cold }) Check(S.Evolve(Way, false) && S.Has(Way), "a third different power can be taken"); Check(S.Stage() == 3 && !S.MayEvolve(EPrinciple::Fire), "and then no more"); Check(S.Second() == EPrinciple::Fire, "the first one stays in the fused art");
+	}
+	for (const std::string& Who : RowNames(std::string(D) + "/DT_BoaClasses.csv"))
+	{
+		FSim S; S.C = LoadBoa(D, 1, Who); S.C.bBook = true; S.Reset(3); const FSpell H = S.Held(); bool bInBook = false; for (const FSpell& O : S.Book()) bInBook |= O.Art == H.Art && (H.Art == EArt::Sign ? O.Sign == H.Sign : O.Which == H.Which); Check(bInBook, std::string(Who) + " starts with a spell from their own book in hand");
+	}
+	for (const char* Who : { "Unbroken", "Shrimp", "Zenks" })
+	{
+		// The letters: a point goes further where the weapon asks for it
+		FConfig C = LoadBoa(D, 1, Who); FSim S; S.C = C; const double Was = S.Might(); S.C.Strength += 5; const double Str = S.Might() - Was; S.C = C; S.C.Luck += 5; const double Luck = S.Might() - Was;
+		Check(std::fabs(Str - 5 * C.Weapon.Strength) < 1e-9 && std::fabs(Luck - 5 * C.Weapon.Luck) < 1e-9, std::string(Who) + " gets what the letters say");
+	}
 	std::printf("%d checks, %d failed\n", Checks, Failed); return Failed != 0;
 }

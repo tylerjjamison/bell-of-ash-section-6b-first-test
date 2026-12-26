@@ -42,6 +42,11 @@ int main()
 	F[0] = {}; Step(Ring, false); Put(0, ETouch::Take); Step(Ring, false); Check(T.Pressed(ETouch::Take), "a new touch can");
 	F[0] = {}; Step(Ring, false); F[0] = { true, 700, 500 }; Step(Ring, false); Check(T.bTapped && Near(T.TapX, 700) && !T.bStick, "taps on the ring are passed on");
 	Step(Ring, false); Check(!T.bTapped, "once"); Step(); Check(!T.bStick && !T.bTapped, "and do not become a stick");
+	// One magic button. A tap casts, a hold shoots until it is let go, and never both
+	Check(!(FightTouches & Bit(ETouch::Shoot)), "there is no second magic button"); F[0] = F[1] = {}; Step();
+	Put(0, ETouch::Magic); int Spells = 0, Shots = 0; const auto Count = [&] { Spells += T.Pressed(ETouch::Magic); Shots += T.Pressed(ETouch::Shoot); };
+	for (int I = 0; I < 8; ++I) { Step(); Count(); } Check(!Spells && !Shots, "nothing while the thumb is still down"); F[0] = {}; Step(); Count(); Step(); Count(); Check(Spells == 1 && !Shots, "a tap casts once");
+	Put(0, ETouch::Magic); Spells = 0; for (int I = 0; I < 66; ++I) { Step(); Count(); } F[0] = {}; Step(); Count(); Check(!Spells && Shots == 3, "a held second shoots three times and does not cast");
 	for (const float Wide : { 1440.f, 1920.f, 2340.f }) for (int Own = 0; Own < 8; ++Own) for (int I = 0; I < 8; ++I)
 	{ const FTouchSpot S = RingSpot(I, Own, Wide); Check(RingAt(S.X + 60, S.Y - 30, 8, Own, Wide) == I && S.X > RingHalfWide, "each power on the ring can be tapped"); }
 	Check(RingAt(1920 * 0.3f, 560, 8, 0, 1920) == -1, "the middle of the ring is empty");

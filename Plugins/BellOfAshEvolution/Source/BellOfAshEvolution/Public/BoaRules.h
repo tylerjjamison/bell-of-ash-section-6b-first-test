@@ -10,7 +10,7 @@
 #include <vector>
 
 #define BOA_TUNING(X) \
-		X(ArtStamina) X(ArtPerStrength) X(JailerReads) X(JailerBrace) X(WardenEssence) X(FoeHealth) X(FoeDamage) X(FoeTokens) X(FoeLeash) \
+		X(LuckChance) X(LuckMost) X(LuckDamage) X(LuckEssence) X(FaithFlask) X(FaithParry) X(FaithArt) X(StillnessParry) X(StillnessParryMost) X(StillnessPosture) X(ArtStamina) X(ArtPerStrength) X(JailerReads) X(JailerBrace) X(WardenEssence) X(FoeHealth) X(FoeDamage) X(FoeTokens) X(FoeLeash) \
 	X(HealthBase) X(HealthPerVigor) X(StaminaBase) X(StaminaPerEndurance) X(LightBase) X(LightPerStrength) \
 	X(HeavyBase) X(HeavyPerStrength) X(ArtPerIntelligence) X(FocusPerIntelligence) X(BreathPerIntelligence) X(BreathPower) X(BodyRadius) X(WalkSpeed) X(SprintScale) X(SprintStamina) \
 	X(SprintDelay) X(TurnRate) X(SwingTurnRate) X(RollCost) X(RollTime) X(RollFast) X(RollSlow) X(RollFastTime) \
@@ -84,8 +84,10 @@ namespace Boa
 	};
 	struct FMove { double WindUp = 0, Active = 0, Recover = 0, Stamina = 0, Reach = 0, Arc = 0, Lunge = 0, Damage = 1; bool bBig = false, bHop = false; };
 	// A weapon's character. Behind multiplies blows to the back.
-	struct FWeapon { double Damage = 1, StrengthShare = 1, Posture = 1, Riposte = 2.6, Behind = 1;
-		double Metal = 1, Tone = 1; };	// how much it rings against something hard, and how high
+	struct FWeapon { double Damage = 1, Posture = 1, Riposte = 2.6, Behind = 1;
+		double Metal = 1, Tone = 1; double Strength = 1, Intelligence = 0, Faith = 0, Luck = 0; };	// how much it rings against something hard, and how high
+	// How much a point of a stat adds to a weapon, from its letter in DT_BoaWeapons
+	inline double Grade(char Letter) { switch (Letter) { case 'S': return 1.4; case 'A': return 1.2; case 'B': return 1; case 'C': return .8; case 'D': return .55; case 'E': return .3; default: return 0; } }
 	// What a wall, a floor or a boss is made of. It decides how a blow sounds, and nothing else.
 	enum class ESurface { Stone, Wet, Bone, Bronze, Cloth };
 	bool FindSurface(const std::string& Name, ESurface& Out);
@@ -157,7 +159,7 @@ namespace Boa
 		bool bOn = false;
 	};
 	// What is remembered from one death to the next
-	struct FJourney { int Ember = 0, Essence = 0, Up[4] = { 0, 0, 0, 0 }; bool bBell = false, bWon = false, bEnd = false; int Level() const { return 1 + Up[0] + Up[1] + Up[2] + Up[3]; } int Cost() const { return 60 * Level(); } };
+	struct FJourney { int Ember = 0, Essence = 0, Up[7] = {}; bool bBell = false, bWon = false, bEnd = false; int Level() const { int N = 1; for (int U : Up) N += U; return N; } int Cost() const { return 60 * Level(); } };
 	enum class EUse { None, Ember, Bell, Note };
 	struct FDifficulty { double DamageTaken = 1, EnemyHealth = 1, ParryWindow = 0, BossRest = 1; int Flasks = 0; double Mercy = 0;
 		double Tricks = 1, Warn = 1; };	// how often a boss holds a blow back, and how much longer it takes to raise one
@@ -175,6 +177,7 @@ namespace Boa
 		std::vector<FCombo> Strings;
 		FDifficulty Level;
 		double Vigor = 10, Endurance = 10, Strength = 10, Intelligence = 10;
+		double Luck = 10, Faith = 10, Still = 10;	// these only help, so nothing changes until they are raised
 		std::vector<FEvolution> Path;
 		bool bBook = false;						// knows spells from the start
 		std::vector<EPrinciple> Spells;			// which ones, their own first. No two fighters share a spell. Empty is all eight
@@ -268,7 +271,8 @@ namespace Boa
 		int NoteNear() const;
 		bool BellNear() const { return C.Map.bOn && !J.bBell && Len2(P.X - C.Map.Bell.X, P.Y - C.Map.Bell.Y) < 95 * 95; }
 		EUse Use();						// rest, ring or read, whichever is in reach
-		bool LevelUp(int Stat);			// 0 Vigor, 1 Endurance, 2 Strength, 3 Intelligence. At an ember
+		bool LevelUp(int Stat);			// 0 Vigor, 1 Endurance, 2 Strength, 3 Intelligence, 4 Luck, 5 Faith, 6 Stillness. At an ember
+		void Owed();					// the road gives three powers: on waking, at the bell and at the last ember
 		void Resume(const FJourney& From);	// a saved journey
 		const FArea* AreaNow() const;
 		bool Open(double X, double Y, double R) const;
@@ -310,19 +314,20 @@ namespace Boa
 		double MaxHP() const { return C.T.HealthBase + (C.Vigor - 10) * C.T.HealthPerVigor; }
 		// ---------- Powers and evolutions ----------
 		int Stage() const { return int(C.Path.size()); }
-		EPrinciple Second() const { return C.Path.empty() ? C.Principle : C.Path[0].Power; }
-		bool Has(EPrinciple Power) const { return Power == C.Principle || (Stage() > 0 && Power == Second()); }
+		EPrinciple Second() const { for (const FEvolution& V : C.Path) if (V.Power != C.Principle) return V.Power; return C.Principle; }	// the first new one. It fuses with your own
+		bool Has(EPrinciple Power) const { if (Power == C.Principle) return true; for (const FEvolution& V : C.Path) if (V.Power == Power) return true; return false; }
 		double Power(EPrinciple Which) const;			// 1 is full strength
 		double Gift(EPrinciple Which) const { return Has(Which) ? Power(Which) : 0; }
 		double Peek(EPrinciple Which, bool bVow) const;	// its strength after one more evolution
-		bool MayEvolve(EPrinciple Which) const { return Points > 0 && Stage() < 3 && (Stage() == 0 || Has(Which)); }
-		bool MayVow(EPrinciple Which) const { return MayEvolve(Which) && Stage() == 0 && !Has(Which) && Peek(Which, false) < 1 && MaxFlasks() > 1; }
+		bool MayEvolve(EPrinciple) const { return Points > 0 && Stage() < 3; }	// any of the eight, three times
+		bool MayVow(EPrinciple Which) const { return MayEvolve(Which) && !Has(Which) && Peek(Which, false) < 1 && MaxFlasks() > 1; }
 		bool Evolve(EPrinciple Which, bool bVow);		// at the lantern
 		void Forget();									// back to the power you were born with
 		int MaxFlasks() const;							// each vow costs one, each one found adds one
 		int FlasksFound = 0, Brew = 0;					// kept from boss to boss. Each boss beaten makes every flask stronger
 		bool bFlask = false; double FlaskX = 0, FlaskY = 0;	// one lies hidden at the edge of each room
-		double FlaskHeal() const { return std::max(C.T.HealFlat, MaxHP() * C.T.HealShare) * (1 + C.T.WaterFlask * Gift(EPrinciple::Water)) * (1 + C.T.FlaskStronger * std::min(double(Brew), C.T.FlaskBrews)); }
+		static double Over(double Stat) { return std::max(0.0, Stat - 10); }
+		double FlaskHeal() const { return (1 + C.T.FaithFlask * Over(C.Faith)) * std::max(C.T.HealFlat, MaxHP() * C.T.HealShare) * (1 + C.T.WaterFlask * Gift(EPrinciple::Water)) * (1 + C.T.FlaskStronger * std::min(double(Brew), C.T.FlaskBrews)); }
 		// Essence dropped where you last fell. Reach it to have it back
 		int Dropped = 0; double DropX = 0, DropY = 0;
 		bool bSoul = false; double SoulX = 0, SoulY = 0;	// a fighter's memory, hidden in the room. Whoever is hiding is up to the caller
@@ -349,10 +354,12 @@ namespace Boa
 		bool Signing(EKind Kind) const { return P.State == EPlayer::Cast && !P.bShot && P.Art == EArt::Sign && Sign().Kind == Kind; }
 		void HoldHeavy(bool bOn) { bHeavy = bOn; }	// only a fighter who charges cares
 		double Charged() const { return C.T.ChargeTime > 0 ? P.Charge / C.T.ChargeTime : 0; }	// 0 to 1
-		double ArtPower() const { return 1 + (C.Intelligence - 10) * C.T.ArtPerIntelligence; }
+		double Mind() const { return std::max(C.Intelligence, 10 + C.T.FaithArt * Over(C.Faith)); }	// spells answer to a sharp mind or to faith, whichever is stronger
+		double ArtPower() const { return 1 + (Mind() - 10) * C.T.ArtPerIntelligence; }
+		double Might() const { const FWeapon& W = C.Weapon; return (C.Strength - 10) * W.Strength + Over(C.Intelligence) * W.Intelligence + Over(C.Faith) * W.Faith + Over(C.Luck) * W.Luck; }	// what the stats add to steel, in points of strength
 		double MaxFocus() const { return C.T.FocusMax + (C.Intelligence > 10 ? C.Intelligence - 10 : 0) * C.T.FocusPerIntelligence; }
 		double BreathTime(double Strength) const { return std::min(C.T.BreathMost, C.T.BreathTime * Strength) + (C.Intelligence > 10 ? C.Intelligence - 10 : 0) * C.T.BreathPerIntelligence; }
-		double ParryWindow() const { return C.Level.ParryWindow + C.T.ParryStillness * Gift(EPrinciple::Stillness); }
+		double ParryWindow() const { return C.Level.ParryWindow + C.T.ParryStillness * Gift(EPrinciple::Stillness) + std::min(C.T.StillnessParryMost, C.T.StillnessParry * Over(C.Still)); }
 		double RollCost() const { return C.T.RollCost * (1 - C.T.WindRoll * Gift(EPrinciple::Wind)); }
 		double MaxStamina() const { return C.T.StaminaBase + (C.Endurance - 10) * C.T.StaminaPerEndurance; }
 		const FMove& Move() const { return P.State == EPlayer::Heavy ? C.Heavy : C.Light[P.Chain]; }
@@ -435,7 +442,8 @@ namespace Boa
 		void UpdateTraits();
 		void Struck(double Damage);			// a weapon blow went home
 		void Mend(double Health) { P.HP = std::min(MaxHP(), P.HP + Health); }
-		void OpenBook() { Chosen = C.Signs.empty() ? EArt::Free : EArt::Sign; Signed = 0; Free = C.Spells.empty() ? C.Principle : C.Spells[0]; }
+		void OpenBook() { Signed = C.WeaponArt == 0 ? 1 : 0; Chosen = size_t(Signed) < C.Signs.size() ? EArt::Sign : EArt::Free;	// never the weapon's own art, which has its own button
+			 Free = C.Spells.empty() ? C.Principle : C.Spells[0]; }
 		void UpdateArts();
 		void UpdateHabits();
 		double Taste(const FCombo& S) const;

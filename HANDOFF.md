@@ -2,7 +2,21 @@
 
 Branch `claude/all-twenty` holds everything below. `main` is untouched and older.
 
-## Update, 26 December 2026 (latest): everything is on `claude/all-twenty`
+## Update, 26 December 2026 (latest): builds, paths, weapon arts, proportions
+- **Tiers** (`Tier` in `DT_BoaClasses.csv`) are rarity and a colored letter, never power. The Deprived is D and starts with 7 in every stat.
+- **Seven stats:** Vigor, Endurance, Strength, Intelligence, Luck, Faith, Stillness. Old saves still open. Spells answer to Intelligence or Faith, whichever is stronger. Luck gives lucky blows and Essence. Faith strengthens flasks and makes parries heal. Stillness widens the parry and breaks stances sooner. Numbers are at the end of `DT_BoaTuning.csv`.
+- **Weapon letters** S to E for Strength, Intelligence, Faith and Luck in `DT_BoaWeapons.csv`. `Boa::Grade` in `BoaRules.h` says what each letter is worth.
+- **Three paths:** any of the eight powers can be taken at each of three evolutions. The road gives one at the first ember, one at the bell, one at the last ember. The first new power fuses with your own; a third brings its own spell.
+- **Weapon arts are animated in Blender:** `Tools/Blender/arts.py` makes `Art/Blender/WeaponArts.blend` and bakes it into `EvoActs.inl`. Edit the .blend by hand, then run the script with `--from-blend`.
+- **Limbs and heads:** `Art/Models/Proportions.csv`. The page build applies it.
+- **Atmosphere:** `DT_BoaAuras.csv` gives each fighter their own drifting pieces and edge light.
+- **Phones:** one magic button. Tap casts, hold shoots.
+- Fixed: fighters with no spell of their own started with the weapon art on the magic button.
+- Robot players, first try, average of four bosses on Hard: no build 70%, and 88 to 93% for each build with 10 points spent. By fighter 40% (Deprived) to 91%. No person has tested this balance.
+- Unreal has the same rules, tables and animation code, but was **not compiled**, has no screen for raising stats, and does not use the Blender bodies or `Proportions.csv`.
+- New check: `node Tests/web/run.js <full path to page> x Tests/web/builds.js`.
+
+## Update, 26 December 2026: everything is on `claude/all-twenty`
 - The Blender fighters and the Glutted Oracle fight, made on two other branches, are now merged here with the twenty fighters and the route.
 - The Oracle (`Glutton` in the tables, because a playable `Oracle` already exists) fights in the Drowned Kitchens with his own music, entrance and roar. He wears the playable Oracle's Blender model, 1.8 times as large. He is only in practice mode, not on the road.
 - Phones: tested in an emulated iPhone, Android and tablet with real touch events, upright and sideways. Drag to walk works and the hints no longer cover the buttons. **No real phone has been tried**, and Safari was not available here.

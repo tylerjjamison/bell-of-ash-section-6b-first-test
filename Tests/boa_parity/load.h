@@ -48,7 +48,7 @@ inline Boa::FConfig LoadBoa(const std::string& Dir, int Level, const std::string
 	};
 	Learn(K["Signs"], "/DT_BoaSpells.csv");
 	for (FRow& R : Csv(Dir + "/DT_BoaWeapons.csv")) if (R["---"] == K["Weapon"] && !R["Art"].empty()) { C.WeaponArt = int(C.Signs.size()); Learn(R["Art"], "/DT_BoaArts.csv"); }
-	for (FRow& R : Csv(Dir + "/DT_BoaWeapons.csv")) if (R["---"] == K["Weapon"]) C.Weapon = { N(R, "Damage"), N(R, "StrengthShare"), N(R, "Posture"), N(R, "Riposte"), N(R, "Behind"), N(R, "Metal"), N(R, "Tone") };
+	for (FRow& R : Csv(Dir + "/DT_BoaWeapons.csv")) if (R["---"] == K["Weapon"]) C.Weapon = { N(R, "Damage"), N(R, "Posture"), N(R, "Riposte"), N(R, "Behind"), N(R, "Metal"), N(R, "Tone"), Boa::Grade(R["Strength"][0]), Boa::Grade(R["Intelligence"][0]), Boa::Grade(R["Faith"][0]), Boa::Grade(R["Luck"][0]) };
 	const char* const Ways[] = { "Ahead", "Left", "Right", "Back" };
 	for (FRow& R : Csv(Dir + "/DT_BoaDodges.csv")) for (int W = 0; W < 4; ++W) if (R["---"] == Class + Ways[W]) { C.Dodges[W] = { N(R, "Time"), N(R, "Fast"), N(R, "Slow"), N(R, "FastTime"), N(R, "SafeTo"), N(R, "Cost") }; }
 	int I = 0;

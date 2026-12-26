@@ -16,6 +16,7 @@ bool UBoaTables::LoadFight(FName ClassRow, FName Difficulty, FName BuildRow, FNa
 	LoadTable(TEXT("BoaFusions"), FBoaFusionsRow::StaticStruct());
 	LoadTable(TEXT("BoaSpells"), FBoaSpellsRow::StaticStruct());
 	LoadTable(TEXT("BoaGaits"), FBoaGaitsRow::StaticStruct());
+	LoadTable(TEXT("BoaAuras"), FBoaAurasRow::StaticStruct());
 	LoadTable(TEXT("BoaMemories"), FBoaMemoriesRow::StaticStruct());
 	LoadTable(TEXT("BoaWeapons"), FBoaWeaponsRow::StaticStruct());
 	LoadTable(TEXT("BoaTesters"), FBoaTestersRow::StaticStruct());
@@ -46,6 +47,7 @@ bool UBoaTables::LoadFight(FName ClassRow, FName Difficulty, FName BuildRow, FNa
 	Build = Row<FBoaBuildsRow>(TEXT("BoaBuilds"), BuildRow);
 	Fight.Vigor = Hero.Vigor + Build.Vigor; Fight.Endurance = Hero.Endurance + Build.Endurance;
 	Fight.Strength = Hero.Strength + Build.Strength; Fight.Intelligence = Hero.Intelligence + Build.Intelligence;
+	Fight.Luck += Build.Luck; Fight.Faith += Build.Faith; Fight.Still += Build.Stillness;
 	if (!Boa::FindPower(TCHAR_TO_UTF8(*Hero.Principle), Fight.Principle)) { Problems.Add(FString::Printf(TEXT("DT_BoaClasses row '%s' has an unknown principle '%s'"), *ClassRow.ToString(), *Hero.Principle)); }
 	if (!Boa::FindTrait(TCHAR_TO_UTF8(*Hero.Trait), Fight.Trait)) { Problems.Add(FString::Printf(TEXT("DT_BoaClasses row '%s' has an unknown trait '%s'"), *ClassRow.ToString(), *Hero.Trait)); }
 	Signs.Reset();
@@ -61,6 +63,7 @@ bool UBoaTables::LoadFight(FName ClassRow, FName Difficulty, FName BuildRow, FNa
 		G.Count = FMath::Max(R.Count, 1.0); G.Damage = R.Damage; G.Posture = R.Posture; G.Heal = R.Heal; G.Chill = R.Chill; G.Burn = R.Burn; G.Turn = R.Turn;
 		Fight.Signs.push_back(G); Signs.Add(R);
 	}
+	Aura = Row<FBoaAurasRow>(TEXT("BoaAuras"), ClassRow); AuraColor = FLinearColor(FColor::FromHex(Aura.ColorHex));
 	const FBoaGaitsRow Run = Row<FBoaGaitsRow>(TEXT("BoaGaits"), ClassRow);
 	Gait = EvoScene::FGait();
 	Gait.Stride = Run.Stride; Gait.Knee = Run.Knee; Gait.Bob = Run.Bob; Gait.Sway = Run.Sway; Gait.Twist = Run.Twist; Gait.Lean = Run.Lean;
@@ -71,8 +74,10 @@ bool UBoaTables::LoadFight(FName ClassRow, FName Difficulty, FName BuildRow, FNa
 		PowerColors[I] = FLinearColor(FColor::FromHex(Powers[I].ColorHex));
 	}
 	Weapon = Row<FBoaWeaponsRow>(TEXT("BoaWeapons"), FName(*Hero.Weapon));
-	Fight.Weapon.Damage = Weapon.Damage; Fight.Weapon.StrengthShare = Weapon.StrengthShare; Fight.Weapon.Posture = Weapon.Posture;
+	Fight.Weapon.Damage = Weapon.Damage; Fight.Weapon.Posture = Weapon.Posture;
 	Fight.Weapon.Riposte = Weapon.Riposte; Fight.Weapon.Behind = Weapon.Behind; Fight.Weapon.Metal = Weapon.Metal; Fight.Weapon.Tone = Weapon.Tone;
+	const auto Grade = [](const FString& Letter) { return Letter.IsEmpty() ? 0.0 : Boa::Grade(static_cast<char>(Letter[0])); };
+	Fight.Weapon.Strength = Grade(Weapon.Strength); Fight.Weapon.Intelligence = Grade(Weapon.Intelligence); Fight.Weapon.Faith = Grade(Weapon.Faith); Fight.Weapon.Luck = Grade(Weapon.Luck);
 	const TCHAR* MoveNames[] = { TEXT("Light1"), TEXT("Light2"), TEXT("Light3"), TEXT("Heavy") };
 	for (int32 I = 0; I < 4; ++I)
 	{

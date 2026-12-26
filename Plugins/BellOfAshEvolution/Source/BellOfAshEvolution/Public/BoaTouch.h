@@ -9,7 +9,7 @@ namespace Boa
 	enum class ETouch { Light, Heavy, Roll, Guard, Magic, Magic2, Shoot, Flask, Lock, Switch, Rest, Class, Build, Evolve, Watch, Take, Vow, Forget, Close, Boss, Count };
 	constexpr int Touches = static_cast<int>(ETouch::Count);
 	constexpr unsigned Bit(ETouch Which) { return 1u << static_cast<int>(Which); }
-	constexpr unsigned FightTouches = (1u << (static_cast<int>(ETouch::Lock) + 1)) - 1u - Bit(ETouch::Magic2);	// Light to Lock, without the second power
+	constexpr unsigned FightTouches = (1u << (static_cast<int>(ETouch::Lock) + 1)) - 1u - Bit(ETouch::Magic2) - Bit(ETouch::Shoot);	// Light to Lock, without the second power. Shoot lives in Magic: hold it
 
 	struct FFinger { bool bDown = false; float X = 0, Y = 0; };
 	struct FTouchSpot { float X = 0, Y = 0, R = 0; };
@@ -36,7 +36,7 @@ namespace Boa
 	{
 	public:
 		static constexpr int Fingers = 10;
-		static constexpr float StickReach = 130.f, StickDead = 0.14f, LookYaw = 0.0025f, LookPitch = 0.0018f;	// the browser game's drag speed
+		static constexpr float StickReach = 130.f, StickDead = 0.14f, HoldToShoot = 0.24f, ShootEvery = 0.4f, LookYaw = 0.0025f, LookPitch = 0.0018f;	// the browser game's drag speed
 
 		float Side = 0, Ahead = 0;		// the stick, -1 to 1
 		float Yaw = 0, Pitch = 0;		// how far this frame's drag turns the camera, in radians
@@ -79,7 +79,7 @@ namespace Boa
 		}
 
 		// Shown has a Bit for each button on the screen. bMoves is false on screens without a stick or a camera.
-		void Step(const std::vector<FFinger>& In, float Wide, float Margin, unsigned Shown, bool bMoves)
+		void Step(const std::vector<FFinger>& In, float Wide, float Margin, unsigned Shown, bool bMoves, float Dt = 1.f / 60)
 		{
 			unsigned Holding = 0;
 			Fresh = 0; Side = Ahead = Yaw = Pitch = 0; bTapped = bStick = false;
@@ -105,6 +105,14 @@ namespace Boa
 				else if (H.Job == EJob::Look) { Yaw += (F.X - H.X) * LookYaw; Pitch += (F.Y - H.Y) * LookPitch; H.X = F.X; H.Y = F.Y; }
 			}
 			Fresh = Holding & ~Now;
+			// One magic button: a tap casts the spell, holding it fires quick shots until it is let go
+			if ((Shown & Bit(ETouch::Magic)) && !(Shown & Bit(ETouch::Shoot)))
+			{
+				const unsigned M = Bit(ETouch::Magic);
+				if (Fresh & M) { MagicFor = 0; Fresh &= ~M; }
+				else if (Holding & M) { const bool bWas = MagicFor >= HoldToShoot; MagicFor += Dt; if (!bWas && MagicFor >= HoldToShoot) { Fresh |= Bit(ETouch::Shoot); } else if (bWas && MagicFor >= HoldToShoot + ShootEvery) { MagicFor -= ShootEvery; Fresh |= Bit(ETouch::Shoot); } }
+				else if ((Now & M) && MagicFor < HoldToShoot) { Fresh |= M; }
+			}
 			Now = Holding;
 		}
 		void Clear() { *this = FTouchPad(); }
@@ -114,6 +122,7 @@ namespace Boa
 		struct FHold { EJob Job = EJob::None; ETouch Button = ETouch::Count; float X = 0, Y = 0; };
 		FHold Hold[Fingers];
 		unsigned Now = 0, Fresh = 0;
+		float MagicFor = 0;
 
 		void Land(FHold& H, const FFinger& F, float Wide, float Margin, unsigned Shown, bool bMoves)
 		{

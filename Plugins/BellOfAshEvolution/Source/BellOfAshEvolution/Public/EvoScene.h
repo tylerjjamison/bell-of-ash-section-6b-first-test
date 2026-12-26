@@ -98,6 +98,7 @@ namespace EvoScene
 
 	struct FPose { float SwingYaw = 0, SwingPitch = 0, Lean = 0, Spin = 0, Run = 0, Phase = 0, Time = 0, Trail = 0, Reach = 0, Grip = 0, GripRoll = 0; bool bBare = false; FPlace Bones[NumBones];
 		bool bDodge = false; FPlace Body; FTurn Legs[2], Neck;	// a dodge moves the whole body, set by DodgePose in EvoMotion.h
+		bool bAct = false; FTurn Blade, Hips; float Dart = 0;	// a weapon art made in Blender: the weapon turns by itself in the hand, and the hips against the shoulders
 		float Feet[2] = {};	// how high each foot is, so a step can be heard when it comes down
 		float Knees[2] = {}, Pull = 0, Elbows[3] = { 25, 25, 25 }, Tall = 1, Full = 0, Sway = 0, Fly = 0; FTurn Offs[3]; };	// Pull is how far the weapon hand is drawn in, so the elbow bends
 	FPlace PoseNode(const FNode& N, const FPose& P);

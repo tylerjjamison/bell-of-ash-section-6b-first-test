@@ -38,13 +38,13 @@ int main(int Args, char** Arg)
 	std::vector<FCase> All; const std::string Mode = Args > 4 ? Arg[4] : "levels"; const bool bBuilds = Mode == "builds", bPowers = Mode == "powers" || Mode == "forms"; std::vector<FRow> Builds = Csv(Dir + "/DT_BoaBuilds.csv");
 	for (FRow& K : Csv(Dir + "/DT_BoaClasses.csv")) for (int L = 0; L < (bPowers ? Powers : bBuilds ? int(Builds.size()) : 3); ++L) for (FRow& R : Csv(Dir + "/DT_BoaTesters.csv"))
 	{
-		FCase C; C.Class = K["---"]; C.Tester = R["---"]; C.Level = bBuilds || bPowers ? 1 : L; C.C = LoadBoa(Dir, C.Level, C.Class, Boss); C.C.bBook = std::getenv("BOA_NOBOOK") == nullptr; C.Setting = Levels[C.Level];
+		FCase C; C.Class = K["---"]; C.Tester = R["---"]; C.Level = bBuilds || bPowers ? (std::getenv("BOA_LEVEL") ? std::atoi(std::getenv("BOA_LEVEL")) : 1) : L; C.C = LoadBoa(Dir, C.Level, C.Class, Boss); C.C.bBook = std::getenv("BOA_NOBOOK") == nullptr; C.Setting = Levels[C.Level];
 		for (int I = 5; I < Args; ++I) { const std::string One = Arg[I]; const size_t Cut = One.find('='); if (Cut == std::string::npos || !C.C.T.Set(One.substr(0, Cut), std::atof(One.c_str() + Cut + 1))) { std::printf("unknown tuning %s\n", Arg[I]); return 2; } }
 		if (bPowers) { C.Setting = std::string(PowerName(EPrinciple(L))).substr(0, 7); C.C.Path.assign(Mode == "forms" ? 3 : 1, FEvolution{ EPrinciple(L) }); }
 		if (bBuilds)
 		{
 			FRow& B = Builds[size_t(L)]; C.Setting = B["---"]; const auto N = [&](const char* Key) { return std::strtod(B.at(Key).c_str(), nullptr); };
-			C.C.Vigor += N("Vigor"); C.C.Endurance += N("Endurance"); C.C.Strength += N("Strength"); C.C.Intelligence += N("Intelligence");
+			C.C.Vigor += N("Vigor"); C.C.Endurance += N("Endurance"); C.C.Strength += N("Strength"); C.C.Intelligence += N("Intelligence"); C.C.Luck += N("Luck"); C.C.Faith += N("Faith"); C.C.Still += N("Stillness");
 		}
 #define X(Name) C.Who.Name = std::strtod(R.at(#Name).c_str(), nullptr);
 		BOA_TESTER(X)

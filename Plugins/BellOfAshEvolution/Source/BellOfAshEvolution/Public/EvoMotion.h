@@ -20,6 +20,12 @@ namespace EvoScene
 	struct FDodgeCue { bool bOn = false, bMirror = false; std::string Class; int Way = 0; float K = 0; };
 	void DodgePose(const FDodgeCue& Cue, bool bJointed, FPose& Pose);
 
+	// A weapon art, animated in Blender by Tools/Blender/arts.py. Name is its row in DT_BoaArts, with Hit after it once a stance is answered
+	struct FActCue { bool bOn = false; std::string Name; float T = 0, Share = 0; };
+	bool HasAct(const std::string& Name);
+	void ActPose(const FActCue& Cue, FPose& Pose);				// mixes it into what the pose already holds, by Share
+	bool ActBody(const FActCue& Cue, FBody& Body, FPose& Pose);	// the same for a fighter with filmed joints
+
 	// How one fighter walks and runs, from DT_BoaGaits, and how they stand to fight
 	struct FGait { float Stride = 30, Knee = 60, Bob = 3, Sway = 4, Twist = 7, Lean = -8, Arm = 24, Elbow = 40, Cadence = 1, Phase = .5f, Head = 0; };
 	struct FStance
@@ -41,7 +47,7 @@ namespace EvoScene
 
 	struct FMover
 	{
-		void Step(FPose& Pose, const FCue& Cue, float Dt);
+		void Step(FPose& Pose, const FCue& Cue, float Dt, const FBody* Act = nullptr);
 
 	private:
 		FBody Now, From;

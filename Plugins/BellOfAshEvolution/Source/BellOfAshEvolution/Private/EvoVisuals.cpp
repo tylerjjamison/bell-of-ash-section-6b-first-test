@@ -161,7 +161,8 @@ void AEvoFighterVisual::Animate(const FVector& Location, float YawDegrees, float
 	Pose.Run = FMath::Clamp(Speed / 450.f, 0.f, 1.f);
 	Pose.Phase = Phase; Pose.Time = Clock;
 	Pose.Trail = Gust + CloakTrail * FMath::Clamp(Speed / 700.f, 0.f, 1.f);
-	if (Model.bJointed) { Mover.Step(Pose, Cue, DeltaSeconds); }
+	Act.Share = FMath::Clamp(Act.Share + DeltaSeconds * (Act.bOn ? 14.f : -8.f), 0.f, 1.f);
+	if (Model.bJointed) { EvoScene::FBody Made; const bool bMade = Act.bOn && EvoScene::ActBody(Act, Made, Pose); Mover.Step(Pose, Cue, DeltaSeconds, bMade ? &Made : nullptr); }
 	else if (Stance.bOn) { Pose.Run = FMath::Clamp(Speed / 340.f, 0.f, 1.35f); EvoScene::GaitPose(Gait, Stance, Pose); }
 	Pose.Tall = Model.Tall; Pose.Fly = Fly;
 	// A step is heard when the weight moves to the other foot, never from a timer. The low foot is the one on the ground
@@ -175,7 +176,8 @@ void AEvoFighterVisual::Animate(const FVector& Location, float YawDegrees, float
 		const int32 Low = Pose.Feet[1] < Pose.Feet[0] ? 1 : 0;
 		if (Low != Standing && SinceStep > 0.12f) { Standing = Low; if (Speed > 45.f) { Planted = Low; SinceStep = 0.f; } }
 	}
-	if (Dodge.bOn) { EvoScene::DodgePose(Dodge, Model.bJointed, Pose); }
+	if (Dodge.bOn) { Pose.bAct = false; EvoScene::DodgePose(Dodge, Model.bJointed, Pose); }
+	else if (!Model.bJointed && Act.Share > 0.f) { EvoScene::ActPose(Act, Pose); }
 	SetActorLocationAndRotation(Location, FRotator(0, YawDegrees, 0));
 	ApplyPose(Pose);
 }

@@ -40,7 +40,7 @@ namespace Boa
 			const size_t Cut = One.find_first_of("*+"); if (Cut == std::string::npos) { bOk = false; continue; }
 			const std::string Key = One.substr(0, Cut); const double By = std::strtod(One.c_str() + Cut + 1, nullptr); const bool bTimes = One[Cut] == '*'; bool bFound = false;
 			const auto On = [&](const char* Name, double& V) { if (Key == Name) { V = bTimes ? V * By : V + By; bFound = true; } };
-			On("Vigor", C.Vigor); On("Endurance", C.Endurance); On("Strength", C.Strength); On("Intelligence", C.Intelligence);
+			On("Vigor", C.Vigor); On("Endurance", C.Endurance); On("Strength", C.Strength); On("Intelligence", C.Intelligence); On("Luck", C.Luck); On("Faith", C.Faith); On("Stillness", C.Still);
 #define X(Name) On(#Name, C.T.Name);
 			BOA_TUNING(X)
 #undef X
@@ -166,10 +166,12 @@ namespace Boa
 		std::vector<FSpell> All;
 		if (!C.bBook) { for (EArt Art : Arts()) All.push_back({ Art, Art == EArt::Own ? C.Principle : Second() }); return All; }
 		for (size_t I = 0; I < C.Signs.size(); ++I) if (int(I) != C.WeaponArt) All.push_back({ EArt::Sign, C.Signs[I].Power, int(I) });
-		// The King holds all eight until he picks a path, then keeps two
+		// The King holds all eight until he picks a path, then only the ones he picked
 		for (EPrinciple Which : C.Spells) if (C.Trait != ETrait::Undying || Stage() == 0 || Has(Which)) All.push_back({ EArt::Free, Which });
 		if (C.Spells.empty() && All.empty()) for (int I = 0; I < Powers; ++I) All.push_back({ EArt::Free, EPrinciple((int(C.Principle) + I) % Powers) });
 		if (Stage() > 0) All.push_back({ EArt::Fused, Second() });	// last, so the other keys never move
+		// A third power does not fuse. It comes with its own spell
+		for (const FEvolution& V : C.Path) if (V.Power != C.Principle && V.Power != Second() && std::none_of(All.begin(), All.end(), [&](const FSpell& O) { return O.Art == EArt::Free && O.Which == V.Power; })) All.push_back({ EArt::Free, V.Power });
 		return All;
 	}
 	void FSim::Pick(FSpell Spell) { Taken = Spell; bTaken = true; if (P.State != EPlayer::Cast) TakeUp(); }
@@ -198,7 +200,7 @@ namespace Boa
 	{
 		Seed_ = Seed ? Seed : 1; Now = 0; Stop = 0; RollHabit = 0; bLock = false; Want = EAct::None; WantAt = GuardAt = GuardPressed = DodgeAt = -9;
 		bGuard = bDodge = bDodgeWait = bWinded = false;
-		P = FPlayer(); Habits = FHabits(); P.Focus = C.T.FocusStart; TakeUp(); if (C.bBook && Chosen == EArt::Own) OpenBook(); if (Chosen == EArt::Sign && size_t(Signed) >= C.Signs.size()) OpenBook(); bHeavy = false;
+		P = FPlayer(); Habits = FHabits(); P.Focus = C.T.FocusStart; TakeUp(); if (C.bBook && Chosen == EArt::Own) OpenBook(); if (Chosen == EArt::Sign && (size_t(Signed) >= C.Signs.size() || Signed == C.WeaponArt)) OpenBook(); bHeavy = false;
 		Events.clear(); Shots.clear();
 		Respawn(); Events.clear();
 		// A flask lies somewhere along the wall, never beside the lantern
@@ -380,6 +382,7 @@ namespace Boa
 	{
 		if (C.Trait == ETrait::Counter) P.Counter = C.T.CounterTime;
 		Stop = C.T.ParryStop; Start(EPlayer::Idle); P.Riposte = C.T.RiposteTime;
+		if (P.State != EPlayer::Dead) P.HP = std::min(MaxHP(), P.HP + C.T.FaithParry * Over(C.Faith));
 		Say(EEvent::Parry, (P.X + B.X) / 2, (P.Y + B.Y) / 2, P.Face, true);
 		++B.Parries; Interrupt(C.T.ParryPosture);
 	}
@@ -390,7 +393,7 @@ namespace Boa
 		{
 			// They swung at someone who was waiting for it
 			const FSign S = Sign(); P.bHitBoss = true; P.Safe = .5; P.Face = std::atan2(B.Y - P.Y, B.X - P.X); P.T = S.CastAt + S.Time; Say(EEvent::Stance, P.X, P.Y, P.Face, true);
-			HitBoss(S.Damage * (1 + (C.Strength - 10) * C.T.ArtPerStrength), true, true, S.Posture); Touch(S); Stop = C.T.ParryStop; if (B.bAlive && B.State != EBoss::Broken) Interrupt(0); return;
+			HitBoss(S.Damage * (1 + Might() * C.T.ArtPerStrength), true, true, S.Posture); Touch(S); Stop = C.T.ParryStop; if (B.bAlive && B.State != EBoss::Broken) Interrupt(0); return;
 		}
 		if (P.bSafe)
 		{
@@ -593,7 +596,7 @@ namespace Boa
 				const int Was = int(Charged() * 3); P.T -= Dt; P.Charge = std::min(T.ChargeTime, P.Charge + Dt); P.StaminaWait = T.StaminaDelay;
 				if (int(Charged() * 3) > Was) Say(EEvent::Charge, P.X, P.Y, P.Face, Charged() >= 1);
 			}
-			const double Damage = (bLight ? T.LightBase + (C.Strength - 10) * T.LightPerStrength * C.Weapon.StrengthShare : T.HeavyBase + (C.Strength - 10) * T.HeavyPerStrength * C.Weapon.StrengthShare) * C.Weapon.Damage * M.Damage;
+			const double Damage = (bLight ? T.LightBase + Might() * T.LightPerStrength : T.HeavyBase + Might() * T.HeavyPerStrength) * C.Weapon.Damage * M.Damage;
 			if (M.bHop && !P.bLanded && P.T >= M.WindUp + .03) { P.bLanded = true; Say(EEvent::Land, P.X + std::cos(P.Face) * 30, P.Y + std::sin(P.Face) * 30); }
 			if (P.T < M.WindUp && bLock) P.Face = TurnTo(P.Face, Aim(), T.SwingTurnRate * Dt);
 			if (P.Recoil > 0) { P.Recoil -= Dt; MoveP(-std::cos(P.Face) * T.RecoilSpeed * Dt, -std::sin(P.Face) * T.RecoilSpeed * Dt); }
@@ -680,7 +683,7 @@ namespace Boa
 		P.Stamina = std::min(MaxStamina(), P.Stamina + T.StaminaRegen * Step); P.HPShown = P.HPShown > P.HP ? std::max(P.HP, P.HPShown - 40 * Step) : P.HP;
 		if (K < 1 || (Now_ != EAct::Light && Now_ != EAct::Heavy) || P.Knock < T.FloodHeartEvery) return;
 		Want = EAct::None; P.Knock = 0; P.Focus = std::min(MaxFocus(), P.Focus + T.FocusLight); Say(EEvent::Heart, B.X, B.Y, B.Face);
-		HurtBoss((T.LightBase + (C.Strength - 10) * T.LightPerStrength * C.Weapon.StrengthShare) * C.Weapon.Damage * T.FloodHeart, 0);
+		HurtBoss((T.LightBase + Might() * T.LightPerStrength) * C.Weapon.Damage * T.FloodHeart, 0);
 	}
 	void FSim::UpdateArts()
 	{
@@ -899,7 +902,7 @@ namespace Boa
 		double Extra = 0;
 		if (!bArt)
 		{
-			if (P.Breath > 0 && C.Intelligence > 10) D *= 1 + (C.Intelligence - 10) * C.T.BreathPower;	// he lets go of what he held back
+			if (P.Breath > 0 && Mind() > 10) D *= 1 + (Mind() - 10) * C.T.BreathPower;	// he lets go of what he held back
 			if (C.Weapon.Behind != 1 && P.Riposte <= 0 && std::fabs(Wrap(std::atan2(P.Y - B.Y, P.X - B.X) - B.Face)) > 2.1) { D *= C.Weapon.Behind; Say(EEvent::Backstab, B.X, B.Y, A); }
 			if (P.Slip > 0 && P.Riposte <= 0) { D *= C.T.SlipDamage; Extra = C.T.SlipPosture; Say(EEvent::Backstab, B.X, B.Y, A); }
 			P.Slip = 0;
@@ -913,6 +916,7 @@ namespace Boa
 			if (Has(EPrinciple::Fire)) { B.Burn = C.T.FireBurnTime; B.BurnDamage = C.T.FireBurn * ArtPower() * Gift(EPrinciple::Fire); }
 			P.Focus = std::min(MaxFocus(), P.Focus + (bHeavy ? C.T.FocusHeavy : C.T.FocusLight) * (1 + C.T.EssenceFocus * Gift(EPrinciple::Essentialism)));
 			P.Recoil = bHeavy ? C.T.RecoilHeavy : C.T.RecoilLight;
+			if (Over(C.Luck) > 0 && Rand() < std::min(C.T.LuckMost, C.T.LuckChance * Over(C.Luck))) { D *= C.T.LuckDamage; Say(EEvent::Backstab, B.X, B.Y, A); }
 		}
 		if (C.Trait == ETrait::Glass) D *= C.T.GlassGiven;
 		if (C.Foe == EFoe::Oracle) D = Digest(D, bArt, Extra);
@@ -930,6 +934,7 @@ namespace Boa
 	}
 	void FSim::HurtBoss(double D, double Posture)
 	{
+		Posture *= 1 + C.T.StillnessPosture * Over(C.Still);
 		if (B.State == EBoss::Shift || !B.bAlive || B.bUnder || (B.State == EBoss::Flood && P.Inside <= 0)) return;
 		B.HP -= D * (B.State == EBoss::Broken ? C.T.BrokenDamage : 1); B.Posture += Posture * (B.State == EBoss::Rest ? C.T.PostureRestScale : 1);
 		if (B.Kind >= 0) B.Posture += Posture * (1 / std::max(.05, KindOf(B).Poise) - 1);

@@ -40,7 +40,7 @@ static std::vector<FV3> FiresAt() { std::vector<FV3> O; for (double A : Boa::Bra
 // ---------- Starting ----------
 // Journey is Ember, Essence, the four raised abilities, the bell, the warden beaten. With bMap the whole road is there.
 static Boa::FJourney Carried;
-OUT(journey) void Journey(int Ember, int Essence, int Vigor, int Endurance, int Strength, int Intelligence, int Bell, int Won) { Carried = Boa::FJourney(); Carried.Ember = Ember; Carried.Essence = Essence; Carried.Up[0] = Vigor; Carried.Up[1] = Endurance; Carried.Up[2] = Strength; Carried.Up[3] = Intelligence; Carried.bBell = Bell != 0; Carried.bWon = Won != 0; }
+OUT(journey) void Journey(int Ember, int Essence, int Vigor, int Endurance, int Strength, int Intelligence, int Bell, int Won, int Luck, int Faith, int Still) { Carried = Boa::FJourney(); Carried.Ember = Ember; Carried.Essence = Essence; Carried.Up[0] = Vigor; Carried.Up[1] = Endurance; Carried.Up[2] = Strength; Carried.Up[3] = Intelligence; Carried.Up[4] = Luck; Carried.Up[5] = Faith; Carried.Up[6] = Still; Carried.bBell = Bell != 0; Carried.bWon = Won != 0; }
 // The page says so when it holds the recordings
 static std::vector<Boa::FEvolution> CarriedPath; static int CarriedDrop[3];
 OUT(clearPath) void ClearPath() { CarriedPath.clear(); }
@@ -61,7 +61,7 @@ OUT(start) void Start(int Class, int Boss, int Level, int Build, int Tester, int
 	delete G; G = new FGame(); G->BossAt = Boss; G->ClassAt = Class; G->bMap = Map != 0; Snds.clear(); Played.clear(); Songs[0] = Songs[1] = "";
 	FTables& Tab = G->Tab; Tab.Load("", Heroes()[size_t(Class)], Level, Foes[Boss], Map != 0); Tab.Bank.bOn = bBank;
 	FRow Extra = Csv("/DT_BoaBuilds.csv").at(size_t(Build)); const auto N = [&](const char* K) { return std::atof(Extra.at(K).c_str()); };
-	Tab.Fight.Vigor += N("Vigor"); Tab.Fight.Endurance += N("Endurance"); Tab.Fight.Strength += N("Strength"); Tab.Fight.Intelligence += N("Intelligence");
+	Tab.Fight.Vigor += N("Vigor"); Tab.Fight.Endurance += N("Endurance"); Tab.Fight.Strength += N("Strength"); Tab.Fight.Intelligence += N("Intelligence"); Tab.Fight.Luck += N("Luck"); Tab.Fight.Faith += N("Faith"); Tab.Fight.Still += N("Stillness");
 	ABoaPawn& Pw = G->Pw; Pw.Tables = &Tab; Pw.Sim.C = Tab.Fight; Pw.Sim.C.Path = Path; Pw.Sim.C.bBook = true; Pw.Sim.Chosen = Chosen; Pw.Sim.Free = Free; Pw.Sim.Signed = Signed; Pw.Sim.Falls = Falls; Pw.Sim.Points = Points; Pw.Sim.bBossGift = bGift; Pw.Sim.GiftOf = GiftOf;
 	G->Lantern = LanternAt(Tab.Fight); G->Fires = FiresAt(); G->Arena = BuildArena(RoomWide, G->Lantern, Tab.Look, Tab.Dress, Map != 0); G->Room = BuildBellRoom(RoomWide, G->Lantern, G->Fires);
 	if (Map)
@@ -72,7 +72,7 @@ OUT(start) void Start(int Class, int Boss, int Level, int Build, int Tester, int
 		for (const auto* L : { &M.Blocks, &M.Embers, &M.Notes }) { for (const auto& One : *L) { Mark(One); } } { Boa::FSpot Iron; Iron.Name = "Gate"; Iron.X = M.GateX; Iron.Y = Boa::Room.Y + 10; Mark(Iron); }
 		G->World = BuildWorld(Yards, Marks); Pw.Torches = G->World.Torches; int Kind = 0, Of = 0;
 		for (AEvoFighterVisual& V : G->Folk) { V.Model = BuildFoe(ABoaPawn::FoeModel(Kind)); Pw.Crowd.Add(&V); if (++Of >= CrowdOf[Kind]) { ++Kind; Of = 0; } }
-		if (!Keep) { Pw.Sim.Resume(Carried); Pw.Sim.C.Path = CarriedPath; } Pw.Sim.Dropped = CarriedDrop[0]; Pw.Sim.DropX = CarriedDrop[1]; Pw.Sim.DropY = CarriedDrop[2];
+		if (!Keep) { Pw.Sim.Resume(Carried); Pw.Sim.C.Path = CarriedPath; for (int I = 0; I < 3; ++I) { Pw.Sim.Owed(); } } Pw.Sim.Dropped = CarriedDrop[0]; Pw.Sim.DropX = CarriedDrop[1]; Pw.Sim.DropY = CarriedDrop[2];
 	}
 	for (FModel* M : { &G->Arena.Model, &G->Room }) { for (auto& Node : M->Nodes) { for (auto& Part : Node.Parts) { Part.Clear(); } } }
 	G->Hero.Model = BuildHero(Heroes()[size_t(Class)]); G->Foe.Model = BuildBoss(Foes[Boss]);
@@ -152,11 +152,12 @@ OUT(finger) void Finger(int I, int Down, float X, float Y) { if (I >= 0 && I < B
 OUT(touching) void Touching(int On) { bTouch = On != 0; if (G) { G->Pw.bTouch = bTouch; } }
 // Holds: 1 guard, 2 dodge, 4 heavy. Presses: 1 light, 2 heavy, 4 magic, 8 second power, 16 shoot, 32 flask, 64 lock, 128 rest, 256 switch, 512 turn round.
 // The answer says which menu a touch asked for: 1 evolve, 2 change fighter.
+static float Since = 0;	// seconds since fingers were last read
 OUT(input) int Input(float Ahead, float Side, float Yaw, float Pitch, unsigned Holds, unsigned Presses, float ScreenWide, float ScreenMargin)
 {
 	using Boa::ETouch; using Boa::EAct;
 	ABoaPawn& Pw = G->Pw; Boa::FSim& S = Pw.Sim; Wide = ScreenWide; Margin = ScreenMargin;
-	Touch.Step(Fingers, Wide, Margin, Shown(true), true);
+	Touch.Step(Fingers, Wide, Margin, Shown(true), true, Since); Since = 0;
 	if (G->bWatched) { return 0; }
 	Pw.Yaw += Yaw + Touch.Yaw; Pw.Pitch = FMath::Clamp(Pw.Pitch + Pitch + Touch.Pitch, 0.06f, 1.1f);
 	Ahead += Touch.Ahead; Side += Touch.Side;
@@ -208,6 +209,11 @@ OUT(forget) void Forget() { G->Pw.Sim.Forget(); G->Pw.RefreshMagic(); }
 // ---------- One frame ----------
 static void Place(const FModel& M, FPlace W, const FPose& P, bool bMovingOnly)
 {
+	if (P.bAct && !M.bJointed)	// how the hips turn against the shoulders. Only the Blender bodies can show it
+	{
+		const FPlace Body = PoseNode(M.Nodes[0], P); const auto Way = [&](FV3 V) { return Rotate(W.Turn, Rotate(Body.Turn, Rotate(P.Hips, V))); }; const FV3 X = Way({ 0, 1, 0 }), Y = Way({ 0, 0, 1 }), Z = Way({ -1, 0, 0 });
+		Mat.push_back(999); for (const FV3& V : { X, Y, Z, FV3() }) { Mat.push_back(V.Y); Mat.push_back(V.Z); Mat.push_back(-V.X); }
+	}
 	for (size_t I = 0; I < M.Nodes.size(); ++I)
 	{
 		if (bMovingOnly && M.Nodes[I].Kind != ENode::Banner && M.Nodes[I].Kind != ENode::BigBell && M.Nodes[I].Kind != ENode::Gate) { continue; }
@@ -228,7 +234,7 @@ OUT(solids) const float* SolidData() { return Solids.data(); }
 OUT(frame) const char* Frame(float Dt, float Aspect, int bPlaying)
 {
 	ABoaPawn& Pw = G->Pw; Boa::FSim& S = Pw.Sim; FTables& Tab = G->Tab; AEvoFx& Fx = G->Fx;
-	Pw.Aspect = Aspect; Pw.Clock += Dt; Pw.MessageAge += Dt; Pw.BannerAge += Dt; Pw.Accumulator += Dt; Snds.clear(); Kinds.clear();
+	Since += Dt; Pw.Aspect = Aspect; Pw.Clock += Dt; Pw.MessageAge += Dt; Pw.BannerAge += Dt; Pw.Accumulator += Dt; Snds.clear(); Kinds.clear();
 	while (Pw.Accumulator >= Boa::Step)
 	{
 		Pw.Accumulator -= float(Boa::Step); Pw.HeroWas = BoaLook::At(S.P.X, S.P.Y); Pw.BossWas = BoaLook::At(S.B.X, S.B.Y);
@@ -283,8 +289,8 @@ OUT(frame) const char* Frame(float Dt, float Aspect, int bPlaying)
 	{
 		// The road: where you are, what is in reach, and everyone near you
 		const Boa::FJourney& J = S.J; const FVector DropAt = BoaLook::At(S.DropX, S.DropY), LockAt = Pw.LockedAt();
-		Add(",\"j\":[%d,%d,%d,%d,%d,%d,%d,%d,%d],\"level\":%d,\"cost\":%d,\"use\":%d,\"drop\":[%d,%.1f,%.1f],\"area\":%s,\"aa\":%.2f,\"awake\":%d", J.Ember, J.Essence, J.Up[0], J.Up[1], J.Up[2], J.Up[3], J.bBell, J.bWon, J.bEnd, J.Level(), J.Cost(), S.EmberNear() >= 0 ? 1 : S.BellNear() ? 2 : S.NoteNear() >= 0 ? 3 : 0, S.Dropped, DropAt.X, DropAt.Y, Quote(*Pw.AreaTitle).c_str(), Pw.AreaAge, Boa::FoesAwake(S));
-		Add(",\"at\":[%.0f,%.0f],\"stats\":[%.0f,%.0f,%.0f,%.0f],\"lk\":[%.1f,%.1f,%.0f],\"folk\":[", S.P.X, S.P.Y, S.C.Vigor, S.C.Endurance, S.C.Strength, S.C.Intelligence, LockAt.X, LockAt.Y, Pw.LockedTall());
+		Add(",\"j\":[%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d],\"level\":%d,\"cost\":%d,\"use\":%d,\"drop\":[%d,%.1f,%.1f],\"area\":%s,\"aa\":%.2f,\"awake\":%d", J.Ember, J.Essence, J.Up[0], J.Up[1], J.Up[2], J.Up[3], J.bBell, J.bWon, J.bEnd, J.Up[4], J.Up[5], J.Up[6], J.Level(), J.Cost(), S.EmberNear() >= 0 ? 1 : S.BellNear() ? 2 : S.NoteNear() >= 0 ? 3 : 0, S.Dropped, DropAt.X, DropAt.Y, Quote(*Pw.AreaTitle).c_str(), Pw.AreaAge, Boa::FoesAwake(S));
+		Add(",\"at\":[%.0f,%.0f],\"stats\":[%.0f,%.0f,%.0f,%.0f,%.0f,%.0f,%.0f],\"lk\":[%.1f,%.1f,%.0f],\"folk\":[", S.P.X, S.P.Y, S.C.Vigor, S.C.Endurance, S.C.Strength, S.C.Intelligence, S.C.Luck, S.C.Faith, S.C.Still, LockAt.X, LockAt.Y, Pw.LockedTall());
 		for (int I = 0; I < Pw.Crowd.Num(); ++I)
 		{
 			const AEvoFighterVisual& V = G->Folk[I]; const int Who = I < Pw.Bodies.Num() ? Pw.Bodies[I].Foe : -1; const Boa::FBoss* F = Who >= 0 ? &S.Foes[size_t(Who)] : nullptr;
