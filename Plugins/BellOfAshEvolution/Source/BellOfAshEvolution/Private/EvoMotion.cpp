@@ -277,10 +277,16 @@ namespace EvoScene
 		const float Run = Clamp01(Speed / 340), Swing = std::max(8.f, G.Stride * std::sqrt(std::max(.05f, Run))) / 57.29578f;
 		return 6.28318f * G.Cadence / (4 * HipHeight * std::sin(Swing) * (1 + .35f * Run));
 	}
+	// Quick looks: held still, then somewhere else at once
+	static float Dart(float Time, float Seed)
+	{
+		const float N = std::floor(Time * 1.4f), K = std::min(1.f, (Time * 1.4f - N) * 9), A = std::sin((N - 1) * 12.99f + Seed) * 43758.5f, B = std::sin(N * 12.99f + Seed) * 43758.5f;
+		return ((A - std::floor(A)) * (1 - K) + (B - std::floor(B)) * K) * 2 - 1;
+	}
 	void GaitPose(const FGait& G, const FStance& S, FPose& Pose)
 	{
 		const float Run = std::sqrt(Clamp01(Pose.Run * 1.32f)), Go = Clamp01(Pose.Run * 1.6f), Fast = 1 + .22f * S.Sprint, Ahead = std::cos(S.Along), Across = std::sin(S.Along);
-		const float Lean = Pose.Lean + G.Lean * Go * std::max(-.25f, Ahead) * (1 + .5f * S.Sprint), Roll = G.Sway * Go * std::sin(Pose.Phase) + 7 * Go * Across, Yaw = S.Twist + G.Twist * Go * std::sin(Pose.Phase) * Ahead, Rad = 57.29578f;
+		const float Lean = Pose.Lean + G.Lean * Go * std::max(-.25f, Ahead) * (1 + .5f * S.Sprint) + G.Stoop * (1 - Go) * (S.Lunge == 0 ? 1.f : 0.f), Roll = G.Sway * Go * std::sin(Pose.Phase) + 7 * Go * Across, Yaw = S.Twist + G.Twist * Go * std::sin(Pose.Phase) * Ahead, Rad = 57.29578f;
 		float Low = 1e9f, Hop = 0;
 		for (int I = 0; I < 2; ++I)
 		{
@@ -298,14 +304,14 @@ namespace EvoScene
 			Pose.Legs[I] = { Thigh - Lean, -Yaw * .8f, -Side * Tilt - Roll }; Pose.Knees[I] = Knee;
 		}
 		// Bodies turn about the hips. The lower foot stands on the floor, and a run leaves it for a moment
-		FPlace& B = Pose.Body; B.Scale = 1; B.Turn = { Lean, Yaw, Roll }; const float Up = -Low + G.Bob * Go * Hop * 1.5f * Fast + std::sin(Pose.Time * 2.2f) * .7f * (1 - Go);
+		FPlace& B = Pose.Body; B.Scale = 1; B.Turn = { Lean, Yaw, Roll }; const float Up = -Low + G.Bob * Go * Hop * 1.5f * Fast + std::sin(Pose.Time * G.Pace) * G.Breath * (1 - Go);
 		B.At = FV3{ 0, 0, Up } - Rotate(B.Turn, FV3{ 0, 0, HipHeight }); Pose.bDodge = true;
-		Pose.Neck = { -Lean * .75f + G.Head * Go, -Yaw * .8f + std::sin(Pose.Time * .7f) * 4 * (1 - Go), -Roll * .8f };
+		Pose.Neck = { -Lean * .75f + G.Head * Go, -Yaw * .8f + (std::sin(Pose.Time * .32f * G.Pace) * 4 * std::min(1.f, G.Breath) + Dart(Pose.Time, 0) * G.Twitch) * (1 - Go), -Roll * .8f + Dart(Pose.Time, 40) * G.Twitch * .5f * (1 - Go) };
 		Pose.SwingYaw -= Yaw; Pose.SwingPitch += std::sin(Pose.Phase * 2) * G.Arm * .16f * Go * (S.Lunge == 0 ? 1.f : 0.f) - Lean * .35f; Pose.Pull = S.Pull;
 		for (int I = 0; I < 3; ++I)
 		{
 			const float Side = I == 2 ? -1.f : 1.f, A = Pose.Phase + 6.28318f * G.Phase + float(I) * .5f + (I == 2 ? 3.14159f : 0), K = I ? S.OffShare * .45f : S.OffShare;
-			const FTurn Free{ 6 + std::sin(A) * G.Arm * Go * Ahead + std::sin(Pose.Time * 1.7f + float(I)) * 2 * (1 - Go) - Lean * .5f, 0, (9 + 5 * Go) * Side };
+			const FTurn Free{ 6 + std::sin(A) * G.Arm * Go * Ahead + std::sin(Pose.Time * .77f * G.Pace + float(I) * (1 + G.Breath)) * 2.9f * G.Breath * (1 - Go) - Lean * .5f, 0, (9 + 5 * Go) * Side };
 			Pose.Offs[I] = { Free.Pitch + (S.Off.Pitch - Free.Pitch) * K, Free.Yaw + (S.Off.Yaw * Side - Free.Yaw) * K, Free.Roll + (S.Off.Roll * Side - Free.Roll) * K };
 			const float Bend = 16 + G.Elbow * Go; Pose.Elbows[I] = Bend + (S.Elbow - Bend) * K;
 			if (I && S.bSecond) { const float Raise = S.Second > 0 ? S.Second : 0, Land = S.Second < 0 ? -S.Second : 0; Pose.Offs[I] = { 60 + 50 * Raise - 30 * Land, (I == 1 ? 1.f : -1.f) * (-62 * Raise + 58 * Land), 12 * Side }; Pose.Elbows[I] = 34 * Raise + 6; }

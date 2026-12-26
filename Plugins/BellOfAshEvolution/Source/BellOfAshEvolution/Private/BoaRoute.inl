@@ -31,7 +31,7 @@ namespace Boa
 	{
 		if (!C.Map.bOn || P.State == EPlayer::Dead || (B.bActive && B.bAlive)) return ETale::None;
 		for (const FBoss& F : Foes) if (F.Kind >= 0 && F.bAlive && F.bActive && (KindOf(F).Manner == EManner::Waits || Len(F.X - P.X, F.Y - P.Y) < 300)) return ETale::None;	// not while someone is swinging at you
-		const bool bOwed = (J.Deeds & D_Papers) == D_Papers && !(J.Deeds & D_OruDone); if (bOwed && !Met("Oru")) for (const FArea& A : C.Map.Areas) if (A.Name == "Landing" && P.X > A.X0 + 60 && P.X < A.X1 - 60 && P.Y > A.Y0 && P.Y < A.Y1) return ETale::Betrayal;
+		const bool bOwed = (J.Deeds & D_Papers) == D_Papers && !(J.Deeds & D_OruDone); if (bOwed && !Met("Oru")) for (const FArea& A : C.Map.Areas) if ((A.Name == "Landing" && P.X > A.X0 + 60 && P.X < A.X1 && std::fabs(P.Y - Room.Y) < 160) || (A.Name == "Door" && P.X > A.X0 && P.X < A.X1 - 160 && std::fabs(P.Y - Room.Y) < 70)) return ETale::Betrayal;
 		for (const FBoss& F : Foes) if (F.Kind >= 0 && F.bAlive && KindOf(F).Manner == EManner::Waits && Len(F.X - P.X, F.Y - P.Y) < 95) return KindOf(F).Name == "Oru" ? ETale::Oru : ETale::Elder;
 		for (size_t I = 0; I < C.Map.Tales.size() && I < 4; ++I)
 		{
@@ -58,7 +58,7 @@ namespace Boa
 		case EAnswer::FightElder: return TaleNow() == ETale::Elder && Fight("Elder", 0, 0);
 		case EAnswer::LeaveElder: if (TaleNow() != ETale::Elder) return false; J.Deeds |= D_ElderDone; J.Essence += int(C.T.TalePaid * 2); Gone("Elder"); return true;
 		case EAnswer::OpenBox: return TaleNow() == ETale::Box && Fight("Rival", C.Map.Tales[3].X, C.Map.Tales[3].Y);
-		case EAnswer::FightOru: return TaleNow() == ETale::Betrayal ? Fight("Oru", 1150, Room.Y) : TaleNow() == ETale::Oru && Fight("Oru", 0, 0);
+		case EAnswer::FightOru: return TaleNow() == ETale::Betrayal ? Fight("Oru", P.X + 130, Room.Y) : TaleNow() == ETale::Oru && Fight("Oru", 0, 0);
 		case EAnswer::PayOru: if (TaleNow() != ETale::Betrayal || J.Essence < int(C.T.OruPrice)) return false; J.Essence -= int(C.T.OruPrice); J.Deeds |= D_OruDone; return true;
 		case EAnswer::SpareOru: if (!(J.Deeds & D_OruDone)) return false; J.Deeds |= D_OruSpared; if (B.bAlive && !B.bActive) B.HP = B.HPShown = B.MaxHP * C.T.OruTold; return true;
 		}
@@ -73,7 +73,7 @@ namespace Boa
 	FBoss FSim::MadeOf(const FSpawn& W, int I)
 	{
 		const FFoeKind& K = C.Foes[size_t(W.Kind)]; FBoss F; F.Kind = W.Kind; F.Spawn = I; F.X = F.HomeX = W.X; F.Y = F.HomeY = W.Y; F.Face = F.HomeFace = W.Face; F.Radius = K.Radius;
-		F.HP = F.MaxHP = F.HPShown = K.Health * C.T.FoeHealth * std::sqrt(C.Level.EnemyHealth); F.Wait = .3 + .4 * Rand(); return F;
+		F.HP = F.MaxHP = F.HPShown = K.Health * C.T.FoeHealth * std::sqrt(C.Level.EnemyHealth); F.Wait = K.Manner == EManner::Waits ? .5 : .3 + .4 * Rand(); return F;
 	}
 	bool FSim::LevelUp(int Stat)
 	{

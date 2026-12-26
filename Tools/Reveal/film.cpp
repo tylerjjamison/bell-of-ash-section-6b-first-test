@@ -26,7 +26,7 @@ struct FTables{FName HeroRow;Boa::FSoundBank Bank;std::string WeaponSound,BossSo
   for(auto&r:Csv(D+"/DT_BoaText.csv"))Words[r["---"]]=r["Text"];for(auto&r:Csv(D+"/DT_BoaFusions.csv"))Fus[r["---"]]=r["Title"];int i=0;for(auto&r:Csv(D+"/DT_BoaPowers.csv")){Boa::EPrinciple p;Boa::FindPower(r["---"],p);Pow[int(p)]=r;PC[int(p)]=Hex(r["ColorHex"]);}
   for(auto&G:Fight.Signs)for(const char*F:{"/DT_BoaSpells.csv","/DT_BoaArts.csv"})for(auto&r:Csv(D+F))if(r["---"]==G.Name)Signs.push_back({r["Title"],r["Look"]});
   for(auto&r:Csv(D+"/DT_BoaAuras.csv"))if(r["---"]==C){Aura={N(r,"Glow"),N(r,"Rate"),N(r,"Life"),N(r,"Size"),N(r,"Low"),N(r,"High"),N(r,"Wide"),N(r,"Rise"),N(r,"Drift")};AuraColor=Hex(r["ColorHex"]);}
-  for(auto&r:Csv(D+"/DT_BoaGaits.csv"))if(r["---"]==C)Gait={N(r,"Stride"),N(r,"Knee"),N(r,"Bob"),N(r,"Sway"),N(r,"Twist"),N(r,"Lean"),N(r,"Arm"),N(r,"Elbow"),N(r,"Cadence"),N(r,"Phase"),N(r,"Head")};
+  for(auto&r:Csv(D+"/DT_BoaGaits.csv"))if(r["---"]==C)Gait={N(r,"Stride"),N(r,"Knee"),N(r,"Bob"),N(r,"Sway"),N(r,"Twist"),N(r,"Lean"),N(r,"Arm"),N(r,"Elbow"),N(r,"Cadence"),N(r,"Phase"),N(r,"Head"),N(r,"Breath"),N(r,"Pace"),N(r,"Twitch"),N(r,"Stoop")};
   std::string W;for(auto&r:Csv(D+"/DT_BoaClasses.csv"))if(r["---"]==C){W=r["Weapon"];Hero.Title=r["Title"];Hero.Short=r["Short"];Hero.Line=r["Line"];}for(auto&r:Csv(D+"/DT_BoaWeapons.csv"))if(r["---"]==W){Weapon.RestYaw=N(r,"RestYaw");Weapon.RestPitch=N(r,"RestPitch");WeaponSound=r["Sound"];}
   for(auto&r:Csv(D+"/DT_BoaMoves.csv"))if(r["---"].rfind(W,0)==0)Moves[i++]={N(r,"WindUp"),N(r,"Active"),N(r,"Recover"),N(r,"SweepStart"),N(r,"SweepEnd"),N(r,"LiftStart"),N(r,"LiftEnd"),N(r,"Lean"),N(r,"Thrust")};}
 };

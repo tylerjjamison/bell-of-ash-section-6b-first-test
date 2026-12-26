@@ -9,7 +9,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"; ROOT="$HERE/../.."; P="$ROOT/Plugins/Bell
 [ -n "$1" ] || { sed -n 2,6p "$0"; exit 1; }
 mkdir -p "$1/fonts"; cd "$1"; cp "$ROOT"/Tools/Reveal/{film.cpp,shim.h} "$HERE"/{play.cpp,page.js,index.html,sound.js,body.js,world.js} .
 python3 "$ROOT/Tools/Reveal/cut.py" "$S"
-python3 - "$P/Data" <<'P'
+python3 - "$P/Data" "$HERE/voices.csv" <<'P'
 import glob,os,sys,csv,json
 o='#pragma once\n#include <string>\ninline std::string BoaTables(const std::string& P)\n{\n'
 for f in sorted(glob.glob(sys.argv[1]+'/DT_*.csv')):
@@ -17,7 +17,8 @@ for f in sorted(glob.glob(sys.argv[1]+'/DT_*.csv')):
 	if not(n.startswith('DT_Boa')or n in('DT_Look.csv','DT_Palette.csv')):continue
 	o+='\tif (P == "/%s") { return R"CSV(%s)CSV"; }\n'%(n,open(f,encoding='utf-8-sig').read())
 open('tables.h','w').write(o+'\treturn "";\n}\n')
-json.dump({k:list(csv.DictReader(open(f'{sys.argv[1]}/DT_Boa{k}.csv',encoding='utf-8-sig')))for k in('Classes','Bosses','Builds','Difficulty','Places','Dodges','Powers','Fusions','Testers','Spells','Gaits','Auras','Arts','Weapons','Foes','Map','Text','Sounds')},open('data.json','w'))
+T=lambda f:list(csv.DictReader(open(f,encoding='utf-8-sig')))
+json.dump({'Voices':T(sys.argv[2])}|{k:T(f'{sys.argv[1]}/DT_Boa{k}.csv')for k in('Classes','Bosses','Builds','Difficulty','Places','Dodges','Powers','Fusions','Testers','Spells','Gaits','Auras','Arts','Weapons','Foes','Map','Text','Sounds')},open('data.json','w'))
 P
 C="clang++ --target=wasm32-wasi -stdlib=libc++ -std=c++20 -O3 -fno-exceptions -w -I . -I $ROOT/Tests/boa_parity -I $S/Public"
 Jobs=(); for F in play.cpp "$S"/Private/{EvoScene,EvoMotion,BoaRules,BoaTesters}.cpp; do $C -c "$F" -o "$(basename "$F" .cpp).o" & Jobs+=($!); done

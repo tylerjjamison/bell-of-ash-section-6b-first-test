@@ -265,10 +265,17 @@
 			if (Starts(K.Kind, "Tomb")) Tomb(P, K.X, K.Y, K.R, Q);
 			else if (Starts(K.Kind, "Tree")) { Tree(P[S_Bark], Put(K.X, K.Y, -12, 5, Q * 90), 260, 4, Q); for (int R = 0; R < 5; ++R) P[S_Bark].Prism(Put(K.X, K.Y, 8, 78, float(R) * 72 + Q), 5, 11, 9, 2, 2, 66); }
 			else if (Starts(K.Kind, "Pillar")) { P[S_StoneDark].Prism(Put(K.X, K.Y, -10), 8, K.R * 1.15f, K.R * 1.15f, K.R, K.R, 44); P[S_Stone].Prism(Put(K.X, K.Y, 30), 8, K.R * .78f, K.R * .78f, K.R * .7f, K.R * .7f, 270 + 170 * Hash(Q)); P[S_Gold].Prism(Put(K.X, K.Y, 118), 8, K.R * .86f, K.R * .86f, K.R * .86f, K.R * .86f, 7); for (int R = 0; R < 3; ++R) P[S_Stone].Box(Put(K.X + 70 * std::cos(Q + float(R) * 2), K.Y + 70 * std::sin(Q + float(R) * 2), -4, 14 * Hash(Q + float(R)), Q * 40 + float(R) * 50), { 26, 20, 15 }); }
-			else if (Starts(K.Kind, "Note"))
+			else if (Starts(K.Kind, "Orders") || Starts(K.Kind, "Marks"))
 			{
 				P[S_StoneDark].Box(Put(K.X - 26, K.Y, -6), { 44, 104, 24 }); const FPlace W = Put(K.X - 26, K.Y, 16, 0, 0); P[S_StoneLight].Box(W, { 18, 78, 132 }, .96f); P[S_StoneLight].Prism({ W.Apply({ 0, 0, 131 }), W.Turn, 1 }, 4, 11, 54, 4, 4, 38, 45);
 				for (int R = 0; R < 7; ++R) P[S_Gold].Box(Put(K.X - 16.4f, K.Y - 5 * Hash(Q + float(R)), 48 + float(R) * 12), { 1.4f, 46 - 18 * Hash(Q + float(R) * 3), 3 }); Candles(P, { K.X + 6, K.Y - 40, 8 }, Q, 5); Candles(P, { K.X + 6, K.Y + 42, 8 }, Q + 4, 4);
+			}
+			else if (Starts(K.Kind, "Box"))
+			{
+				// Badly buried: turned earth, a lead box, a clock face for a lid with one hour gone
+				for (int R = 0; R < 9; ++R) P[S_RagsDark].Prism(Put(K.X + 62 * std::cos(float(R) * .7f), K.Y + 70 * std::sin(float(R) * .7f), -8, 8 * Hash(Q + float(R)), float(R) * 40), 6, 40, 34, 10, 9, 14 + 14 * Hash(Q + float(R))); const FPlace B0 = Put(K.X, K.Y, -6, 7, 18, 4);
+				P[S_FoeIron].Box(B0, { 78, 104, 34 }, .94f); P[S_StoneDark].Box({ B0.Apply({ 0, 0, 34 }), B0.Turn, 1 }, { 86, 112, 8 }); P[S_Gold].Prism({ B0.Apply({ 0, 0, 42 }), B0.Turn, 1 }, 18, 37, 37, 36, 36, 2); P[S_Dark].Prism({ B0.Apply({ 0, 0, 43 }), B0.Turn, 1 }, 18, 33, 33, 33, 33, 2);
+				for (int R = 0; R < 11; ++R) { const float A = (float(R) + .5f) * .5236f; P[S_Gold].Box({ B0.Apply({ std::cos(A) * 27, std::sin(A) * 27, 45 }), B0.Turn, 1 }, { 4, 4, 2 }); } P[S_Gold].Box({ B0.Apply({ 9, 0, 46 }), B0.Turn, 1 }, { 20, 2.6f, 1.6f });
 			}
 			else if (Starts(K.Kind, "Ember"))
 			{

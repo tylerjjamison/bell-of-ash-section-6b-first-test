@@ -67,7 +67,7 @@ bool UBoaTables::LoadFight(FName ClassRow, FName Difficulty, FName BuildRow, FNa
 	const FBoaGaitsRow Run = Row<FBoaGaitsRow>(TEXT("BoaGaits"), ClassRow);
 	Gait = EvoScene::FGait();
 	Gait.Stride = Run.Stride; Gait.Knee = Run.Knee; Gait.Bob = Run.Bob; Gait.Sway = Run.Sway; Gait.Twist = Run.Twist; Gait.Lean = Run.Lean;
-	Gait.Arm = Run.Arm; Gait.Elbow = Run.Elbow; Gait.Cadence = Run.Cadence; Gait.Phase = Run.Phase; Gait.Head = Run.Head;
+	Gait.Arm = Run.Arm; Gait.Elbow = Run.Elbow; Gait.Cadence = Run.Cadence; Gait.Phase = Run.Phase; Gait.Head = Run.Head; Gait.Breath = Run.Breath; Gait.Pace = Run.Pace; Gait.Twitch = Run.Twitch; Gait.Stoop = Run.Stoop;
 	for (int32 I = 0; I < Boa::Powers; ++I)
 	{
 		Powers[I] = Row<FBoaPowersRow>(TEXT("BoaPowers"), FName(UTF8_TO_TCHAR(Boa::PowerName(static_cast<Boa::EPrinciple>(I)))));

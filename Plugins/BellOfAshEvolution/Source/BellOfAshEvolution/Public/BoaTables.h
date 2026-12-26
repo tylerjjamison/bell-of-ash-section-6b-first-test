@@ -199,6 +199,8 @@ struct BELLOFASHEVOLUTION_API FBoaClassesRow : public FTableRowBase
 	/** What their body does that nobody else's can: Gorge, Blink, Bones, Counter, Undying, Charge, Glass, Blood, Echo or Pack. Empty is nothing */
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Trait;
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString TraitDoes;
+	/** Who they were before the bell, in the creator's own words */
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Legend;
 	/** What opens them in the browser version. Empty is open from the start */
 	/** Rarity: D, C, B, A, S or SS. It never changes a number in a fight. D marks a fighter who starts weak, for a challenge */
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Tier;
@@ -262,6 +264,11 @@ struct BELLOFASHEVOLUTION_API FBoaGaitsRow : public FTableRowBase
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") float Cadence = 1.f;
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") float Phase = 0.5f;
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") float Head = 0.f;
+	/** Standing still: how deep the breath is, how fast, how quickly they look about, and how far they stoop */
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") float Breath = 0.7f;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") float Pace = 2.2f;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") float Twitch = 0.f;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") float Stoop = 0.f;
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Note;
 };
 

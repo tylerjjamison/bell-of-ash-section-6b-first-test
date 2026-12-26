@@ -27,7 +27,7 @@ namespace EvoScene
 	bool ActBody(const FActCue& Cue, FBody& Body, FPose& Pose);	// the same for a fighter with filmed joints
 
 	// How one fighter walks and runs, from DT_BoaGaits, and how they stand to fight
-	struct FGait { float Stride = 30, Knee = 60, Bob = 3, Sway = 4, Twist = 7, Lean = -8, Arm = 24, Elbow = 40, Cadence = 1, Phase = .5f, Head = 0; };
+	struct FGait { float Stride = 30, Knee = 60, Bob = 3, Sway = 4, Twist = 7, Lean = -8, Arm = 24, Elbow = 40, Cadence = 1, Phase = .5f, Head = 0, Breath = .7f, Pace = 2.2f, Twitch = 0, Stoop = 0; };	// the last four: how they stand
 	struct FStance
 	{
 		bool bOn = false;				// off, the old walk is used

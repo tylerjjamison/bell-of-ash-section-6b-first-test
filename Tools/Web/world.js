@@ -83,8 +83,8 @@ const BUILD={
  road(w){heavens(w,'sky6',.62,122,[.10,.055,.075]);
   for(const[x,y]of[[-2170,600],[1555,438]]){const[a,b]=road(x,y);put(w,'fire',2,a,.05,b,-1.5,{glow:.5})}
   for(const x of[-880,-560,-240])for(const e of[-1,1]){const[a,b]=road(x,e>0?830:-1030);put(w,'king',13,a,-.4,b,e>0?Math.PI:0,{flip:e>0,glow:.22})}
-  for(const[x,y,r]of[[-2275,200,-2.2],[-2275,860,-.9],[-1440,190,2.4],[-1440,860,.8],[-2440,-950,-1],[-1310,-960,1]]){const[a,b]=road(x,y);put(w,'saint',4.4,a,0,b,r+Math.PI,{glow:.3})}
-  for(const[x,y,h,r]of[[-1850,1120,15,3.14],[-2620,500,13,-1.6],[-1880,-1230,14,0]]){const[a,b]=road(x,y);put(w,'gorilla',h,a,-1,b,r,{glow:.2})}},
+  for(const[x,y,r]of[[-2275,200,-2.2],[-2275,860,-.9],[-1440,190,2.4],[-1440,860,.8],[-2640,-700,-1],[-1310,-960,1]]){const[a,b]=road(x,y);put(w,'saint',4.4,a,0,b,r+Math.PI,{glow:.3})}
+  for(const[x,y,h,r]of[[-1850,1120,15,3.14],[-2660,-180,13,-1.6],[-1880,-1230,14,0]]){const[a,b]=road(x,y);put(w,'gorilla',h,a,-1,b,r,{glow:.2})}},
  cathedral(w){hall(w,{window:'window',shafts:0xa890ff,shaftK:.13,open:1});dunes(w,'ash',1.25,{path:1});heavens(w,'clouds',1.7,60,[.10,.08,.17]);
   put(w,'bell',5.2,0,6.6,-7,0,{glow:.22});for(const e of[-1,1])chain(w,[e*.5,11.6,-7],[e*8.6,20.5,-7.4],.55,.4);
   panel(w,'skies','apse',25,21,0,0,-48,0,[1.6,1.6,1.7],{fade:1});panel(w,'skies','apse',25,21,0,0,48,Math.PI,[1.2,1.2,1.3],{fade:1});bonfire(w,5.9,7.2,1);

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Bell of Ash</title>
-<meta name="claude:search" content="Bell of Ash, a playable 3D souls-like action game in the browser. Pick one of twenty fighters, wake at an ember among graves, explore, ring the great bell, open the way back and face the Forgotten Jailer, with parries, rolls, spells and weapon arts. Works with keyboard and mouse, touch or a controller.">
+<meta name="claude:search" content="Bell of Ash, a playable 3D souls-like action game in the browser. Pick one of twenty-one fighters, wake at an ember among graves, explore, ring the great bell, open the way back and face the Forgotten Jailer, with parries, rolls, spells and weapon arts. Works with keyboard and mouse, touch or a controller.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <style>
 @font-face{font-family:Fell;src:url(data:font/woff2;base64,{{IMFeENsc28P}})}
@@ -27,7 +27,7 @@ button.go{background:var(--ember);color:#1c0803;text-align:center}button.go:hove
 #menu h2{font-size:max(28px,calc(70*var(--u)))}
 .row{display:grid;gap:3px;grid-auto-flow:column;grid-auto-columns:1fr}#heroes,#foes,#places{grid-auto-flow:row;grid-template-columns:1fr 1fr}#heroes button{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left}.tier{font-size:.86em;letter-spacing:.04em}#places button:first-child{grid-column:1/-1}
 .row button{padding-inline:max(9px,calc(16*var(--u)))}#levels button,#builds button{text-align:center;padding-inline:4px}
-#who{font:max(17px,calc(31*var(--u)))/1.2 FellI,serif}#gift,#how{font-size:max(14px,calc(23*var(--u)));min-height:2.6em}#how,#best{color:var(--dim)}#how{min-height:0}#best{font-size:max(13px,calc(21*var(--u)))}
+#who{font:max(17px,calc(31*var(--u)))/1.2 FellI,serif}#legend{color:#cbb79a;font:max(15px,calc(25*var(--u)))/1.25 FellI,serif}#gift,#how{font-size:max(14px,calc(23*var(--u)));min-height:2.6em}#how,#best{color:var(--dim)}#how{min-height:0}#best{font-size:max(13px,calc(21*var(--u)))}
 #book{display:flex;gap:max(4px,calc(8*var(--u)))}#book canvas{width:max(30px,calc(54*var(--u)));height:max(30px,calc(54*var(--u)));cursor:pointer}
 .low #menu>div{gap:4px;padding:4px 0;min-width:min(400px,100%)}.low #menu h2{font-size:22px}.low #menu button{min-height:32px}.low #how,.low #best{display:none}.low #gift{min-height:0}.low .two{position:sticky;bottom:0}
 .two{display:grid;grid-template-columns:2fr 1fr 1fr;gap:3px}.two .go{font-size:max(18px,calc(34*var(--u)));min-height:max(46px,calc(74*var(--u)))}.two button{text-align:center;padding-inline:4px}
@@ -51,13 +51,13 @@ dt,dd{white-space:nowrap}dl{display:flex;justify-content:center;gap:max(12px,cal
 #ember{inset:0;display:flex;align-items:center;padding:0 max(18px,calc(90*var(--u)));background:linear-gradient(90deg,rgba(10,3,8,.92),rgba(10,3,8,.6) 45%,rgba(10,3,8,0) 75%)}
 #ember>div{display:grid;gap:max(7px,calc(16*var(--u)));width:min(94%,max(320px,calc(640*var(--u))));max-height:100%;overflow:auto;padding:8px 0}#emHave{color:#ffd36b;font-size:max(16px,calc(28*var(--u)))}#emTold{font:max(16px,calc(27*var(--u)))/1.3 FellI,serif;color:var(--dim)}
 #raise{display:grid;gap:3px}@media(max-height:560px) and (orientation:landscape){#raise{grid-template-columns:1fr 1fr}#ember>div{width:min(94%,620px);gap:5px}}#raise button{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:12px}#raise small{grid-column:1;font-weight:400;font-size:.78em;color:var(--dim)}#raise b{grid-column:2;grid-row:1/3;font:max(22px,calc(42*var(--u))) Fell,serif}
-#story{background:rgba(8,3,8,.94)}#story .last{color:#ffb36b}
+#story{background:rgba(8,3,8,.94)}#storyText .picks{display:flex;gap:calc(26*var(--u));flex-wrap:wrap;justify-content:center}#story .last{color:#ffb36b}
 @media(prefers-reduced-motion:reduce){#story p{animation:none}}
 button:focus-visible,input:focus-visible{outline:3px solid #ffd382;outline-offset:-3px}
 </style></head><body>
 <div id="stage"><canvas id="view"></canvas><canvas id="hud"></canvas>
 <div id="title" class="panel" hidden><h1>Bell of Ash</h1><p>Everything here has already burned. The bell is calling you back.</p><button class="go" id="cont" hidden>Continue</button><button class="go" id="single">Choose a fighter</button><button id="help">Controls and sound</button></div>
-<div id="menu" class="panel" hidden><div><h2 id="menuTitle"></h2><div class="row" id="heroes"></div><p id="who"></p><div id="book"></div><p id="gift"></p><div class="row" id="foes"></div><div class="row" id="places"></div><div class="row" id="levels"></div><p id="how"></p><div class="row" id="builds"></div><div class="two"><button class="go" id="fight">Begin</button><button id="mode">Practice</button><button id="back">Back</button></div><button id="watch">Watch a playtester fight</button><p id="best"></p></div></div>
+<div id="menu" class="panel" hidden><div><h2 id="menuTitle"></h2><div class="row" id="heroes"></div><p id="who"></p><p id="legend"></p><div id="book"></div><p id="gift"></p><div class="row" id="foes"></div><div class="row" id="places"></div><div class="row" id="levels"></div><p id="how"></p><div class="row" id="builds"></div><div class="two"><button class="go" id="fight">Begin</button><button id="mode">Practice</button><button id="back">Back</button></div><button id="watch">Watch a playtester fight</button><p id="best"></p></div></div>
 <div id="pause" class="panel" hidden><div><h2 id="pauseTitle">Paused</h2><button class="go" id="resume">Keep fighting</button><button id="retry">Start this fight again</button><button id="keysOpen">Controls</button><button id="quit">Leave the fight</button><label>Sounds<input type="range" id="vFx" min="0" max="1" step=".05"></label><label>Music<input type="range" id="vMusic" min="0" max="1" step=".05"></label><label>Camera speed<input type="range" id="vSens" min=".3" max="2.5" step=".1"></label></div></div>
 <div id="keys" class="panel" hidden><div><h2>Controls</h2><table id="keyTable"></table><button class="go" id="keysClose">Close</button></div></div>
 <div id="evolve" class="panel" hidden><div id="ring"></div><div><h2 id="eName"></h2><p id="eFuse"></p><p id="eArt"></p><p id="eOn"></p><p id="eLeft"></p><div class="acts"><button class="go" id="take">Take it</button><button id="vow">Swear a vow (one less flask)</button><button id="forget">Forget all</button><button id="close">Close</button></div></div></div>
