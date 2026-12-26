@@ -2,6 +2,16 @@
 
 Branch `claude/all-twenty` holds everything below. `main` is untouched and older.
 
+## Update, 26 December 2026 (latest): everything is on `claude/all-twenty`
+- The Blender fighters and the Glutted Oracle fight, made on two other branches, are now merged here with the twenty fighters and the route.
+- The Oracle (`Glutton` in the tables, because a playable `Oracle` already exists) fights in the Drowned Kitchens with his own music, entrance and roar. He wears the playable Oracle's Blender model, 1.8 times as large. He is only in practice mode, not on the road.
+- Phones: tested in an emulated iPhone, Android and tablet with real touch events, upright and sideways. Drag to walk works and the hints no longer cover the buttons. **No real phone has been tried**, and Safari was not available here.
+- Sound: a limiter at the end stops clipping (it used to peak at +1.1 dB, now -1.6 dB), and the music dips for parries, breaks, phases and deaths.
+- Robot players beat the Oracle first try 96% of the time on Normal and 65% on Hard, close to the other bosses.
+- Page size: 29 MB, or 41 MB with recordings.
+- Still old bodies: Ossric, the Jailer and the five road enemies.
+- Not rebuilt from version 17.3: enemies that belong to each region (hounds, archers, shield bearers, wights, shrikes) and Ilvane.
+
 ## Update, 26 December 2026: branch `claude/bold-franklin-5wb7k2`
 This branch joins `claude/all-twenty` with the fighters made in Blender. Where the text below differs, this part is right.
 - All 20 fighters in `Play.html` now wear their Blender models. Vesna and Corvane wear theirs as bosses too. The picture bodies in `Art/Bodies` are no longer used.
@@ -63,8 +73,7 @@ Done in the browser: 197 recordings; music and ambience per area and boss; enemi
 Still to do:
 - Listen to it. Levels were set by measurement only, nobody has judged the mix by ear.
 - The Jailer has no music of his own in the bank. He borrows Ossric's violin track.
-- Music does not dip for parries and boss entrances.
-- Not used: Oracle and Ilvane sounds, chest, weapon pickup. The Bell Maiden voice is a stand-in made by a computer.
+- Not used: Ilvane sounds, chest, weapon pickup. The Bell Maiden voice is a stand-in made by a computer.
 - Everything in Unreal: importing the recordings and playing them.
 
 ## Unreal, in order
