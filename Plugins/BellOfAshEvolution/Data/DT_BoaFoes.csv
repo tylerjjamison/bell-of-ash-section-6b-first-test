@@ -1,9 +1,22 @@
----,Title,Model,Tall,Health,Radius,Speed,TurnRate,Sees,Near,Poise,Wait,Essence,Manner,Body,Note,Sound,Rises
-Gravedigger,The Gravedigger,Digger,1.02,74,12,62,3.2,250,66,0.8,1.15,12,Walks,Cloth,He buried everyone. The bell asked him to check his work.,Club,0
-Unburied,The Unburied,Crawler,0.92,40,11,150,6,105,58,0.5,0.75,8,Lies,Bone,"It lies still until you are close. It never got a grave, so it borrows them.",Dagger,0
-Watchman,The Last Watch,Watch,1.06,96,13,78,3.6,300,74,1.4,1,22,Shield,Bronze,"The shield faces you. Get round it, wear it down with heavy blows, or wait for the thrust.",Spear,0
-Lanternist,The Lantern-Bearer,Lantern,1,52,11,92,5,380,60,0.6,1.4,26,Lantern,Cloth,"Raises the light, and everyone who can see it turns round. Reach this one first.",Club,0
-Captain,Captain of the Last Watch,Captain,1.32,330,17,88,3.8,250,112,2.6,0.8,120,Walks,Bronze,Stands under the bell. Was told that nobody rings it.,Glaive,0
-Rival,The Other Squirrel,Rival,1.12,360,14,150,5.2,0,78,2,0.62,400,Waits,Cloth,He took every tomorrow you never lived. He is not finished with them.,Spear,0.4
-Elder,The One Who Kept Count,Elder,1.4,480,18,74,3.4,0,104,2.8,0.95,400,Waits,Bone,"He came with the tide, eleven worlds ago. He has been counting since.",Glaive,0
-Oru,"Oru, of the Hired Pride",Oru,1.1,460,17,112,4.4,0,96,2.4,0.75,300,Waits,Cloth,He holds the door for whoever paid last.,Club,0
+---,Title,Model,Tall,Health,Radius,Speed,TurnRate,Sees,Near,Poise,Wait,Essence,Manner,Body,Note,Sound,Rises,Tint
+Gravedigger,The Gravedigger,Digger,1.02,74,12,62,3.2,250,66,0.8,1.15,12,Walks,Cloth,He buried everyone. The bell asked him to check his work.,Club,0,
+Unburied,The Unburied,Crawler,0.92,40,11,150,6,105,58,0.5,0.75,8,Lies,Bone,"It lies still until you are close. It never got a grave, so it borrows them.",Dagger,0,
+Watchman,The Last Watch,Watch,1.06,96,13,78,3.6,300,74,1.4,1,22,Shield,Bronze,"The shield faces you. Get round it, wear it down with heavy blows, or wait for the thrust.",Spear,0,
+Lanternist,The Lantern-Bearer,Lantern,1,52,11,92,5,380,60,0.6,1.4,26,Lantern,Cloth,"Raises the light, and everyone who can see it turns round. Reach this one first.",Club,0,
+Captain,Captain of the Last Watch,Captain,1.32,330,17,88,3.8,250,112,2.6,0.8,120,Walks,Bronze,Stands under the bell. Was told that nobody rings it.,Glaive,0,
+Rival,The Other Squirrel,Rival,1.12,360,14,150,5.2,0,78,2,0.62,400,Waits,Cloth,He took every tomorrow you never lived. He is not finished with them.,Spear,0.4,
+Elder,The One Who Kept Count,Elder,1.4,480,18,74,3.4,0,104,2.8,0.95,400,Waits,Bone,"He came with the tide, eleven worlds ago. He has been counting since.",Glaive,0,
+Oru,"Oru, of the Hired Pride",Oru,1.1,460,17,112,4.4,0,96,2.4,0.75,300,Waits,Cloth,He holds the door for whoever paid last.,Club,0,
+Drowned,The Drowned,Drowned,1,58,11,132,6,105,58,0.5,0.75,16,Lies,Bone,Lies under a hand of water. It remembers the door being locked.,Dagger,0,
+TideWatch,The Tide Watch,TideWatch,1.06,122,13,72,3.6,300,74,1.4,1,34,Shield,Bronze,Still holding the door shut. The door is gone.,Spear,0,
+LampSister,The Lamp Sister,LampSister,1,70,11,92,5,380,60,0.6,1.4,38,Lantern,Cloth,One of the women who carried the lamps in.,Club,0,
+Wight,The Wight,Wight,1.04,72,12,74,3.2,250,66,0.8,1.15,24,Walks,Bone,Written down twice. Put it down twice.,Club,0.5,
+BoneWatch,The Bone Watch,BoneWatch,1.06,128,13,78,3.6,300,74,1.4,1,38,Shield,Bone,Guards a ledger nobody reads.,Spear,0,
+Mourner,The Mourner,Mourner,1,74,11,92,5,380,60,0.6,1.4,40,Lantern,Cloth,Paid to weep. Was never told to stop.,Club,0,
+Starveling,The Starveling,Starveling,0.96,52,11,172,6,330,58,0.5,0.6,18,Walks,Cloth,Smells the table and cannot find a chair.,Dagger,0,
+Butcher,The Butcher,Butcher,1.26,270,17,88,3.8,250,112,2.6,0.8,110,Walks,Cloth,He does not ask what it was.,Glaive,0,
+Carver,The Carver,Carver,1.02,112,12,80,3.2,250,66,0.8,1.15,28,Walks,Cloth,Lays the table. Is careful with the good knives.,Club,0,
+AshKnight,The Ash Knight,AshKnight,1.06,150,13,86,3.6,300,74,1.4,1,48,Shield,Bronze,Knelt so long that the ash kept the shape of him.,Spear,0,
+Chorister,The Chorister,Chorister,1,88,11,92,5,380,60,0.6,1.4,50,Lantern,Cloth,Knows one note. It is the wrong one.,Club,0,
+Ringer,The Ringer,Ringer,1.34,330,17,88,3.8,250,112,2.6,0.8,150,Walks,Bronze,Pulled the rope the first time. Has never let go of it.,Glaive,0,
+Penitent,The Penitent,Penitent,1.02,110,12,70,3.2,250,66,0.8,1.15,32,Walks,Cloth,Asked to be forgiven. Is still in the queue.,Club,0,

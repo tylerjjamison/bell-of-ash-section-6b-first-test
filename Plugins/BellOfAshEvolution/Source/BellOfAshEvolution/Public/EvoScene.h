@@ -100,7 +100,7 @@ namespace EvoScene
 		bool bDodge = false; FPlace Body; FTurn Legs[2], Neck;	// a dodge moves the whole body, set by DodgePose in EvoMotion.h
 		bool bAct = false; FTurn Blade, Hips; float Dart = 0;	// a weapon art made in Blender: the weapon turns by itself in the hand, and the hips against the shoulders
 		float Feet[2] = {};	// how high each foot is, so a step can be heard when it comes down
-		float Knees[2] = {}, Pull = 0, Elbows[3] = { 25, 25, 25 }, Tall = 1, Full = 0, Sway = 0, Fly = 0; FTurn Offs[3]; };	// Pull is how far the weapon hand is drawn in, so the elbow bends
+		float Knees[2] = {}, Pull = 0, Elbows[3] = { 25, 25, 25 }, Tall = 1, Full = 0, Sway = 0, Ring = 0, Fly = 0; FTurn Offs[3]; };	// Pull is how far the weapon hand is drawn in, so the elbow bends
 	FPlace PoseNode(const FNode& N, const FPose& P);
 
 	void Sculpt(FModel& Model, const FLook& Look, float Detail);	// Detail is the longest edge left, in cm
@@ -127,7 +127,7 @@ namespace EvoScene
 	EDress FindDress(const char* Name);	// Bells when the name is unknown
 	FArena BuildArena(float Radius, FV3 Ember, const FLook& Look, EDress Dress = EDress::Bells, bool bWayIn = false);	// bWayIn leaves the far end of the passage open
 	// ---------- The way to the warden, in centimetres round the middle of his court. Built from DT_BoaMap ----------
-	struct FYard { std::string Name; float X0 = 0, Y0 = 0, X1 = 0, Y1 = 0; };
+	struct FYard { std::string Name; float X0 = 0, Y0 = 0, X1 = 0, Y1 = 0; std::string Look; };	// Look is the column of DT_BoaMap
 	struct FMark { std::string Kind; float X = 0, Y = 0, R = 0; };	// Kind is the start of the row's name: Tomb, Tree, Pillar, Gate, Bell, Ember or Note
 	struct FWorld { FModel Model; std::vector<FV3> Torches, Embers; };
 	FWorld BuildWorld(const std::vector<FYard>& Yards, const std::vector<FMark>& Marks);

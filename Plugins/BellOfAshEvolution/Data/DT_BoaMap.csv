@@ -1,107 +1,250 @@
----,Kind,Title,X,Y,X1,Y1,Face,Text
-Graves,Area,Graves of the Unremembered,-2300,150,-1400,900,0,"Wakes you. An ember, and rows of stones with gold crosses."
-Arch,Area,The Torchlit Arch,-2050,-70,-1890,200,0,
-WestGraves,Area,The West Graves,-2500,-1000,-1250,-20,0,
-Lane,Area,The Keeper's Lane,-1300,-760,-950,-600,0,
-Square,Area,Bell Square,-1000,-900,-100,700,0,
-Shortcut,Area,The Iron Shortcut,-1450,440,-950,580,0,
-Bridge,Area,The Bridge of Ash,-150,420,900,580,0,
-Landing,Area,The Last Ember,850,300,1290,700,0,
-Door,Area,The Jailer's Court,1235,425,1760,575,0,
-Well,Area,The Dry Well,-2700,320,-2270,560,0,
-Hour,Area,Where Tomorrow Was Buried,-130,-900,170,-640,0,
-Gate,Gate,The iron gate,-1200,440,-1200,580,0,
-EmberGraves,Ember,Graves of the Unremembered,-2170,600,0,0,0,
-EmberLast,Ember,The Last Ember,1555,438,0,0,0,
-GreatBell,Bell,The Great Bell,-560,-110,0,0,0,
-Orders,Note,Orders to the Jailer,-2380,-850,0,0,0,"Bury the bell keeper in the west yard. If he rises, ask him which of us he buried first."
-Marks,Note,Marks in the well,-2620,440,0,0,0,"Eleven marks are cut into the stone, each one deeper than the last. Under them, in the same hand: I kept count."
-Paper1,Tale,A bitten contract,-2420,-960,0,0,0,
-Paper2,Tale,A bitten contract,-170,-520,0,0,0,
-Paper3,Tale,A bitten contract,-1010,540,0,0,0,
-Box,Tale,A buried box,110,-780,0,0,0,
-Soul1,Soul,,-2440,-90,0,0,0,
-Soul2,Soul,,-190,-830,0,0,0,
-Soul3,Soul,,-1470,840,0,0,0,
-Soul4,Soul,,1240,342,0,0,0,
-Soul5,Soul,,-1320,-930,0,0,0,
-Flask1,Flask,,-2250,860,0,0,0,
-Flask2,Flask,,-950,640,0,0,0,
-Flask3,Flask,,-1700,-950,0,0,0,
-G1,Foe,Gravedigger,-1760,360,0,0,0,
-G2,Foe,Gravedigger,-1560,700,0,0,180,
-W1,Foe,Gravedigger,-2180,-330,0,0,200,
-W2,Foe,Unburied,-2010,-470,0,0,0,
-W3,Foe,Unburied,-2300,-640,0,0,60,
-W4,Foe,Gravedigger,-1880,-760,0,0,90,
-W5,Foe,Lanternist,-1640,-420,0,0,180,
-W6,Foe,Gravedigger,-1560,-300,0,0,170,
-W7,Foe,Unburied,-1700,-180,0,0,120,
-W8,Foe,Watchman,-1370,-680,0,0,180,
-S1,Foe,Watchman,-830,-520,0,0,170,
-S2,Foe,Unburied,-640,-690,0,0,90,
-S3,Foe,Lanternist,-280,-600,0,0,170,
-S4,Foe,Captain,-560,40,0,0,-90,
-S5,Foe,Gravedigger,-760,380,0,0,-80,
-B1,Foe,Unburied,-860,180,0,0,0,Bell
-B2,Foe,Unburied,-280,260,0,0,180,Bell
-B3,Foe,Gravedigger,-520,520,0,0,-90,Bell
-R1,Foe,Gravedigger,120,480,0,0,180,
-R2,Foe,Unburied,400,530,0,0,180,
-R3,Foe,Watchman,620,500,0,0,180,
-R4,Foe,Lanternist,800,500,0,0,180,
-T1,Foe,Elder,-2560,440,0,0,0,
-T2,Foe,Oru,-1915,60,0,0,175,
-Tomb1,Block,Tomb,-1956,619,13,0,0,
-Tomb2,Block,Tomb,-1968,773,13,0,0,
-Tomb3,Block,Tomb,-1836,232,13,0,0,
-Tomb4,Block,Tomb,-1823,621,13,0,0,
-Tomb5,Block,Tomb,-1835,775,13,0,0,
-Tomb6,Block,Tomb,-1703,234,13,0,0,
-Tomb7,Block,Tomb,-1708,622,13,0,0,
-Tomb8,Block,Tomb,-1702,776,13,0,0,
-Tomb9,Block,Tomb,-1569,235,13,0,0,
-Tomb10,Block,Tomb,-1575,623,13,0,0,
-Tomb11,Block,Tomb,-1568,778,13,0,0,
-Tomb12,Block,Tomb,-2376,-561,13,0,0,
-Tomb13,Block,Tomb,-2388,-237,13,0,0,
-Tomb14,Block,Tomb,-2382,-102,13,0,0,
-Tomb15,Block,Tomb,-2246,-888,13,0,0,
-Tomb16,Block,Tomb,-2239,-743,13,0,0,
-Tomb17,Block,Tomb,-2233,-559,13,0,0,
-Tomb18,Block,Tomb,-2245,-235,13,0,0,
-Tomb19,Block,Tomb,-2238,-119,13,0,0,
-Tomb20,Block,Tomb,-2103,-886,13,0,0,
-Tomb21,Block,Tomb,-2096,-742,13,0,0,
-Tomb22,Block,Tomb,-2102,-234,13,0,0,
-Tomb23,Block,Tomb,-2095,-118,13,0,0,
-Tomb24,Block,Tomb,-1953,-741,13,0,0,
-Tomb25,Block,Tomb,-1965,-557,13,0,0,
-Tomb26,Block,Tomb,-1816,-883,13,0,0,
-Tomb27,Block,Tomb,-1822,-555,13,0,0,
-Tomb28,Block,Tomb,-1815,-249,13,0,0,
-Tomb29,Block,Tomb,-1673,-882,13,0,0,
-Tomb30,Block,Tomb,-1685,-738,13,0,0,
-Tomb31,Block,Tomb,-1678,-554,13,0,0,
-Tomb32,Block,Tomb,-1684,-113,13,0,0,
-Tomb33,Block,Tomb,-1548,-881,13,0,0,
-Tomb34,Block,Tomb,-1542,-737,13,0,0,
-Tomb35,Block,Tomb,-1535,-552,13,0,0,
-Tomb36,Block,Tomb,-1541,-112,13,0,0,
-Tomb37,Block,Tomb,-1405,-879,13,0,0,
-Tomb38,Block,Tomb,-1404,-245,13,0,0,
-Tomb39,Block,Tomb,-1397,-111,13,0,0,
-Tree40,Block,Tree,-2260,220,16,0,0,
-Tree41,Block,Tree,-1450,200,16,0,0,
-Tree42,Block,Tree,-2460,-440,16,0,0,
-Tree43,Block,Tree,-1290,-60,16,0,0,
-Tree44,Block,Tree,-2060,-950,16,0,0,
-Tree45,Block,Tree,-960,-860,16,0,0,
-Tree46,Block,Tree,-140,-300,16,0,0,
-Pillar47,Block,Pillar,-900,-250,26,0,0,
-Pillar48,Block,Pillar,-220,-250,26,0,0,
-Pillar49,Block,Pillar,-900,60,26,0,0,
-Pillar50,Block,Pillar,-220,60,26,0,0,
-Pillar51,Block,Pillar,930,350,20,0,0,
-Pillar52,Block,Pillar,930,650,20,0,0,
-BellPost53,Block,BellPost,-560,-110,46,0,0,
+---,Kind,Title,X,Y,X1,Y1,Face,Text,Look,Zone,To,Needs
+Graves,Area,Graves of the Unremembered,-2300,150,-1400,900,0,"Wakes you. An ember, and rows of stones with gold crosses.",Earth,0,,0
+Arch,Area,The Torchlit Arch,-2050,-70,-1890,200,0,,Street,0,,0
+WestGraves,Area,The West Graves,-2500,-1000,-1250,-20,0,,Earth,0,,0
+Lane,Area,The Keeper's Lane,-1300,-760,-950,-600,0,,Street,0,,0
+Square,Area,Bell Square,-1000,-900,-100,700,0,,Square,0,,0
+Shortcut,Area,The Iron Shortcut,-1450,440,-950,580,0,,Street,0,,0
+Bridge,Area,The Bridge of Ash,-150,420,900,580,0,,Bridge,0,,0
+Landing,Area,The Landing,850,300,1290,700,0,,Parapet,0,,0
+Door,Area,The Jailer's Court,1235,425,1760,575,0,,Hall,0,,0
+Well,Area,The Dry Well,-2700,320,-2270,560,0,,Yard,0,,0
+Hour,Area,Where Tomorrow Was Buried,-130,-900,170,-640,0,,Yard,0,,0
+Gate,Gate,The iron gate,-1200,440,-1200,580,0,,,0,,0
+EmberGraves,Ember,The First Bell,-2170,600,0,0,0,,,0,,0
+EmberLast,Ember,The Last Bell,1555,438,0,0,0,,,0,,0
+GreatBell,Bell,The Great Bell,-560,-110,0,0,0,,,0,,0
+Orders,Note,Orders to the Jailer,-2380,-850,0,0,0,"Bury the bell keeper in the west yard. If he rises, ask him which of us he buried first.",,0,,0
+Marks,Note,Marks in the well,-2620,440,0,0,0,"Eleven marks are cut into the stone, each one deeper than the last. Under them, in the same hand: I kept count.",,0,,0
+Paper1,Tale,A bitten contract,-2420,-960,0,0,0,,,0,,0
+Paper2,Tale,A bitten contract,-170,-520,0,0,0,,,0,,0
+Paper3,Tale,A bitten contract,-1010,540,0,0,0,,,0,,0
+Box,Tale,A buried box,110,-780,0,0,0,,,0,,0
+Soul1,Soul,,-2440,-90,0,0,0,,,0,,0
+Soul2,Soul,,-190,-830,0,0,0,,,0,,0
+Soul3,Soul,,-1470,840,0,0,0,,,0,,0
+Soul4,Soul,,1240,342,0,0,0,,,0,,0
+Soul5,Soul,,-1320,-930,0,0,0,,,0,,0
+Flask1,Flask,,-2250,860,0,0,0,,,0,,0
+Flask2,Flask,,-950,640,0,0,0,,,0,,0
+Flask3,Flask,,-1700,-950,0,0,0,,,0,,0
+G1,Foe,Gravedigger,-1760,360,0,0,0,,,0,,0
+G2,Foe,Gravedigger,-1560,700,0,0,180,,,0,,0
+W1,Foe,Gravedigger,-2180,-330,0,0,200,,,0,,0
+W2,Foe,Unburied,-2010,-470,0,0,0,,,0,,0
+W3,Foe,Unburied,-2300,-640,0,0,60,,,0,,0
+W4,Foe,Gravedigger,-1880,-760,0,0,90,,,0,,0
+W5,Foe,Lanternist,-1640,-420,0,0,180,,,0,,0
+W6,Foe,Gravedigger,-1560,-300,0,0,170,,,0,,0
+W7,Foe,Unburied,-1700,-180,0,0,120,,,0,,0
+W8,Foe,Watchman,-1370,-680,0,0,180,,,0,,0
+S1,Foe,Watchman,-830,-520,0,0,170,,,0,,0
+S2,Foe,Unburied,-640,-690,0,0,90,,,0,,0
+S3,Foe,Lanternist,-280,-600,0,0,170,,,0,,0
+S4,Foe,Captain,-560,40,0,0,-90,,,0,,0
+S5,Foe,Gravedigger,-760,380,0,0,-80,,,0,,0
+B1,Foe,Unburied,-860,180,0,0,0,Bell,,0,,0
+B2,Foe,Unburied,-280,260,0,0,180,Bell,,0,,0
+B3,Foe,Gravedigger,-520,520,0,0,-90,Bell,,0,,0
+R1,Foe,Gravedigger,120,480,0,0,180,,,0,,0
+R2,Foe,Unburied,400,530,0,0,180,,,0,,0
+R3,Foe,Watchman,620,500,0,0,180,,,0,,0
+R4,Foe,Lanternist,800,500,0,0,180,,,0,,0
+T1,Foe,Elder,-2560,440,0,0,0,,,0,,0
+T2,Foe,Oru,-1915,60,0,0,175,,,0,,0
+Tomb1,Block,Tomb,-1956,619,13,0,0,,,0,,0
+Tomb2,Block,Tomb,-1968,773,13,0,0,,,0,,0
+Tomb3,Block,Tomb,-1836,232,13,0,0,,,0,,0
+Tomb4,Block,Tomb,-1823,621,13,0,0,,,0,,0
+Tomb5,Block,Tomb,-1835,775,13,0,0,,,0,,0
+Tomb6,Block,Tomb,-1703,234,13,0,0,,,0,,0
+Tomb7,Block,Tomb,-1708,622,13,0,0,,,0,,0
+Tomb8,Block,Tomb,-1702,776,13,0,0,,,0,,0
+Tomb9,Block,Tomb,-1569,235,13,0,0,,,0,,0
+Tomb10,Block,Tomb,-1575,623,13,0,0,,,0,,0
+Tomb11,Block,Tomb,-1568,778,13,0,0,,,0,,0
+Tomb12,Block,Tomb,-2376,-561,13,0,0,,,0,,0
+Tomb13,Block,Tomb,-2388,-237,13,0,0,,,0,,0
+Tomb14,Block,Tomb,-2382,-102,13,0,0,,,0,,0
+Tomb15,Block,Tomb,-2246,-888,13,0,0,,,0,,0
+Tomb16,Block,Tomb,-2239,-743,13,0,0,,,0,,0
+Tomb17,Block,Tomb,-2233,-559,13,0,0,,,0,,0
+Tomb18,Block,Tomb,-2245,-235,13,0,0,,,0,,0
+Tomb19,Block,Tomb,-2238,-119,13,0,0,,,0,,0
+Tomb20,Block,Tomb,-2103,-886,13,0,0,,,0,,0
+Tomb21,Block,Tomb,-2096,-742,13,0,0,,,0,,0
+Tomb22,Block,Tomb,-2102,-234,13,0,0,,,0,,0
+Tomb23,Block,Tomb,-2095,-118,13,0,0,,,0,,0
+Tomb24,Block,Tomb,-1953,-741,13,0,0,,,0,,0
+Tomb25,Block,Tomb,-1965,-557,13,0,0,,,0,,0
+Tomb26,Block,Tomb,-1816,-883,13,0,0,,,0,,0
+Tomb27,Block,Tomb,-1822,-555,13,0,0,,,0,,0
+Tomb28,Block,Tomb,-1815,-249,13,0,0,,,0,,0
+Tomb29,Block,Tomb,-1673,-882,13,0,0,,,0,,0
+Tomb30,Block,Tomb,-1685,-738,13,0,0,,,0,,0
+Tomb31,Block,Tomb,-1678,-554,13,0,0,,,0,,0
+Tomb32,Block,Tomb,-1684,-113,13,0,0,,,0,,0
+Tomb33,Block,Tomb,-1548,-881,13,0,0,,,0,,0
+Tomb34,Block,Tomb,-1542,-737,13,0,0,,,0,,0
+Tomb35,Block,Tomb,-1535,-552,13,0,0,,,0,,0
+Tomb36,Block,Tomb,-1541,-112,13,0,0,,,0,,0
+Tomb37,Block,Tomb,-1405,-879,13,0,0,,,0,,0
+Tomb38,Block,Tomb,-1404,-245,13,0,0,,,0,,0
+Tomb39,Block,Tomb,-1397,-111,13,0,0,,,0,,0
+Tree40,Block,Tree,-2260,220,16,0,0,,,0,,0
+Tree41,Block,Tree,-1450,200,16,0,0,,,0,,0
+Tree42,Block,Tree,-2460,-440,16,0,0,,,0,,0
+Tree43,Block,Tree,-1290,-60,16,0,0,,,0,,0
+Tree44,Block,Tree,-2060,-950,16,0,0,,,0,,0
+Tree45,Block,Tree,-960,-860,16,0,0,,,0,,0
+Tree46,Block,Tree,-140,-300,16,0,0,,,0,,0
+Pillar47,Block,Pillar,-900,-250,26,0,0,,,0,,0
+Pillar48,Block,Pillar,-220,-250,26,0,0,,,0,,0
+Pillar49,Block,Pillar,-900,60,26,0,0,,,0,,0
+Pillar50,Block,Pillar,-220,60,26,0,0,,,0,,0
+Pillar51,Block,Pillar,930,350,20,0,0,,,0,,0
+Pillar52,Block,Pillar,930,650,20,0,0,,,0,,0
+BellPost53,Block,BellPost,-560,-110,46,0,0,,,0,,0
+KeepStair,Door,The broken stair,1090,335,0,0,90,,,0,1,1
+KeepGate,Door,The silver gate,2570,500,0,0,180,,,0,1,2
+CrossWest,Area,The Crossing,1340,425,1800,575,0,,Hall,1,,0
+CrossEast,Area,The Crossing,2480,425,2790,575,0,,Hall,1,,0
+CrossNorth,Area,The Crossing,2065,-170,2215,140,0,,Hall,1,,0
+CrossSouth,Area,The Crossing,2065,860,2215,1170,0,,Hall,1,,0
+CrossStair,Area,The Crossing,1765,730,1905,1060,0,,Hall,1,,0
+ToKeep,Door,The keep,1375,500,0,0,0,,,1,0,0
+ToReliquary,Door,The Drowned Reliquary,2140,-135,0,0,90,,,1,2,0
+ToWilds,Door,The Gorging Wilds,2140,1135,0,0,-90,,,1,4,0
+ToOssuary,Door,The Ossuary Depths,1835,1025,0,0,-90,,,1,3,0
+ToCathedral,Door,The Ashen Cathedral,2755,500,0,0,180,,,1,5,3
+EmberCross,Ember,The Crossing,2140,500,0,0,0,,,1,,0
+Signpost,Note,A post with four arms,2010,300,0,0,0,Three arms are carved. The water keeps a door. The bones keep a debt. The table keeps a place.|The fourth arm points at the cathedral. Someone has burned the name off it.,,1,,0
+TideStair,Area,The Tide Stair,-1700,340,-1240,660,0,,Parapet,2,,0
+Cloister,Area,The Drowned Cloister,-1250,80,-450,920,0,,Square,2,,0
+Chapel,Area,The Low Chapel,-980,-290,-680,90,0,,Street,2,,0
+Cell,Area,The Lamp Cell,-1080,910,-820,1170,0,,Street,2,,0
+Walk,Area,The Causeway,-460,400,-230,600,0,,Bridge,2,,0
+Causeway,Area,The Causeway,-250,345,1780,655,0,,Hall,2,,0
+TideDoor,Door,Back to the Crossing,-1655,500,0,0,0,,,2,1,0
+TideBack,Door,Back to the Crossing,2570,500,0,0,180,,,2,1,2
+EmberTide,Ember,The Tide Stair,-1430,585,0,0,0,,,2,,0
+WonTide,Ember,Where the lamps went out,1820,780,0,0,0,,,2,,0
+Lamp1,Lamp,A cold lamp,-830,-215,0,0,0,,,2,,0
+Lamp2,Lamp,A cold lamp,-950,1095,0,0,0,,,2,,0
+Lamp3,Lamp,A cold lamp,860,395,0,0,0,,,2,,0
+Names,Note,Names under the water,-1180,170,0,0,0,The names on the wall are people who were inside when the doors were locked. The last one is not finished.,,2,,0
+SoulTide,Soul,,-560,850,0,0,0,,,2,,0
+SoulTide2,Soul,,-1130,130,0,0,0,,,2,,0
+FlaskTide,Flask,,-520,150,0,0,0,,,2,,0
+FlaskTide2,Flask,,1300,610,0,0,0,,,2,,0
+Z2F1,Foe,Drowned,-1020,300,0,0,30,,,2,,0
+Z2F2,Foe,Drowned,-900,700,0,0,-30,,,2,,0
+Z2F3,Foe,Drowned,-640,260,0,0,150,,,2,,0
+Z2F4,Foe,Drowned,-560,640,0,0,190,,,2,,0
+Z2F5,Foe,Drowned,40,430,0,0,180,,,2,,0
+Z2F6,Foe,Drowned,620,570,0,0,180,,,2,,0
+Z2F7,Foe,TideWatch,-700,500,0,0,180,,,2,,0
+Z2F8,Foe,TideWatch,-830,-60,0,0,90,,,2,,0
+Z2F9,Foe,TideWatch,330,500,0,0,180,,,2,,0
+Z2F10,Foe,TideWatch,1050,480,0,0,180,,,2,,0
+Z2F11,Foe,LampSister,-520,480,0,0,180,,,2,,0
+Z2F12,Foe,LampSister,760,520,0,0,180,,,2,,0
+Pillar101,Block,Pillar,-1080,240,24,0,0,,,2,,0
+Pillar102,Block,Pillar,-1080,760,24,0,0,,,2,,0
+Pillar103,Block,Pillar,-620,240,24,0,0,,,2,,0
+Pillar104,Block,Pillar,-620,760,24,0,0,,,2,,0
+BoneStair,Area,The Bone Stair,-1660,405,-1040,595,0,,Street,3,,0
+HallNames,Area,The Hall of Names,-1050,60,-330,940,0,,Square,3,,0
+Debt,Area,The Debt,-820,-330,-560,70,0,,Street,3,,0
+Tally,Area,The Tally Room,-860,930,-560,1190,0,,Street,3,,0
+BoneGate,Area,The Ossuary Depths,-345,420,-280,580,0,,Hall,3,,0
+BoneNave,Area,The Ossuary Depths,-300,200,1790,800,0,,Hall,3,,0
+BoneDoor,Door,Back to the Crossing,-1615,500,0,0,0,,,3,1,0
+BoneBack,Door,Back to the Crossing,2570,500,0,0,180,,,3,1,2
+EmberBone,Ember,The Bone Stair,-1250,540,0,0,0,,,3,,0
+WonBone,Ember,Where the scythe lies,1810,790,0,0,0,,,3,,0
+Ledger,Note,A ledger of the dead,-690,1120,0,0,0,"Every bone here is written down twice: once when it came in, and once when it stood up again. The second hand is shaking.",,3,,0
+SoulBone,Soul,,-690,-270,0,0,0,,,3,,0
+SoulBone2,Soul,,-400,880,0,0,0,,,3,,0
+FlaskBone,Flask,,-960,120,0,0,0,,,3,,0
+FlaskBone2,Flask,,700,740,0,0,0,,,3,,0
+Z3F1,Foe,Wight,-880,360,0,0,180,,,3,,0
+Z3F2,Foe,Wight,-760,760,0,0,150,,,3,,0
+Z3F3,Foe,Wight,-690,-120,0,0,90,,,3,,0
+Z3F4,Foe,Wight,100,360,0,0,180,,,3,,0
+Z3F5,Foe,Wight,300,640,0,0,180,,,3,,0
+Z3F6,Foe,Wight,980,420,0,0,180,,,3,,0
+Z3F7,Foe,Wight,1240,600,0,0,180,,,3,,0
+Z3F8,Foe,BoneWatch,-480,500,0,0,180,,,3,,0
+Z3F9,Foe,BoneWatch,560,500,0,0,180,,,3,,0
+Z3F10,Foe,BoneWatch,-700,1040,0,0,-90,,,3,,0
+Z3F11,Foe,Mourner,-560,240,0,0,160,,,3,,0
+Z3F12,Foe,Mourner,820,640,0,0,180,,,3,,0
+Pillar105,Block,Pillar,-880,230,26,0,0,,,3,,0
+Pillar106,Block,Pillar,-880,770,26,0,0,,,3,,0
+Pillar107,Block,Pillar,-500,230,26,0,0,,,3,,0
+Pillar108,Block,Pillar,-500,770,26,0,0,,,3,,0
+Trail,Area,The Trail,-1760,340,-1090,660,0,,Earth,4,,0
+Feast,Area,The Feast Ground,-1100,-60,-270,1020,0,,Earth,4,,0
+Den,Area,The Den,-820,-420,-440,-50,0,,Earth,4,,0
+WildPath,Area,The Gorging Wilds,-290,300,1790,700,0,,Hall,4,,0
+WildDoor,Door,Back to the Crossing,-1715,500,0,0,0,,,4,1,0
+WildBack,Door,Back to the Crossing,2570,500,0,0,180,,,4,1,2
+EmberWild,Ember,The Trail,-1420,600,0,0,0,,,4,,0
+WonWild,Ember,Where he stopped eating,1810,790,0,0,0,,,4,,0
+Menu,Note,"A menu, cut into bark",-1010,60,0,0,0,First the village. Then the road. Then whoever comes to ask about the village.,,4,,0
+SoulWild,Soul,,-640,-370,0,0,0,,,4,,0
+SoulWild2,Soul,,-330,960,0,0,0,,,4,,0
+FlaskWild,Flask,,-1040,950,0,0,0,,,4,,0
+FlaskWild2,Flask,,1450,640,0,0,0,,,4,,0
+Z4F1,Foe,Starveling,-940,260,0,0,0,,,4,,0
+Z4F2,Foe,Starveling,-860,420,0,0,20,,,4,,0
+Z4F3,Foe,Starveling,-560,820,0,0,180,,,4,,0
+Z4F4,Foe,Starveling,-600,-260,0,0,90,,,4,,0
+Z4F5,Foe,Starveling,200,420,0,0,180,,,4,,0
+Z4F6,Foe,Starveling,260,560,0,0,180,,,4,,0
+Z4F7,Foe,Starveling,1000,440,0,0,180,,,4,,0
+Z4F8,Foe,Starveling,1060,560,0,0,180,,,4,,0
+Z4F9,Foe,Butcher,-640,480,0,0,180,,,4,,0
+Z4F10,Foe,Butcher,700,500,0,0,180,,,4,,0
+Z4F11,Foe,Carver,-420,180,0,0,150,,,4,,0
+Z4F12,Foe,Carver,-900,860,0,0,-60,,,4,,0
+Z4F13,Foe,Carver,1350,430,0,0,180,,,4,,0
+Tree109,Block,Tree,-900,120,18,0,0,,,4,,0
+Tree110,Block,Tree,-420,700,18,0,0,,,4,,0
+Tree111,Block,Tree,-760,900,18,0,0,,,4,,0
+Tree112,Block,Tree,-1000,640,18,0,0,,,4,,0
+Tomb113,Block,Tomb,-700,240,13,0,0,,,4,,0
+Tomb114,Block,Tomb,-520,560,13,0,0,,,4,,0
+Tomb115,Block,Tomb,-1540,390,13,0,0,,,4,,0
+Steps,Area,The Pilgrim Steps,-1780,370,-1290,630,0,,Street,5,,0
+Forecourt,Area,The Forecourt,-1300,20,-330,980,0,,Square,5,,0
+Vestry,Area,The Vestry,-900,-320,-620,30,0,,Street,5,,0
+Porch,Area,The Ashen Cathedral,-345,420,-280,580,0,,Hall,5,,0
+Nave,Area,The Ashen Cathedral,-300,200,1790,800,0,,Hall,5,,0
+AshDoor,Door,Back to the Crossing,-1735,500,0,0,0,,,5,1,0
+EmberAsh,Ember,The Pilgrim Steps,-1470,585,0,0,0,,,5,,0
+WonAsh,Ember,Under the bell,1780,795,0,0,0,,,5,,0
+Supper,Note,A place card,-760,-250,0,0,0,"Your name, in a hand you know. The chair has been pulled out for a long time.",,5,,0
+SoulAsh,Soul,,-400,900,0,0,0,,,5,,0
+SoulAsh2,Soul,,-1230,90,0,0,0,,,5,,0
+FlaskAsh,Flask,,-690,-150,0,0,0,,,5,,0
+FlaskAsh2,Flask,,1100,740,0,0,0,,,5,,0
+Z5F1,Foe,AshKnight,-1040,420,0,0,180,,,5,,0
+Z5F2,Foe,AshKnight,-560,320,0,0,180,,,5,,0
+Z5F3,Foe,AshKnight,-560,680,0,0,180,,,5,,0
+Z5F4,Foe,AshKnight,420,460,0,0,180,,,5,,0
+Z5F5,Foe,AshKnight,1080,560,0,0,180,,,5,,0
+Z5F6,Foe,Chorister,-440,500,0,0,180,,,5,,0
+Z5F7,Foe,Chorister,760,640,0,0,180,,,5,,0
+Z5F8,Foe,Ringer,-820,500,0,0,180,,,5,,0
+Z5F9,Foe,Ringer,1380,500,0,0,180,,,5,,0
+Z5F10,Foe,Penitent,-1100,800,0,0,0,,,5,,0
+Z5F11,Foe,Penitent,-760,-130,0,0,90,,,5,,0
+Z5F12,Foe,Penitent,-980,180,0,0,0,,,5,,0
+Z5F13,Foe,Penitent,100,380,0,0,180,,,5,,0
+Z5F14,Foe,Penitent,140,600,0,0,180,,,5,,0
+Pillar116,Block,Pillar,-1060,250,26,0,0,,,5,,0
+Pillar117,Block,Pillar,-1060,750,26,0,0,,,5,,0
+Pillar118,Block,Pillar,-700,250,26,0,0,,,5,,0
+Pillar119,Block,Pillar,-700,750,26,0,0,,,5,,0

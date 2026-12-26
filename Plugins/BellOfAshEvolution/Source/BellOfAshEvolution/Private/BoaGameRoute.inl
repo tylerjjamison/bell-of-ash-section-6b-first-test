@@ -1,15 +1,20 @@
 // What the road to the warden looks like: the people on it, the weapon arts, the bell, the embers and what you dropped.
 // Part of BoaGame.cpp. Tools/Reveal and Tools/Web run it too.
 
-// How many of each kind can be seen at once, in the order of DT_BoaFoes. The nearest ones get a body
-static constexpr int32 CrowdOf[] = { 3, 4, 3, 2, 1, 1, 1, 1 };
+// The people of the later places stand and move like the ones they were made from
+static FName FoeLike(const FString& Model)
+{
+	const auto Is = [&Model](std::initializer_list<const TCHAR*> All) { for (const TCHAR* One : All) { if (Model == One) { return true; } } return false; };
+	return Is({ TEXT("Drowned"), TEXT("Starveling") }) ? FName(TEXT("Crawler")) : Is({ TEXT("TideWatch"), TEXT("BoneWatch"), TEXT("AshKnight") }) ? FName(TEXT("Watch")) : Is({ TEXT("LampSister"), TEXT("Mourner"), TEXT("Chorister") }) ? FName(TEXT("Lantern")) : Is({ TEXT("Butcher"), TEXT("Ringer") }) ? FName(TEXT("Captain")) : Is({ TEXT("Wight"), TEXT("Carver"), TEXT("Penitent") }) ? FName(TEXT("Digger")) : FName(*Model);
+}
 
 // How each of them walks: a tired man, something on all fours, a soldier in step, a careful one, a heavy one
 EvoScene::FGait ABoaPawn::FoeGait(int32 Kind)
 {
 	//                 Stride Knee Bob Sway Twist Lean Arm Elbow Cadence
 	static const float Rows[][9] = { { 17, 30, 3, 8, 5, -9, 12, 18, 0.8f }, { 36, 84, 6, 5, 12, -16, 30, 40, 1.25f }, { 21, 40, 2, 3, 3, -4, 8, 50, 1.f }, { 15, 34, 3, 5, 4, -3, 6, 40, 1.05f }, { 23, 38, 5, 7, 8, -6, 16, 26, 0.7f }, { 36, 84, 4, 4, 10, -22, 24, 50, 1.1f }, { 18, 34, 2, 6, 6, -4, 10, 30, 0.75f }, { 32, 62, 5, 6, 8, -16, 26, 40, 0.85f } };
-	const float* R = Rows[Kind]; EvoScene::FGait G; G.Stride = R[0]; G.Knee = R[1]; G.Bob = R[2]; G.Sway = R[3]; G.Twist = R[4]; G.Lean = R[5]; G.Arm = R[6]; G.Elbow = R[7]; G.Cadence = R[8]; return G;
+	const FName Like = FoeLike(FString(FoeModel(Kind))); int32 Row = 0; for (const TCHAR* One : { TEXT("Digger"), TEXT("Crawler"), TEXT("Watch"), TEXT("Lantern"), TEXT("Captain"), TEXT("Rival"), TEXT("Elder"), TEXT("Oru") }) { if (Like == FName(One)) { break; } ++Row; }
+	const float* R = Rows[FMath::Min(Row, 7)]; EvoScene::FGait G; G.Stride = R[0]; G.Knee = R[1]; G.Bob = R[2]; G.Sway = R[3]; G.Twist = R[4]; G.Lean = R[5]; G.Arm = R[6]; G.Elbow = R[7]; G.Cadence = R[8]; return G;
 }
 
 FVector ABoaPawn::FoeAt(int32 Foe) const
@@ -32,7 +37,7 @@ bool ABoaPawn::Clear(const FVector& At) const
 	if (FVector2D(At.X, At.Y).Size() < Boa::Room.R * BoaLook::Scale - 12.0) { return true; }
 	for (const Boa::FArea& A : Sim.C.Map.Areas)
 	{
-		const double Over = A.Name == "Bridge" || A.Name == "Landing" ? 90.0 : A.Name == "Graves" || A.Name == "WestGraves" ? 20.0 : -14.0;
+		const double Over = A.Look == "Bridge" || A.Look == "Parapet" ? 90.0 : A.Look == "Earth" ? 20.0 : -14.0;
 		const FVector Low = BoaLook::At(A.X0, A.Y0), High = BoaLook::At(A.X1, A.Y1);
 		if (At.X > Low.X - Over && At.X < High.X + Over && At.Y > Low.Y - Over && At.Y < High.Y + Over) { return true; }
 	}
@@ -119,25 +124,27 @@ void ABoaPawn::ShowFigure(FBody& U, AEvoFighterVisual& V, const Boa::FBoss& B, c
 void ABoaPawn::ShowFoes(float Dt)
 {
 	if (!Sim.C.Map.bOn) { return; }
-	if (Bodies.Num() != Crowd.Num()) { Bodies.Reset(); int32 Kind = 0, Of = 0; for (int32 I = 0; I < Crowd.Num(); ++I) { FBody U; U.Kind = Kind; Bodies.Add(U); if (++Of >= CrowdOf[Kind]) { ++Kind; Of = 0; } } }
+	const std::vector<int> Made = Sim.CrowdNow(); if (Bodies.Num() != static_cast<int32>(Made.size())) { Bodies.Reset(); for (int Kind : Made) { FBody U; U.Kind = Kind; Bodies.Add(U); } }
 	// The nearest of each kind are given a body, and keep it while they stay near
 	const auto Worth = [this](size_t I) { const Boa::FBoss& F = Sim.Foes[I]; const double D = FVector(F.X - Sim.P.X, F.Y - Sim.P.Y, 0).Size(); return D > 1150.0 || (!F.bAlive && F.T > 4.0) ? 1e9 : D; };
 	int32 First = 0;
-	for (int32 Kind = 0; Kind < static_cast<int32>(sizeof(CrowdOf) / sizeof(CrowdOf[0])); ++Kind)
+	while (First < Bodies.Num())
 	{
+		const int32 Kind = Made[static_cast<size_t>(First)]; int32 Many = 0; while (First + Many < Bodies.Num() && Made[static_cast<size_t>(First + Many)] == Kind) { ++Many; }
 		std::vector<std::pair<double, int32>> Near;
 		for (size_t I = 0; I < Sim.Foes.size(); ++I) { if (Sim.Foes[I].Kind == Kind && Worth(I) < 1e8) { Near.push_back({ Worth(I), static_cast<int32>(I) }); } }
-		std::sort(Near.begin(), Near.end()); if (Near.size() > static_cast<size_t>(CrowdOf[Kind])) { Near.resize(static_cast<size_t>(CrowdOf[Kind])); }
-		for (int32 I = First; I < First + CrowdOf[Kind]; ++I) { bool bKeep = false; for (const auto& N : Near) { bKeep |= N.second == Bodies[I].Foe; } if (!bKeep) { Bodies[I].Foe = -1; Bodies[I].bPlaced = false; } }
+		std::sort(Near.begin(), Near.end()); if (Near.size() > static_cast<size_t>(Many)) { Near.resize(static_cast<size_t>(Many)); }
+		for (int32 I = First; I < First + Many; ++I) { bool bKeep = false; for (const auto& N : Near) { bKeep |= N.second == Bodies[I].Foe; } if (!bKeep) { Bodies[I].Foe = -1; Bodies[I].bPlaced = false; } }
 		for (const auto& N : Near)
 		{
-			bool bHas = false; for (int32 I = First; I < First + CrowdOf[Kind]; ++I) { bHas |= Bodies[I].Foe == N.second; }
-			for (int32 I = First; !bHas && I < First + CrowdOf[Kind]; ++I) { if (Bodies[I].Foe < 0) { FBody U; U.Kind = Kind; U.Foe = N.second; const Boa::FBoss& F = Sim.Foes[static_cast<size_t>(N.second)]; U.Down = !F.bAlive || (!F.bActive && Sim.KindOf(F).Manner == Boa::EManner::Lies) ? 1.f : 0.f; Bodies[I] = U; bHas = true; } }
+			bool bHas = false; for (int32 I = First; I < First + Many; ++I) { bHas |= Bodies[I].Foe == N.second; }
+			for (int32 I = First; !bHas && I < First + Many; ++I) { if (Bodies[I].Foe < 0) { FBody U; U.Kind = Kind; U.Foe = N.second; const Boa::FBoss& F = Sim.Foes[static_cast<size_t>(N.second)]; U.Down = !F.bAlive || (!F.bActive && Sim.KindOf(F).Manner == Boa::EManner::Lies) ? 1.f : 0.f; Bodies[I] = U; bHas = true; } }
 		}
-		First += CrowdOf[Kind];
+		First += Many;
 	}
 	float Light = 0.f;
-	for (int32 I = 0; I < Bodies.Num(); ++I)
+	for (int32 I = Bodies.Num(); I < Crowd.Num(); ++I) { Crowd[I]->SetActorHiddenInGame(true); }
+	for (int32 I = 0; I < Bodies.Num() && I < Crowd.Num(); ++I)
 	{
 		FBody& U = Bodies[I]; AEvoFighterVisual& V = *Crowd[I]; V.SetActorHiddenInGame(U.Foe < 0); if (U.Foe < 0) { continue; }
 		const Boa::FBoss& F = Sim.Foes[static_cast<size_t>(U.Foe)]; const bool bBlow = F.State == Boa::EBoss::String && F.bAlive;
@@ -145,11 +152,11 @@ void ABoaPawn::ShowFoes(float Dt)
 		if (!U.bPlaced) { U.At = At; U.bPlaced = true; }
 		V.Gait = FoeGait(U.Kind);
 		const Boa::FStrike* S = bBlow ? &Sim.C.Strikes[static_cast<size_t>(F.String[static_cast<size_t>(F.Index)])] : nullptr; const float Wind = S ? FMath::Max(0.05f, static_cast<float>(Sim.StrikeWindUp(F))) : 1.f;
-		ShowFigure(U, V, F, S, Wind, At, FName(FoeModel(U.Kind)), Dt);
+		ShowFigure(U, V, F, S, Wind, At, FoeLike(FString(FoeModel(U.Kind))), Dt);
 		if (S) { ShowTell(F, *S, Wind, At); }
 		if (F.bAlive && Sim.P.Riposte > 0.0 && F.State == Boa::EBoss::Reel) { Ring(At, 60.f + 5.f * FMath::Sin(Clock * 14.f), 8.f, BoaLook::Gold, 4.f); }
 		if (F.bAlive && F.State == Boa::EBoss::Broken) { Ring(At, 56.f, 6.f, BoaLook::Gold, 3.f); }
-		if (U.Kind == 3 && F.bAlive)
+		if (Sim.C.Foes[static_cast<size_t>(U.Kind)].Manner == Boa::EManner::Lantern && F.bAlive)
 		{
 			// Their lamp is a real light, and it burns brighter while it calls
 			EvoScene::FV3 Base, Tip; V.GetBlade(Base, Tip); const float Bright = (F.State == Boa::EBoss::Rest && F.FightTime < 3.0 ? 7.f : 2.6f) * (0.92f + 0.08f * FMath::Sin(Clock * 11.f));
@@ -257,14 +264,15 @@ void ABoaPawn::ShowWorld(float Dt)
 	const Boa::FMap& M = Sim.C.Map;
 	// The iron gate goes up with the bell, and the bell keeps swinging for a while
 	BellFor += Dt; LandPose.Sway = Sim.J.bBell ? 30.f * FMath::Exp(-0.35f * BellFor) * FMath::Sin(BellFor * 2.6f) : 0.6f * FMath::Sin(Clock * 0.7f);
-	LandPose.Reach = FMath::Lerp(LandPose.Reach, Sim.J.bBell ? 325.f : 0.f, BoaLook::Near(1.4f, Dt)); LandPose.Time = Clock;
+	LandPose.Reach = FMath::Lerp(LandPose.Reach, Sim.J.bBell ? 325.f : 0.f, BoaLook::Near(1.4f, Dt)); LandPose.Time = Clock; RingFor += Dt; LandPose.Ring = 0.5f * FMath::Sin(Clock * 0.9f) + 24.f * FMath::Exp(-1.3f * RingFor) * FMath::Sin(RingFor * 6.f);
 	{
 		EvoScene::FPart Outer, Core;
 		for (size_t I = 0; I < Torches.size(); ++I) { if ((FVector(Torches[I].X, Torches[I].Y, 0) - HeroAt).Size() < 3000.0) { EvoScene::AddFlame(Outer, Core, Torches[I], 38.f, Clock, static_cast<float>(I) * 3.f); } }
-		for (size_t I = 0; I + 1 < M.Embers.size(); ++I)
+		for (size_t I = 0; I < M.Embers.size(); ++I)
 		{
+			if (!Sim.Kept(M.Embers[I])) { continue; }
 			const FVector At = BoaLook::At(M.Embers[I].X, M.Embers[I].Y); if ((At - HeroAt).Size() > 3400.0) { continue; }
-			EvoScene::FV3 Base = BoaLook::Scene(At); Base.Z = 9.f; EvoScene::AddFlame(Outer, Core, Base, Sim.J.Ember == static_cast<int32>(I) ? 66.f : 40.f, Clock, 9.f + I); if (FMath::FRandRange(0.f, 1.f) < 0.12f) { Linger(At + FVector(0, 0, 60), 40.f, 1, BoaLook::Ember, 8.f); }
+			EvoScene::FV3 Base = BoaLook::Scene(At); Base.Z = 7.f; const bool bLast = Sim.J.Zone == M.Zone && Sim.J.Ember == static_cast<int32>(I); for (int32 N = 0; N < 3; ++N) { EvoScene::FV3 Low = Base; Low.X += 13.f * FMath::Cos(N * 2.1f); Low.Y += 13.f * FMath::Sin(N * 2.1f); EvoScene::AddFlame(Outer, Core, Low, bLast ? 34.f : 20.f, Clock, 9.f + I + N * 3.f); } if (FMath::FRandRange(0.f, 1.f) < 0.12f) { Linger(At + FVector(0, 0, 60), 40.f, 1, BoaLook::Ember, 8.f); }
 		}
 		Fx->Batch(BoaLook::Ember, 8.f) = Outer; Fx->Batch(FLinearColor(1.f, 0.65f, 0.25f), 14.f) = Core;
 	}
@@ -274,9 +282,28 @@ void ABoaPawn::ShowWorld(float Dt)
 		const FVector At = BoaLook::At(Sim.DropX, Sim.DropY); const float Beat = 0.5f + 0.5f * FMath::Sin(Clock * 3.4f); EvoScene::FV3 Core = BoaLook::Scene(At), Size; Core.Z = 46.f + 6.f * Beat; Size.X = Size.Y = 9.f + 2.f * Beat; Size.Z = 17.f + 3.f * Beat; EvoScene::FTurn Turn; Turn.Yaw = Clock * 60.f;
 		Fx->Batch(BoaLook::Gold, 6.f).Gem(Core, Size, Turn); Ring(At, 34.f + 6.f * Beat, 3.f, BoaLook::Gold, 3.f); EvoScene::AddAura(Fx->Batch(BoaLook::Ember, 5.f), 2, BoaLook::Scene(At), 12, Clock); Core.Z = 170.f; Size.X = Size.Y = 1.6f; Size.Z = 130.f; Fx->Batch(BoaLook::Gold, 2.f + Beat).Gem(Core, Size, EvoScene::FTurn());
 	}
-	if (Sim.BellNear() || (!Sim.J.bBell && (BoaLook::At(M.Bell.X, M.Bell.Y) - HeroAt).Size() < 900.0)) { Ring(BoaLook::At(M.Bell.X, M.Bell.Y), 150.f + 8.f * FMath::Sin(Clock * 2.f), 4.f, BoaLook::Gold, 2.f); }
+	if (Sim.BellNear() || (M.Zone == 0 && !Sim.J.bBell && (BoaLook::At(M.Bell.X, M.Bell.Y) - HeroAt).Size() < 900.0)) { Ring(BoaLook::At(M.Bell.X, M.Bell.Y), 150.f + 8.f * FMath::Sin(Clock * 2.f), 4.f, BoaLook::Gold, 2.f); }
+	for (const Boa::FDoor& Door : M.Doors)
+	{
+		// A way out is a pale mist standing between two posts. One that is shut is only an ember on the floor
+		const FVector At = BoaLook::At(Door.X, Door.Y); if ((At - HeroAt).Size() > 2600.0 || (Door.Needs == 2 && !Sim.Leads(Door)) || (Door.Needs == 1 && !Sim.Leads(Door))) { continue; }
+		const bool bOpen = Sim.Leads(Door); const FVector Side(-FMath::Sin(Door.Face), FMath::Cos(Door.Face), 0), Ahead(FMath::Cos(Door.Face), FMath::Sin(Door.Face), 0); const FLinearColor Tone = bOpen ? FLinearColor(0.62f, 0.7f, 0.95f) : FLinearColor(0.5f, 0.12f, 0.06f);
+		EvoScene::FPart& Mist = Fx->Batch(Tone, bOpen ? 0.55f : 0.3f);
+		for (int32 I = 0; I < 9; ++I)
+		{
+			const float A = (I + 0.5f) / 9.f * 2.f - 1.f, High = 300.f * FMath::Sqrt(1.f - A * A * 0.72f) * (0.92f + 0.08f * FMath::Sin(Clock * 1.3f + I * 1.9f)), Wave = 9.f * FMath::Sin(Clock * 0.8f + I * 1.3f); const FVector L = At + Side * ((A - 0.111f) * 118.f) + Ahead * Wave, R = At + Side * ((A + 0.111f) * 118.f) + Ahead * (9.f * FMath::Sin(Clock * 0.8f + (I + 1) * 1.3f));
+			Mist.Face({ BoaLook::Scene(L), BoaLook::Scene(R), BoaLook::Scene(R + FVector(0, 0, High)), BoaLook::Scene(L + FVector(0, 0, High)) }, BoaLook::Scene(Ahead));
+		}
+		Ring(At, 118.f, 3.f, Tone, bOpen ? 2.f : 1.2f);
+	}
+	for (size_t I = 0; I < M.Lamps.size() && I < 3; ++I)
+	{
+		const FVector At = BoaLook::At(M.Lamps[I].X, M.Lamps[I].Y); if ((At - HeroAt).Size() > 1800.0) { continue; }
+		if (Sim.J.Deeds & (Boa::D_Lamp1 << I)) { EvoScene::FPart Outer, Core; EvoScene::FV3 Base = BoaLook::Scene(At); Base.Z = 118.f; EvoScene::AddFlame(Outer, Core, Base, 30.f, Clock, 3.f + I); Fx->Batch(BoaLook::Ember, 7.5f) = Outer; Fx->Batch(FLinearColor(1.f, 0.65f, 0.25f), 12.f) = Core; }
+		else { Ring(At, 42.f + 3.f * FMath::Sin(Clock * 2.f), 2.5f, BoaLook::Ink, 1.4f); }
+	}
 	for (const Boa::FSpot& Note : M.Notes) { const FVector At = BoaLook::At(Note.X, Note.Y); if ((At - HeroAt).Size() < 1400.0) { Ring(At + FVector(26, 0, 0), 40.f + 3.f * FMath::Sin(Clock * 2.f), 2.5f, BoaLook::Ink, 1.4f); } }
-	if (Sim.J.bWon)
+	if (M.Zone == 0 ? Sim.J.bWon : M.Zone > 1 && Sim.Beaten())
 	{
 		// The silver gate: two pillars of light with a sunburst between them
 		GateFor += Dt; const float Open = BoaLook::InOut((GateFor - 1.f) / 2.5f), Beat = 0.85f + 0.15f * FMath::Sin(Clock * 1.7f); const FVector At = BoaLook::At(M.EndX, Boa::Room.Y); const FLinearColor Silver(0.72f, 0.82f, 1.f);

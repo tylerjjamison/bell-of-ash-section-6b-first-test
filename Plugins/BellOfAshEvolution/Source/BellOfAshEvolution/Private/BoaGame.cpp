@@ -972,6 +972,12 @@ void ABoaPawn::ShowHero(float Dt)
 	}
 	if (P.State == Boa::EPlayer::Dead && !Hero->IsJointed()) { Leap.bOn = true; Leap.Class = "Any"; Leap.Way = 5; Leap.bMirror = false; Leap.K = FMath::Clamp(T / 1.15f, 0.f, 1.f); }
 	StandUp(Dt);
+	// At a bell: lay a hand on it, let it ring once, sit down. Getting up is quicker
+	RestK = FMath::Clamp(RestK + Dt * (bResting ? 1.9f : -4.5f), 0.f, 1.f);
+	if (RestK > 0.f && P.State == Boa::EPlayer::Idle)
+	{
+		Leap.bOn = true; Leap.Class = "Any"; Leap.Way = 6; Leap.bMirror = false; Leap.K = RestK; HeroYaw = FMath::Lerp(RestYaw, 24.f, RestK); HeroPitch = FMath::Lerp(RestPitch, -20.f, RestK); HeroLean = 0.f;
+	}
 	if (P.Inside > 0.0)
 	{
 		// On hands and knees into the bell, then standing, reaching up at its heart

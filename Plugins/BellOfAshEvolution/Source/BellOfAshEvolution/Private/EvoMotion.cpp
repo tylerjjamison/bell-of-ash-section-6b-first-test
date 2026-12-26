@@ -96,6 +96,13 @@ namespace EvoScene
 				{ .6f,	-14, 6, 8,		20, 4, 8,		-108, -96,	-38,	14, -54,	0, 1, 0 },
 				{ .84f,	-78, 12, 12,	4, -8, 10,		-30, -22,	-10,	30, 30,		0, 1, -10 },
 				{ 1,	-88, 8, 12,		2, -10, 10,		-6, -4,		14,		36, 50,		0, 1, 0 } } },
+			// Everyone, at a bell: a hand on the metal, then down beside it with one knee up
+			{ "Any", 6, {
+				{ 0,	0, 0, 0,		3, -3, 4,		-4, -4,		0,		0, 0,		0, 1, 8 },
+				{ .3f,	-9, 0, 0,		16, -10, 6,		-14, -10,	8,		0, 10,		0, 1, 8 },
+				{ .55f,	-7, 0, 0,		18, -12, 6,		-20, -12,	12,		0, 10,		0, 1, 6 },
+				{ .8f,	-16, 0, 0,		74, 40, 10,		-96, -92,	14,		0, 6,		0, 1, 4 },
+				{ 1,	4, 0, 0,		112, 82, 15,	-112, -64,	16,		0, 0,		0, 1, 2 } } },
 			// The Unbroken: weight. He throws a shoulder at the floor and lets the armor carry him over.
 			{ "Unbroken", 0, {
 				{ 0,	-14, 0, 0,		24, -26, 0,		0, 0,		-10,	10, -8,		0, 1, 20 },
@@ -204,6 +211,7 @@ namespace EvoScene
 		// The free arm balances the turn, tucks in a roll and reaches for the floor in a crawl
 		const float Tuck = Clamp01((std::fabs(Q.KneeL) + std::fabs(Q.KneeR)) / 180);
 		for (int I = 0; I < 3; ++I) { Pose.Offs[I] = { (Way == 4 ? 78 : 26 + 40 * Tuck) + float(I) * 8 + Q.ArmPitch * .25f, 0, (1 - Tuck) * 44 * (I == 2 ? -1.f : 1.f) }; Pose.Elbows[I] = Way == 4 ? 12 : 30 + 70 * Tuck; }
+		if (Way == 6) { const float Touch = Clamp01(Cue.K / .3f) * (1 - Clamp01((Cue.K - .5f) / .25f)), Down = Clamp01((Cue.K - .5f) / .4f); for (int I = 0; I < 3; ++I) { Pose.Offs[I] = { 12 + 72 * Touch + 34 * Down, 0, 8 * (1 - Touch) }; Pose.Elbows[I] = 22 - 8 * Touch + 26 * Down; } }
 
 		// Where the body reaches, to rest it on the floor whichever way up it is
 		std::vector<FV3> Ends;

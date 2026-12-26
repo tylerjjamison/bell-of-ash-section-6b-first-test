@@ -23,7 +23,7 @@ inline std::vector<FRow> Csv(const std::string& Path)
 }
 // Every row of a table, in order
 inline std::vector<std::string> RowNames(const std::string& Path) { std::vector<std::string> O; for (FRow& R : Csv(Path)) O.push_back(R["---"]); return O; }
-inline Boa::FConfig LoadBoa(const std::string& Dir, int Level, const std::string& Class = "Unbroken", const std::string& Boss = "Ossric", bool bMap = false)
+inline Boa::FConfig LoadBoa(const std::string& Dir, int Level, const std::string& Class = "Unbroken", const std::string& Boss = "Ossric", int Map = 0)	// Map is 0 for none, or a place of DT_BoaMap counted from 1
 {
 	Boa::FConfig C; const auto N = [](FRow& R, const char* K) { return std::strtod(R.at(K).c_str(), nullptr); };
 	std::set<std::string> Need; for (auto& K : Boa::FTuning::Names()) Need.insert(K);
@@ -68,22 +68,24 @@ inline Boa::FConfig LoadBoa(const std::string& Dir, int Level, const std::string
 		S.Blocks = N(R, "Blocks"); S.Near = N(R, "Near"); S.Far = N(R, "Far"); S.Behind = N(R, "Behind"); S.MinPhase = int(N(R, "MinPhase")); S.MaxPhase = int(N(R, "MaxPhase")); S.bPunishHeal = R["bPunishHeal"] == "true"; S.Rush = N(R, "Rush"); S.Drinks = N(R, "Drinks"); S.Close = N(R, "Close"); S.MidRange = N(R, "Mid"); S.Distant = N(R, "Distant"); To.push_back(S);
 	} };
 	Taught(Boss, C.Strings);
-	if (bMap)
+	if (Map)
 	{
 		C.bTide = Class == "Shrimp";
 		for (FRow& R : Csv(Dir + "/DT_BoaFoes.csv"))
 		{
-			Boa::FFoeKind F; F.Name = R["---"]; F.Health = N(R, "Health"); F.Radius = N(R, "Radius"); F.Speed = N(R, "Speed"); F.TurnRate = N(R, "TurnRate"); F.Sees = N(R, "Sees"); F.Near = N(R, "Near"); F.Poise = N(R, "Poise"); F.Wait = N(R, "Wait"); F.Essence = int(N(R, "Essence")); F.Rises = N(R, "Rises");
+			Boa::FFoeKind F; F.Name = R["---"]; F.Model = R["Model"]; F.Health = N(R, "Health"); F.Radius = N(R, "Radius"); F.Speed = N(R, "Speed"); F.TurnRate = N(R, "TurnRate"); F.Sees = N(R, "Sees"); F.Near = N(R, "Near"); F.Poise = N(R, "Poise"); F.Wait = N(R, "Wait"); F.Essence = int(N(R, "Essence")); F.Rises = N(R, "Rises");
 			if (!Boa::FindManner(R["Manner"], F.Manner) || !Boa::FindSurface(R["Body"], F.Body)) { std::printf("bad manner\n"); std::exit(2); } Taught(F.Name, F.Strings); C.Foes.push_back(F);
 		}
-		C.Map.bOn = true;
+		C.Map.bOn = true; C.Map.Zone = Map - 1; C.Map.GateX = -9999;
 		for (FRow& R : Csv(Dir + "/DT_BoaMap.csv"))
 		{
+			if (int(N(R, "Zone")) != C.Map.Zone) continue;
 			const std::string What = R["Kind"]; const Boa::FSpot At{ R["---"], N(R, "X"), N(R, "Y"), N(R, "X1") }; Boa::FMap& M = C.Map;
-			if (What == "Area") M.Areas.push_back({ R["---"], At.X, At.Y, N(R, "X1"), N(R, "Y1") });
+			if (What == "Area") M.Areas.push_back({ R["---"], At.X, At.Y, N(R, "X1"), N(R, "Y1"), R["Look"] });
+			else if (What == "Door") M.Doors.push_back({ R["---"], At.X, At.Y, N(R, "Face") / 57.29578, int(N(R, "To")), int(N(R, "Needs")) });
 			else if (What == "Gate") M.GateX = At.X; else if (What == "Bell") M.Bell = At;
 			else if (What == "Foe") { Boa::FSpawn P; P.Kind = -1; for (size_t Q = 0; Q < C.Foes.size(); ++Q) if (C.Foes[Q].Name == R["Title"]) P.Kind = int(Q); if (P.Kind < 0) { std::printf("no foe %s\n", R["Title"].c_str()); std::exit(2); } P.X = At.X; P.Y = At.Y; P.Face = N(R, "Face") / 57.29578; P.bBell = R["Text"] == "Bell"; M.Spawns.push_back(P); }
-			else (What == "Block" ? M.Blocks : What == "Ember" ? M.Embers : What == "Note" ? M.Notes : What == "Soul" ? M.Souls : What == "Tale" ? M.Tales : M.Flasks).push_back(At);
+			else (What == "Block" ? M.Blocks : What == "Ember" ? M.Embers : What == "Note" ? M.Notes : What == "Soul" ? M.Souls : What == "Tale" ? M.Tales : What == "Lamp" ? M.Lamps : M.Flasks).push_back(At);
 		}
 	}
 	FRow L = Csv(Dir + "/DT_BoaDifficulty.csv").at(size_t(Level)); C.Level = { N(L, "DamageTaken"), N(L, "EnemyHealth"), N(L, "ParryWindow"), N(L, "BossRest"), int(N(L, "Flasks")), N(L, "Mercy"), N(L, "Tricks"), N(L, "Warn") };

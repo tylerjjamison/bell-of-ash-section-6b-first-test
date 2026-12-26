@@ -152,7 +152,103 @@
 		for (int I = 0; I < 10; ++I) for (float Side : { -1.f, 1.f }) { const float X = 70 + float(I) * 12, H = I % 3 == 1 ? 7.f : 4.6f; Q[S_Shard].Face({ { X, Side * 5.8f, .8f }, { X + 7, Side * (5.8f + H), .2f }, { X + 10, Side * 5.6f, .8f } }, { 0, 0, 1 }); Q[S_Shard].Face({ { X, Side * 5.8f, -.8f }, { X + 7, Side * (5.8f + H), -.2f }, { X + 10, Side * 5.6f, -.8f } }, { 0, 0, -1 }); }
 		return M;
 	}
-	FModel BuildFoe(const std::string& Name) { if (Name == "Rival" || Name == "Elder" || Name == "Oru") { FModel M = BuildHero(Name == "Rival" ? "Squirrel" : Name == "Elder" ? "Shrimp" : "Manishe"); M.Tall *= Name == "Rival" ? 1.12f : Name == "Elder" ? 1.4f : 1.1f; return M; } return Name == "Crawler" ? BuildCrawler() : Name == "Watch" ? BuildWatch(false) : Name == "Captain" ? BuildWatch(true) : Name == "Lantern" ? BuildLanternist() : Name == "Jailer" ? BuildJailer() : BuildDigger(); }
+	// The people of the later places are made from these: other cloth, other metal, and what the place has done to them
+	static void Swap(FModel& M, std::initializer_list<std::pair<int, int>> Pairs)
+	{
+		for (FNode& N : M.Nodes) for (const auto& [From, To] : Pairs) { FPart Was = N.Parts[From]; N.Parts[From].Clear(); N.Parts[To].Append(Was); }
+	}
+	static FPart* HeadOf(FModel& M) { for (FNode& N : M.Nodes) if (N.Kind == ENode::Head) return N.Parts; return M.Nodes[0].Parts; }
+	static FModel BuildLater(const std::string& Name)
+	{
+		FModel M;
+		if (Name == "Drowned")
+		{
+			M = BuildCrawler(); Swap(M, { { S_FoeSkin, S_Pallid }, { S_Cloth, S_TideDark }, { S_RedEye, S_StillDark } }); FPart* B = Under(M).Parts; FPart* Q = HeadOf(M);
+			Hang(M, S_TideDark, S_SeaDark, 118, 14, 20, 9, 20, 340, 7, 58, 700); for (int I = 0; I < 11; ++I) { const float A = Tau * Hash(float(I) * 3.1f), Z = 74 + 44 * Hash(float(I) + 9); B[S_Bone].Prism(Put(std::cos(A) * 13, std::sin(A) * 17, Z, 60 * std::cos(A), 0, -60 * std::sin(A)), 6, 3.2f, 3.2f, 1.4f, 1.4f, 3.4f); }
+			for (int I = 0; I < 9; ++I) { const float A = ToRad(100 + float(I) * 20); Q[S_SeaDark].Sheet({ { std::cos(A) * 9, std::sin(A) * 9, 22 }, { std::cos(A + .3f) * 9, std::sin(A + .3f) * 9, 22 }, { std::cos(A + .15f) * 14, std::sin(A + .15f) * 14, -14 - 12 * Hash(float(I)) } }); }
+		}
+		else if (Name == "Starveling")
+		{
+			M = BuildCrawler(); Swap(M, { { S_FoeSkin, S_Hide }, { S_Cloth, S_LeatherDark } }); FPart* B = Under(M).Parts; FPart* Q = HeadOf(M);
+			for (int I = 0; I < 13; ++I) { const float A = ToRad(110 + float(I % 7) * 24); B[S_ManeDark].Prism(Put(std::cos(A) * 9, std::sin(A) * 14, 104 + float(I % 3) * 7, -58 * std::cos(A) * -1, 0, 46 * std::sin(A) * -1), 4, 2.6f, 2.6f, .2f, .2f, 22 + 12 * Hash(float(I))); }
+			Shell(Q[S_FoeIron], Put(9, 0, -6, -90), 8, { { -4, 9, 9.6f, 0 }, { 8, 8, 8, 0 }, { 12, 5, 5, 0 } }, -200, 160);	// a muzzle, chewed open
+			for (float Side : { -1.f, 1.f }) for (int K = 0; K < 3; ++K) Q[S_Bone].Prism(Put(-2 - float(K) * 3, Side * (7 + float(K)), 20 + float(K) * 3, 26 + float(K) * 10, 0, -Side * (30 + 22 * float(K))), 5, 2.2f, 2.2f, .5f, .5f, 17 + 6 * float(K));
+		}
+		else if (Name == "TideWatch" || Name == "BoneWatch" || Name == "AshKnight")
+		{
+			M = BuildWatch(false); FPart* B = Under(M).Parts; FPart* Q = HeadOf(M);
+			if (Name == "TideWatch")
+			{
+				Swap(M, { { S_Steel, S_TideScale }, { S_FoeCloth, S_TideDark }, { S_Banner, S_SeaDark }, { S_RagsDark, S_SeaDark }, { S_FoeEye, S_CrystalLit } });
+				for (int I = 0; I < 7; ++I) { const float X = -8 + float(I) * -2.2f; Q[S_Tide].Sheet({ { X, -1.5f, 30 - float(I) }, { X - 3, 1.5f, 29 - float(I) }, { X - 9 - float(I), 0, 50 - 5 * float(I) } }); } Hang(M, S_SeaDark, S_TideDark, 120, 17, 22, 7, 60, 300, 8, 66, 720);
+			}
+			else if (Name == "BoneWatch")
+			{
+				Swap(M, { { S_Steel, S_Bone }, { S_Bronze, S_Rust }, { S_FoeCloth, S_VestmentDark }, { S_Banner, S_Vestment }, { S_FoeEye, S_CrystalLit } });
+				for (int I = 0; I < 5; ++I) for (float Side : { -1.f, 1.f }) Rope(B[S_Bone], { { 1, Side * 18, 118 - float(I) * 6 }, { 19, Side * (13 - float(I)), 116 - float(I) * 6 }, { 22, Side * 2, 114 - float(I) * 6 } }, 1.5f);
+				for (float Side : { -1.f, 1.f }) Rope(Q[S_Bone], { { 0, Side * 11, 16 }, { -4, Side * 25, 20 }, { 4, Side * 32, 38 }, { 10, Side * 28, 50 } }, 2.4f);
+			}
+			else
+			{
+				Swap(M, { { S_FoeCloth, S_Cloth }, { S_Banner, S_Rags }, { S_Bronze, S_StoneLight } });
+				for (int I = 0; I < 3; ++I) for (float Side : { -1.f, 1.f }) B[S_Ash].Prism(Put(-3 + float(I) * 4, Side * (19 + 4 * float(I)), 122 - float(I) * 2, 0, 0, Side * -14), 7, 10, 9, 3, 3, 7 - float(I));	// ash that settled and stayed
+				for (int I = 0; I < 9; ++I) { const float A = ToRad(-90 + float(I) * 22.5f); Q[S_StoneLight].Prism(Put(-9, std::sin(A) * 10, 14 + std::cos(A) * 10, 0, 0, -A * 57.3f), 4, 1.2f, 1.8f, .2f, .2f, 17 + (I % 2 ? 0.f : 9.f)); }
+			}
+		}
+		else if (Name == "LampSister" || Name == "Mourner" || Name == "Chorister")
+		{
+			M = BuildLanternist(); FPart* Q = HeadOf(M);
+			if (Name == "LampSister")
+			{
+				Swap(M, { { S_Robe, S_Still }, { S_RobeTrim, S_StillDark }, { S_Bone, S_Pallid } }); Hang(M, S_Still, S_StillDark, 128, 13, 17, 9, 60, 300, 12, 104, 730);
+				for (int I = 0; I < 5; ++I) { const float A = ToRad(-50 + float(I) * 25); Q[S_Wax].Prism(Put(std::cos(A) * 10, std::sin(A) * 11, 26), 6, 1.7f, 1.7f, 1.4f, 1.4f, 7 + 5 * Hash(float(I))); Q[S_FlameCore].Gem({ std::cos(A) * 10, std::sin(A) * 11, 38 + 4 * Hash(float(I)) }, { 1, 1, 2.6f }, {}); }
+			}
+			else if (Name == "Mourner")
+			{
+				Swap(M, { { S_Robe, S_Dark }, { S_RobeTrim, S_VestmentDark }, { S_FoeEye, S_CrystalLit } }); Shell(Q[S_VestmentDark], Put(3, 0, -22), 12, { { 0, 15, 15, 0 }, { 24, 15, 14, 0 }, { 44, 10, 10, -2 }, { 52, 3, 3, -3 } }, -70, 70);	// a veil
+				for (int I = 0; I < 3; ++I) Q[S_Bone].Gem({ 17, (float(I) - 1) * 6, 22 + (I == 1 ? 3.f : 0.f) }, { 2.4f, 2.6f, 3 }, {});
+			}
+			else
+			{
+				Swap(M, { { S_Robe, S_Linen }, { S_RobeTrim, S_Gold } });
+				for (int I = 0; I < 15; ++I) { const float A = Tau * float(I) / 15; Q[S_Gold].Prism({ { -13, std::sin(A) * 19, 14 + std::cos(A) * 19 }, { 0, 0, -A * 57.3f }, 1 }, 4, .9f, 1.4f, .2f, .2f, I % 3 ? 8.f : 18.f); Q[S_Gold].Box({ { -13, std::sin(A) * 18, 14 + std::cos(A) * 18 }, { 0, 0, -A * 57.3f }, 1 }, { 1.4f, 8, 2 }); }
+				Q[S_Dark].Gem({ 13, 0, -1 }, { 3, 4, 6 }, {});	// a mouth that never closes
+			}
+		}
+		else if (Name == "Butcher")
+		{
+			M = BuildWatch(true); Swap(M, { { S_Bronze, S_LeatherDark }, { S_Gold, S_FoeIron }, { S_FoeCloth, S_Roast }, { S_Banner, S_Crisp }, { S_Bell, S_Bone } }); FPart* B = Under(M).Parts; FPart* Q = HeadOf(M);
+			Shell(B[S_Linen], Put(3, 0, 34), 11, { { 0, 24, 24, 0 }, { 26, 20, 21, 0 }, { 60, 21, 24, 0 }, { 82, 17, 18, 0 } }, -52, 52); Shell(Q[S_Hide], Put(0, 0, -7), 11, { { 0, 13, 12, 1 }, { 12, 15, 13.6f, 1 }, { 24, 13, 12, 0 }, { 34, 5, 5, -1 } }); Q[S_Hide].Prism(Put(12, 0, 3, -84), 8, 7, 6.4f, 6, 5.4f, 12); for (float Side : { -1.f, 1.f }) { Q[S_Dark].Gem({ 13, Side * 6, 14 }, { 2, 2.4f, 2.4f }, {}); Q[S_Hide].Sheet({ { -2, Side * 11, 22 }, { 6, Side * 12, 20 }, { 2, Side * 25, 25 } }); Q[S_Bone].Prism(Put(20, Side * 5, 1, 30, 0, -Side * 16), 5, 1.6f, 1.6f, .2f, .2f, 13); }	// a boar's face over his own
+		}
+		else if (Name == "Ringer")
+		{
+			M = BuildWatch(true); Swap(M, { { S_Bronze, S_Steel }, { S_FoeCloth, S_Cape }, { S_Banner, S_Rags } }); FPart* Q = HeadOf(M);
+			Shell(Q[S_Bell], Put(0, 0, -16), 14, { { 0, 21, 21, 0 }, { 4, 17, 17, 0 }, { 24, 13, 13, 0 }, { 40, 11, 11, 0 }, { 49, 6, 6, 0 }, { 52, 1, 1, 0 } }); Shell(Q[S_Gold], Put(0, 0, -17), 14, { { 0, 21.6f, 21.6f, 0 }, { 3, 20, 20, 0 } }); Q[S_FoeEye].Box(Put(16, 0, 6), { 2, 9, 1.6f });	// he wears the bell
+			Rope(Under(M).Parts[S_Straw], { { 14, -20, 124 }, { 25, 0, 104 }, { 22, 14, 84 }, { 0, 25, 74 }, { -20, 10, 80 } }, 2.6f);
+		}
+		else
+		{
+			M = BuildDigger(); FPart* B = Under(M).Parts; FPart* Q = HeadOf(M);
+			if (Name == "Wight")
+			{
+				Swap(M, { { S_Cloth, S_Bone }, { S_Rags, S_VestmentDark }, { S_FoeEye, S_CrystalLit }, { S_FoeSkin, S_Bone }, { S_Leather, S_Shadow } }); for (int I = 0; I < 5; ++I) for (float Side : { -1.f, 1.f }) Rope(B[S_Bone], { { -6, Side * 19, 116 - float(I) * 7 }, { 12, Side * 18, 112 - float(I) * 7 }, { 21, Side * 3, 108 - float(I) * 7 } }, 1.4f);
+				for (int I = 0; I < 7; ++I) { const float A = ToRad(-66 + float(I) * 22); Q[S_CrystalLit].Prism(Put(std::cos(A) * 9, std::sin(A) * 9, 24, -14, 0, 0), 5, 1.6f, 1.6f, .2f, .2f, 9 + 7 * Hash(float(I))); }
+			}
+			else if (Name == "Carver")
+			{
+				Swap(M, { { S_Rags, S_Hide }, { S_RagsDark, S_Crisp }, { S_Leather, S_Linen } }); for (int I = 0; I < 4; ++I) { const FPlace K = Put(17, -11 + float(I) * 7, 74, 180); B[S_Bark].Box(K, { 2.4f, 2.6f, 7 }); B[S_Shard].Prism({ K.Apply({ 0, 0, 7 }), K.Turn, 1 }, 4, .8f, 2.6f, .1f, .3f, 17 + 5 * Hash(float(I))); }
+				for (float Side : { -1.f, 1.f }) Rope(Q[S_Bone], { { -2, Side * 8, 24 }, { -8, Side * 20, 36 }, { -2, Side * 26, 54 }, { 6, Side * 22, 66 } }, 2.1f);
+			}
+			else
+			{
+				Swap(M, { { S_Rags, S_Cloth }, { S_RagsDark, S_Rags }, { S_Leather, S_Cloth } }); Shell(Q[S_Cloth], Put(-2, 0, -9), 12, { { 0, 15, 15, 1 }, { 20, 14, 13, 0 }, { 42, 8, 8, -4 }, { 74, 1, 1, -12 } }, 48, 312);	// a tall hood
+				Chain(B[S_FoeIron], { { 16, -20, 118 }, { 22, 0, 100 }, { 16, 20, 118 }, { -16, 14, 110 }, { -18, -12, 104 } }, 2.6f); B[S_StoneLight].Box(Put(-30, 0, 70, 8), { 13, 34, 46 }, .94f);	// he carries his own stone
+			}
+		}
+		return M;
+	}
+	FModel BuildFoe(const std::string& Name) { for (const char* One : { "Drowned", "TideWatch", "LampSister", "Wight", "BoneWatch", "Mourner", "Starveling", "Butcher", "Carver", "AshKnight", "Chorister", "Ringer", "Penitent" }) if (Name == One) return BuildLater(Name);
+		 if (Name == "Rival" || Name == "Elder" || Name == "Oru") { FModel M = BuildHero(Name == "Rival" ? "Squirrel" : Name == "Elder" ? "Shrimp" : "Manishe"); M.Tall *= Name == "Rival" ? 1.12f : Name == "Elder" ? 1.4f : 1.1f; return M; } return Name == "Crawler" ? BuildCrawler() : Name == "Watch" ? BuildWatch(false) : Name == "Captain" ? BuildWatch(true) : Name == "Lantern" ? BuildLanternist() : Name == "Jailer" ? BuildJailer() : BuildDigger(); }
 
 	// ---------- The ground ----------
 	static bool Starts(const std::string& A, const char* B) { return A.rfind(B, 0) == 0; }
@@ -181,18 +277,18 @@
 		FWorld O; FModel& M = O.Model; const auto Inside = [&](float X, float Y, size_t But) { for (size_t I = 0; I < Yards.size(); ++I) if (I != But && X > Yards[I].X0 && X < Yards[I].X1 && Y > Yards[I].Y0 && Y < Yards[I].Y1) return true; return false; };
 		for (size_t N = 0; N < Yards.size(); ++N)
 		{
-			const FYard& A = Yards[N]; FPart* P = Node(M, ENode::Fixed, -1, {}).Parts; if (A.Name == "Door") continue;	// the passage belongs to the court
-			const bool bEarth = A.Name == "Graves" || A.Name == "WestGraves", bBridge = A.Name == "Bridge", bSquare = A.Name == "Square", bTall = bSquare || A.Name == "Lane" || A.Name == "Shortcut" || A.Name == "Arch", bLanding = A.Name == "Landing";
+			const FYard& A = Yards[N]; FPart* P = Node(M, ENode::Fixed, -1, {}).Parts; if (A.Look == "Hall") continue;	// the passage belongs to the warden's hall
+			const bool bEarth = A.Look == "Earth", bBridge = A.Look == "Bridge", bSquare = A.Look == "Square", bTall = bSquare || A.Look == "Street", bLanding = A.Look == "Parapet";
 			const float Wide = A.X1 - A.X0, Deep = A.Y1 - A.Y0;
 			// The floor: trodden earth between broken slabs, or worn paving
 			const float Slab = bEarth ? 118.f : 104.f; const int Nx = std::max(1, int(Wide / Slab + .5f)), Ny = std::max(1, int(Deep / Slab + .5f)); const float Sx = Wide / float(Nx), Sy = Deep / float(Ny);
 			P[bEarth ? S_RagsDark : S_Dark].Box(Put((A.X0 + A.X1) * .5f, (A.Y0 + A.Y1) * .5f, bEarth ? -61.f : -63.f), { Wide + 40, Deep + 40, 58 });
 			for (int I = 0; I < Nx; ++I) for (int J = 0; J < Ny; ++J)
 			{
-				const float X = A.X0 + (float(I) + .5f) * Sx, Y = A.Y0 + (float(J) + .5f) * Sy, Q = float(I * 53 + J * 17) + float(N) * 900, H = Hash(Q); if (Inside(X, Y, N) && N > 0) { bool bEarlier = false; for (size_t K = 0; K < N; ++K) bEarlier |= X > Yards[K].X0 && X < Yards[K].X1 && Y > Yards[K].Y0 && Y < Yards[K].Y1 && Yards[K].Name != "Door"; if (bEarlier) continue; }
+				const float X = A.X0 + (float(I) + .5f) * Sx, Y = A.Y0 + (float(J) + .5f) * Sy, Q = float(I * 53 + J * 17) + float(N) * 900, H = Hash(Q); if (Inside(X, Y, N) && N > 0) { bool bEarlier = false; for (size_t K = 0; K < N; ++K) bEarlier |= X > Yards[K].X0 && X < Yards[K].X1 && Y > Yards[K].Y0 && Y < Yards[K].Y1 && Yards[K].Look != "Hall"; if (bEarlier) continue; }
 				if (bEarth)
 				{
-					const float Mid = std::fabs(Y - (A.Name == "Graves" ? 60.f : -1960.f)); const bool bPath = Mid < 90;
+					const float Mid = std::fabs(Y - (A.Name == "Graves" ? 60.f : A.Name == "WestGraves" ? -1960.f : (A.Y0 + A.Y1) * .5f)); const bool bPath = Mid < 90;
 					if (bPath ? H > .12f : H > .8f) P[H > .6f ? S_Stone : S_StoneDark].Face({ { X - Sx * .46f, Y - Sy * .44f, -1.2f - 2 * H }, { X + Sx * .45f, Y - Sy * .47f, -.6f }, { X + Sx * .47f, Y + Sy * .43f, -2 }, { X - Sx * .42f, Y + Sy * .47f, -.8f } }, { 0, 0, 1 });
 					else if (H < .3f) P[S_Bark].Prism(Put(X + 30 * H, Y - 40 * H, -9, 0, H * 900), 7, 62, 48, 34, 24, 11);	// ash and earth heaped up
 					else if (H < .42f) for (int K = 0; K < 5; ++K) { const float Z = Q + float(K); P[S_FieldDark].Sheet({ { X + 50 * (Hash(Z) - .5f), Y + 50 * (Hash(Z + 1) - .5f), -3 }, { X + 50 * (Hash(Z) - .5f) + 5, Y + 50 * (Hash(Z + 1) - .5f) + 4, -3 }, { X + 50 * (Hash(Z) - .5f) + 14 * (Hash(Z + 2) - .5f), Y + 50 * (Hash(Z + 1) - .5f), 20 + 22 * Hash(Z + 3) } }); }
@@ -256,7 +352,7 @@
 				Arch(P[S_Stone], Put(X, A.Y0 - 60, 0), Deep + 200, 210, 300, 34, 60, -1, 2); for (float Side : { -1.f, 1.f }) P[S_Stone].Box(Put(X, (A.Y0 + A.Y1) * .5f + Side * (Deep * .5f + 60), -40), { 66, 66, 260 }, .92f);
 			}
 			if (A.Name == "Arch") for (float Y : { A.Y0 + 60, A.Y1 - 60 }) { const float X = (A.X0 + A.X1) * .5f; Arch(P[S_StoneLight], Put(X, Y, 0, 0, 90), Wide - 34, 230, 150, 34, 70, -1, 2); Arch(P[S_Gold], Put(X, Y, 0, 0, 90), Wide - 46, 230, 144, 7, 80, -1, 2); }
-			if (A.Name == "Lane" || A.Name == "Shortcut") for (int I = 0; I < 3; ++I) { const float X = A.X0 + Wide * (.2f + .3f * float(I)); Arch(P[S_StoneLight], Put(X, (A.Y0 + A.Y1) * .5f, 0), Deep - 20, 250, 150, 30, 50, -1, 2); }
+			if (bTall && !bSquare && A.Name != "Arch" && Wide > Deep) for (int I = 0; I < 3; ++I) { const float X = A.X0 + Wide * (.2f + .3f * float(I)); Arch(P[S_StoneLight], Put(X, (A.Y0 + A.Y1) * .5f, 0), Deep - 20, 250, 150, 30, 50, -1, 2); }
 		}
 		Node(M, ENode::Fixed, -1, {}); const size_t Ground = M.Nodes.size() - 1;
 		for (size_t I = 0; I < Marks.size(); ++I)
@@ -279,9 +375,28 @@
 			}
 			else if (Starts(K.Kind, "Ember"))
 			{
-				const FV3 E{ K.X, K.Y, 0 }; O.Embers.push_back(E); if (Inside(K.X, K.Y, Yards.size()) && K.X > -1700) continue;	// the last one is in the passage already
-				for (int R = 0; R < 9; ++R) P[R % 2 ? S_StoneDark : S_StoneLight].Box({ E + Rotate({ 0, float(R) * 40, 0 }, { 58, 0, -4 }), { 0, float(R) * 40, 0 }, 1 }, { 24, 34, 18.f + 10 * Hash(float(R)) }, .8f);
-				P[S_Shadow].Prism({ E + FV3{ 0, 0, -4 }, {}, 1 }, 9, 50, 50, 26, 26, 14); P[S_FoeIron].Prism({ E + FV3{ 0, 0, 4 }, { 8, 30, 0 }, 1 }, 4, 6, 1.6f, 7, 1.8f, 104, 45); P[S_Gold].Box({ E + FV3{ -13, -7, 106 }, { 8, 30, 0 }, 1 }, { 38, 7, 6 }); P[S_Dark].Prism({ E + FV3{ -14, -8, 112 }, { 8, 30, 0 }, 1 }, 5, 3, 3, 3, 3, 26);
+				// Where you rest: a bell on a crooked frame, over embers kept low so that the metal never cools enough to remember
+				const FV3 E{ K.X, K.Y, 0 }; O.Embers.push_back(E);
+				for (int R = 0; R < 11; ++R) { const float A = float(R) * 32.7f; P[R % 3 ? S_StoneDark : S_StoneLight].Box({ E + Rotate({ 0, A, 0 }, { 33, 0, -5 }), { 0, A, 0 }, 1 }, { 13, 16, 11.f + 7 * Hash(Q + float(R)) }, .8f); }
+				P[S_Shadow].Prism({ E + FV3{ 0, 0, -5 }, {}, 1 }, 11, 31, 31, 18, 18, 10); for (int R = 0; R < 5; ++R) P[S_Bark].Prism({ E + FV3{ 0, 0, 3 }, { 66, float(R) * 72 + Q * 9, 0 }, 1 }, 5, 3.4f, 3.4f, 2.4f, 2.4f, 26);
+				for (float Side : { -1.f, 1.f })
+				{
+					P[S_StoneDark].Box({ E + FV3{ 0, Side * 74, -8 }, { 0, 12 * Side, 0 }, 1 }, { 40, 34, 22 }, .84f); P[S_Bark].Prism({ E + FV3{ 0, Side * 74, 0 }, { 4 * Side, 0, 7 * Side }, 1 }, 6, 7.4f, 7.4f, 5.6f, 5.6f, 232); P[S_FoeIron].Prism({ E + FV3{ 0, Side * 70, 40 }, { 4 * Side, 0, 7 * Side }, 1 }, 6, 8.6f, 8.6f, 8.4f, 8.4f, 5);
+					P[S_Bark].Prism({ E + FV3{ 0, Side * 62, 158 }, { 0, 0, -44.f * Side }, 1 }, 5, 4, 4, 3.4f, 3.4f, 62);
+				}
+				P[S_Bark].Prism({ E + FV3{ 0, -86, 212 }, { 0, 0, 87 }, 1 }, 6, 7, 7, 6, 6, 172); Rope(P[S_Straw], { E + FV3{ 0, 47, 214 }, E + FV3{ 7, 50, 190 }, E + FV3{ 5, 52, 150 }, E + FV3{ 8, 50, 118 } }, 1.5f); Candles(P, E + FV3{ 34, -58, 0 }, Q, 4); Candles(P, E + FV3{ -26, 60, 0 }, Q + 3, 3);
+				FPart* B = Node(M, ENode::Gate, -1, { K.X, K.Y, 208 }, 2).Parts; Shell(B[S_Bell], Put(0, 0, -98), 18, { { 0, 40, 40, 0 }, { 5, 37, 37, 0 }, { 16, 31, 31, 0 }, { 40, 25.6f, 25.6f, 0 }, { 60, 22, 22, 0 }, { 70, 15, 15, 0 }, { 75, 3, 3, 0 } });
+				for (const auto& [Z, Rad] : { std::pair<float, float>{ -99, 41.4f }, { -84, 33.6f }, { -44, 24.6f } }) Shell(B[S_Gold], Put(0, 0, Z), 18, { { 0, Rad, Rad, 0 }, { 3, Rad - .6f, Rad - .6f, 0 } }); B[S_Dark].Prism(Put(0, 0, -97), 18, 36, 36, 36, 36, 1); B[S_FoeIron].Prism(Put(0, 0, -104), 6, 2, 2, 2, 2, 40); B[S_FoeIron].Gem({ 0, 0, -104 }, { 6.6f, 6.6f, 8 }, {}); B[S_FoeIron].Ring({ 0, 0, -14 }, 4, 8, 0, Tau, 10); B[S_FoeIron].Prism(Put(0, 0, -25), 6, 3, 3, 3, 3, 27);
+			}
+			else if (Starts(K.Kind, "Lamp"))
+			{
+				P[S_StoneDark].Box(Put(K.X, K.Y, -6), { 46, 46, 26 }, .9f); P[S_FoeIron].Prism(Put(K.X, K.Y, 18), 6, 5, 5, 3.4f, 3.4f, 88); P[S_FoeIron].Prism(Put(K.X, K.Y, 104), 8, 9, 9, 22, 22, 12); P[S_Gold].Prism(Put(K.X, K.Y, 115), 8, 23, 23, 23, 23, 4); for (int R = 0; R < 4; ++R) P[S_FoeIron].Prism(Put(K.X + 18 * std::cos(float(R) * 1.571f), K.Y + 18 * std::sin(float(R) * 1.571f), 118), 4, 1.5f, 1.5f, 1.5f, 1.5f, 44); P[S_FoeIron].Prism(Put(K.X, K.Y, 160), 8, 24, 24, 4, 4, 18);
+			}
+			else if (Starts(K.Kind, "DoorX") || Starts(K.Kind, "DoorY"))
+			{
+				// A pointed arch to walk through, with a small bell at its peak
+				const float Yaw = K.Kind[4] == 'Y' ? 90.f : 0.f; const FPlace D = Put(K.X, K.Y, 0, 0, Yaw); Arch(P[S_StoneLight], D, 260, 190, 150, 34, 52, -1, 2); Arch(P[S_StoneDark], D, 330, 190, 176, 30, 34, -1, 2); for (float Side : { -1.f, 1.f }) { P[S_StoneDark].Box({ D.Apply({ 0, Side * 146, -8 }), D.Turn, 1 }, { 74, 62, 40 }, .9f); Candles(P, D.Apply({ 44, Side * 128, 0 }), Q + Side, 4); }
+				Shell(P[S_Bell], { D.Apply({ 0, 0, 300 }), D.Turn, 1 }, 10, { { 0, 15, 15, 0 }, { 5, 11, 11, 0 }, { 20, 8, 8, 0 }, { 25, 2, 2, 0 } });
 			}
 			else if (Starts(K.Kind, "BellPost"))
 			{

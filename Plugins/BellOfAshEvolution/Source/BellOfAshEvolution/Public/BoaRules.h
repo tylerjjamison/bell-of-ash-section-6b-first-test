@@ -58,7 +58,7 @@
 	X(FloodHeart) X(FloodHeartEvery) X(FloodRest) \
 	X(FlaskFind) X(FlaskFindMost) X(FlaskStronger) X(FlaskBrews) \
 	X(GorgeShare) X(GorgeMost) X(BlinkDamage) X(BlinkRadius) X(BlinkLife) X(BonesDamage) X(BonesCount) X(BonesScythe) \
-	X(CounterTime) X(CounterMore) X(CounterFirst) X(UndyingShare) X(UndyingSafe) X(BorrowedBack) X(BorrowedLeast) X(BorrowedSafe) X(OruTold) X(OruPrice) X(TalePaid) X(ChargeTime) X(ChargeMore) X(ChargePosture) \
+	X(CounterTime) X(CounterMore) X(CounterFirst) X(UndyingShare) X(UndyingSafe) X(BorrowedBack) X(BorrowedLeast) X(BorrowedSafe) X(OruTold) X(WorldHealth) X(WorldDamage) X(OruPrice) X(TalePaid) X(ChargeTime) X(ChargeMore) X(ChargePosture) \
 	X(GlassGiven) X(GlassTaken) X(BloodShare) X(EchoAfter) X(EchoShare) X(PackEach) X(PackMost) X(PackTime) \
 	X(RallyShare) X(RallyTime) X(RallyEach) X(PerfectAt) X(PerfectTime) X(PerfectSlow) \
 	X(OracleClose) X(OracleInhaleAt) X(OracleInhaleTime) X(OraclePull) X(OraclePullStop) X(OracleHungry1) \
@@ -144,25 +144,33 @@ namespace Boa
 	bool FindDeed(const std::string& Memory, EBoss& Out);	// what a row of DT_BoaStrings without strikes does
 	bool FindSpell(const std::string& Name, ESpell& Out);	// empty is None
 	bool FindFoe(const std::string& Name, EFoe& Out);		// by its row in DT_BoaBosses
-	struct FFoeKind { std::string Name; double Health = 60, Radius = 11, Speed = 70, TurnRate = 4, Sees = 260, Near = 70, Poise = 1, Wait = 1; int Essence = 10; double Rises = 0; EManner Manner = EManner::Walks; ESurface Body = ESurface::Cloth; std::vector<FCombo> Strings; };	// a row of DT_BoaFoes
+	struct FFoeKind { std::string Name, Model; double Health = 60, Radius = 11, Speed = 70, TurnRate = 4, Sees = 260, Near = 70, Poise = 1, Wait = 1; int Essence = 10; double Rises = 0; EManner Manner = EManner::Walks; ESurface Body = ESurface::Cloth; std::vector<FCombo> Strings; };	// a row of DT_BoaFoes
 	// ---------- The world, from DT_BoaMap ----------
-	struct FArea { std::string Name; double X0 = 0, Y0 = 0, X1 = 0, Y1 = 0; };
+	struct FArea { std::string Name; double X0 = 0, Y0 = 0, X1 = 0, Y1 = 0; std::string Look; };	// Look: Earth, Yard, Street, Square, Bridge, Parapet, or Hall where the warden's own hall runs on
 	struct FSpot { std::string Name; double X = 0, Y = 0, R = 0; };
 	struct FSpawn { int Kind = 0; double X = 0, Y = 0, Face = 0; bool bBell = false; };	// bBell: only once the bell has rung
+	// A way out of this place and into another. You arrive beside the door that leads back
+	struct FDoor { std::string Name; double X = 0, Y = 0, Face = 0; int To = 0, Needs = 0; };	// Face is the way you look as you come in through it
 	struct FMap
 	{
+		int Zone = 0;					// which place this is: 0 the keep, 1 the Crossing, and then the regions
+		std::vector<FDoor> Doors;
 		std::vector<FArea> Areas;		// where you can walk. They overlap where one leads into the next
-		std::vector<FSpot> Blocks, Embers, Notes, Souls, Flasks, Tales;	// Tales: three contracts, then the buried box
+		std::vector<FSpot> Blocks, Embers, Notes, Souls, Flasks, Tales, Lamps;	// Tales: three contracts, then the buried box
 		std::vector<FSpawn> Spawns;
 		FSpot Bell; double GateX = 0;	// the iron gate stands across the shortcut here until the bell rings
 		double EndX = 2500;				// the silver gate
 		bool bOn = false;
 	};
 	// What is remembered from one death to the next
-	struct FJourney { int Ember = 0, Essence = 0, Up[7] = {}; bool bBell = false, bWon = false, bEnd = false; int Deeds = 0; int Level() const { int N = 1; for (int U : Up) N += U; return N; } int Cost() const { return 60 * Level(); } };
-	enum class EUse { None, Ember, Bell, Note, Tale };
+	struct FJourney { int Ember = 0, Essence = 0, Up[7] = {}; bool bBell = false, bWon = false, bEnd = false; int Deeds = 0; int Zone = 0;	// Ember and Zone: the bell you rested at last
+		 int Level() const { int N = 1; for (int U : Up) N += U; return N; } int Cost() const { return 60 * Level(); } };
+	enum class EUse { None, Ember, Bell, Note, Tale, Lamp };
 	// The people of the road, and what has passed between you. One bit each, in FJourney::Deeds
-	enum EDeed { D_Met = 1, D_Paper1 = 2, D_Paper2 = 4, D_Paper3 = 8, D_Papers = 14, D_OruDone = 16, D_OruSpared = 32, D_RivalDone = 64, D_ElderDone = 128 };
+	enum EDeed { D_Met = 1, D_Paper1 = 2, D_Paper2 = 4, D_Paper3 = 8, D_Papers = 14, D_OruDone = 16, D_OruSpared = 32, D_RivalDone = 64, D_ElderDone = 128,
+		D_Open = 256,				// the Jailer has fallen, or has thrown you out: the world past the keep is yours
+		D_Vesna = 512, D_Corvane = 1024, D_Glutton = 2048, D_Ossric = 4096, D_Wardens = 3584,	// who has been beaten, besides the Jailer
+		D_Lamp1 = 8192, D_Lamp2 = 16384, D_Lamp3 = 32768, D_Lamps = 57344 };	// one lamp for each person inside
 	// What there is to be told, and what can be answered
 	enum class ETale { None, Oru, Paper1, Paper2, Paper3, Box, Elder, Betrayal };
 	enum class EAnswer { Met = 1, FightElder, LeaveElder, OpenBox, FightOru, PayOru, SpareOru };
@@ -284,6 +292,18 @@ namespace Boa
 		bool BellNear() const { return C.Map.bOn && !J.bBell && Len2(P.X - C.Map.Bell.X, P.Y - C.Map.Bell.Y) < 95 * 95; }
 		EUse Use();						// rest, ring or read, whichever is in reach
 		bool LevelUp(int Stat);			// 0 Vigor, 1 Endurance, 2 Strength, 3 Intelligence, 4 Luck, 5 Faith, 6 Stillness. At an ember
+		// ---------- From place to place ----------
+		int GoTo = -1; bool bGoRest = false;	// a door has been taken, or a bell far away calls you back. The caller loads that place
+		bool Opened() const { return J.bWon || (J.Deeds & D_Open); }
+		int DeedOf() const;				// what beating the warden of this place is called
+		bool Beaten() const { return C.Map.bOn && (C.Map.Zone == 0 ? J.bWon : C.Map.Zone == 1 || (J.Deeds & DeedOf())); }
+		int WardensDown() const { return ((J.Deeds & D_Vesna) != 0) + ((J.Deeds & D_Corvane) != 0) + ((J.Deeds & D_Glutton) != 0); }
+		bool Leads(const FDoor& O) const;	// the door can be walked through
+		int DoorNear(double Reach) const;	// even one that is shut
+		int LampNear() const;
+		bool Kept(const FSpot& Ember) const { return Ember.Name.rfind("Won", 0) != 0 || Beaten(); }	// the bell in a warden's hall is yours once he is not
+		std::vector<int> CrowdNow() const;	// which kind each body is made for in this place, at most 16
+		void Arrive(int From);				// walks in through the door that leads back there
 		void Owed();					// the road gives three powers: on waking, at the bell and at the last ember
 		void Resume(const FJourney& From);	// a saved journey
 		const FArea* AreaNow() const;
@@ -341,7 +361,7 @@ namespace Boa
 		static double Over(double Stat) { return std::max(0.0, Stat - 10); }
 		double FlaskHeal() const { return (1 + C.T.FaithFlask * Over(C.Faith)) * std::max(C.T.HealFlat, MaxHP() * C.T.HealShare) * (1 + C.T.WaterFlask * Gift(EPrinciple::Water)) * (1 + C.T.FlaskStronger * std::min(double(Brew), C.T.FlaskBrews)); }
 		// Essence dropped where you last fell. Reach it to have it back
-		int Dropped = 0; double DropX = 0, DropY = 0;
+		int Dropped = 0; double DropX = 0, DropY = 0; int DropZone = 0;
 		bool bSoul = false; double SoulX = 0, SoulY = 0;	// a fighter's memory, hidden in the room. Whoever is hiding is up to the caller
 		std::vector<EArt> Arts() const;
 		EArt Next() const;								// the art Magic2 casts

@@ -163,6 +163,7 @@ private:
 	FBody Warden;	// how the Jailer holds himself
 	TArray<FCut> Cuts;
 	std::vector<EvoScene::FV3> Torches;	// along the road
+	float RestK = 0.f, RingFor = 9.f; bool bResting = false;	// at a bell: a hand on it, one ring, then down beside it
 	EvoScene::FPose LandPose;	// the iron gate and the great bell
 	float BellFor = 99.f, GateFor = 0.f, AreaAge = 99.f;
 	FString AreaTitle;
@@ -202,7 +203,7 @@ private:
 	static EvoScene::FGait FoeGait(int32 Kind);
 	void ShowWorld(float DeltaSeconds);
 	void ShowTell(const Boa::FBoss& B, const Boa::FStrike& S, float Wind, const FVector& Where);
-	static const char* FoeModel(int32 Kind) { static const char* const Names[] = { "Digger", "Crawler", "Watch", "Lantern", "Captain", "Rival", "Elder", "Oru" }; return Names[Kind]; }
+	const char* FoeModel(int32 Kind) const { return Sim.C.Foes[static_cast<size_t>(Kind)].Model.c_str(); }
 	bool IsArt() const;
 	bool ArtCuts() const;	// while the blade leaves a trail
 	FArtPose ArtPose() const;

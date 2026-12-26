@@ -190,7 +190,7 @@ namespace EvoScene
 		case ENode::Halo: O.Turn.Roll += P.Time * 16; break;
 		case ENode::Belly: O.Scale = .92f + .13f * P.Full + .012f * std::sin(P.Time * (2 + 4 * P.Full)); break;	// empty, it lies inside his skin
 		case ENode::Bone: O = P.Bones[N.Index]; break;
-		case ENode::Gate: if (N.Index) O.Turn.Pitch += P.Sway; else O.At.Z += P.Reach; break;	// 0 the iron gate, which lifts, 1 the great bell, which swings
+		case ENode::Gate: if (N.Index > 1) O.Turn.Pitch += P.Ring; else if (N.Index) O.Turn.Pitch += P.Sway; else O.At.Z += P.Reach; break;	// 0 the iron gate, which lifts, 1 the great bell, which swings, 2 the small ones you rest at
 		case ENode::BigBell: O.Turn.Pitch += std::sin(P.Time * .8f) * P.Trail * .5f; break;
 		}
 		return O;

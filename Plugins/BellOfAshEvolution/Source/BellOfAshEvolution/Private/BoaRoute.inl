@@ -6,7 +6,7 @@ namespace Boa
 	int FSim::EmberNear() const
 	{
 		if (P.State == EPlayer::Dead || (B.bActive && B.bAlive)) return -1;
-		for (size_t I = 0; I < C.Map.Embers.size(); ++I) if (Len(P.X - C.Map.Embers[I].X, P.Y - C.Map.Embers[I].Y) < 90) return int(I);
+		for (size_t I = 0; I < C.Map.Embers.size(); ++I) if (Kept(C.Map.Embers[I]) && Len(P.X - C.Map.Embers[I].X, P.Y - C.Map.Embers[I].Y) < 90) return int(I);
 		return -1;
 	}
 	int FSim::NoteNear() const { for (size_t I = 0; I < C.Map.Notes.size(); ++I) if (Len(P.X - C.Map.Notes[I].X, P.Y - C.Map.Notes[I].Y) < 72) return int(I); return -1; }
@@ -24,7 +24,31 @@ namespace Boa
 			const int I = int(N) - int(ETale::Paper1); if (I >= 0 && I < 3) { J.Deeds |= D_Paper1 << I; J.Essence += int(C.T.TalePaid); Say(EEvent::Essence, P.X, P.Y); }
 			return EUse::Tale;
 		}
+		if (const int I = LampNear(); I >= 0) { J.Deeds |= D_Lamp1 << I; J.Essence += int(C.T.TalePaid); if ((J.Deeds & D_Lamps) == D_Lamps && B.bAlive && !B.bActive) B.HP = B.HPShown = B.MaxHP * C.T.OruTold; Say(EEvent::Lit, C.Map.Lamps[size_t(I)].X, C.Map.Lamps[size_t(I)].Y); return EUse::Lamp; }
 		return NoteNear() >= 0 ? EUse::Note : EUse::None;
+	}
+	// ---------- From place to place ----------
+	int FSim::DeedOf() const { return C.Foe == EFoe::Jailer ? D_Open : C.Foe == EFoe::Vesna ? D_Vesna : C.Foe == EFoe::Corvane ? D_Corvane : C.Foe == EFoe::Oracle ? D_Glutton : D_Ossric; }
+	bool FSim::Leads(const FDoor& O) const { return O.Needs == 0 || (O.Needs == 1 ? Opened() : O.Needs == 2 ? Beaten() : WardensDown() >= 3); }
+	int FSim::DoorNear(double Reach) const { for (size_t I = 0; I < C.Map.Doors.size(); ++I) if (Len(P.X - C.Map.Doors[I].X, P.Y - C.Map.Doors[I].Y) < Reach) return int(I); return -1; }
+	std::vector<int> FSim::CrowdNow() const
+	{
+		std::vector<int> Out;
+		for (size_t K = 0; K < C.Foes.size(); ++K)
+		{
+			const FFoeKind& F = C.Foes[K]; int Here = F.Manner == EManner::Waits && C.Map.Zone == 0; for (const FSpawn& W : C.Map.Spawns) Here += W.Kind == int(K);
+			const int Most = F.Manner == EManner::Waits || F.Health > 250 ? 1 : F.Manner == EManner::Lies ? 4 : F.Manner == EManner::Lantern ? 2 : 3;
+			for (int I = 0; I < std::min(Here, Most) && Out.size() < 16; ++I) Out.push_back(int(K));
+		}
+		return Out;
+	}
+	int FSim::LampNear() const { for (size_t I = 0; I < C.Map.Lamps.size() && I < 3; ++I) if (!(J.Deeds & (D_Lamp1 << I)) && Len(P.X - C.Map.Lamps[I].X, P.Y - C.Map.Lamps[I].Y) < 80) return int(I); return -1; }
+	void FSim::Arrive(int From)
+	{
+		for (const FDoor& O : C.Map.Doors) if (O.To == From && Leads(O))
+		{
+			P.X = O.X + std::cos(O.Face) * 95; P.Y = O.Y + std::sin(O.Face) * 95; P.Face = O.Face; return;
+		}
 	}
 	// ---------- The people of the road ----------
 	ETale FSim::TaleNow() const
@@ -77,15 +101,17 @@ namespace Boa
 	}
 	bool FSim::LevelUp(int Stat)
 	{
-		if (!C.Map.bOn || EmberNear() < 0 || Stat < 0 || Stat > 6 || J.Essence < J.Cost()) return false;
+		if (!C.Map.bOn || P.State == EPlayer::Dead || EmberNear() < 0 || Stat < 0 || Stat > 6 || J.Essence < J.Cost()) return false;
 		J.Essence -= J.Cost(); ++J.Up[Stat]; double* const Raised[] = { &C.Vigor, &C.Endurance, &C.Strength, &C.Intelligence, &C.Luck, &C.Faith, &C.Still }; *Raised[Stat] += 1;
 		P.HP = P.HPShown = MaxHP(); P.Stamina = MaxStamina(); Say(EEvent::Level, P.X, P.Y, 0, true); return true;
 	}
 	void FSim::Resume(const FJourney& From)
 	{
-		J = From; C.Vigor += J.Up[0]; C.Endurance += J.Up[1]; C.Strength += J.Up[2]; C.Intelligence += J.Up[3]; C.Luck += J.Up[4]; C.Faith += J.Up[5]; C.Still += J.Up[6]; if (J.Ember < 0 || size_t(J.Ember) >= C.Map.Embers.size()) J.Ember = 0;
+		J = From; C.Vigor += J.Up[0]; C.Endurance += J.Up[1]; C.Strength += J.Up[2]; C.Intelligence += J.Up[3]; C.Luck += J.Up[4]; C.Faith += J.Up[5]; C.Still += J.Up[6]; if (J.Ember < 0 || (J.Zone == C.Map.Zone && size_t(J.Ember) >= C.Map.Embers.size())) J.Ember = 0;
+		// Each warden who falls leaves the bell to lean on those who are left
+		if (C.Map.Zone > 1) { const int N = WardensDown() - ((J.Deeds & DeedOf() & D_Wardens) != 0); C.Level.EnemyHealth *= 1 + C.T.WorldHealth * N; C.Level.DamageTaken *= 1 + C.T.WorldDamage * N; }
 	}
-	void FSim::Owed() { if (Stage() + Points < 1 + int(J.bBell) + int(J.Ember > 0)) ++Points; }
+	void FSim::Owed() { if (Stage() + Points < 1 + int(J.bBell || Opened()) + int(J.Ember > 0 || Opened())) ++Points; }
 	void FSim::PlaceFoes(bool bBellOnly)
 	{
 		for (size_t I = 0; I < C.Map.Spawns.size(); ++I)
@@ -138,7 +164,11 @@ namespace Boa
 	}
 	void FSim::UpdateFoes(double Dt)
 	{
-		if (J.bWon && !J.bEnd && P.State != EPlayer::Dead && P.X > C.Map.EndX - 70 && std::fabs(P.Y - Room.Y) < 70) { J.bEnd = true; Say(EEvent::End, C.Map.EndX, Room.Y, 0, true); }
+		if (GoTo < 0 && P.State != EPlayer::Dead && !(B.bActive && B.bAlive))
+		{
+			const int I = DoorNear(46); if (I >= 0 && Leads(C.Map.Doors[size_t(I)])) { GoTo = C.Map.Doors[size_t(I)].To; bGoRest = false; }
+		}
+		if (C.Foe == EFoe::Ossric && Beaten() && !J.bEnd && P.State != EPlayer::Dead && P.X > C.Map.EndX - 70 && std::fabs(P.Y - Room.Y) < 70) { J.bEnd = true; Say(EEvent::End, C.Map.EndX, Room.Y, 0, true); }
 		for (size_t I = 0; I < Foes.size(); ++I)
 		{
 			if (Len(Foes[I].X - P.X, Foes[I].Y - P.Y) > 1300) continue;

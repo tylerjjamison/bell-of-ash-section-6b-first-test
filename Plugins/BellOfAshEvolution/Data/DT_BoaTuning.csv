@@ -422,3 +422,5 @@ BorrowedSafe,1.4,Squirrel: seconds nothing can touch him afterwards
 OruTold,0.85,The Jailer: share of his health he starts with if Oru told you about his left side
 OruPrice,300,Essence Oru takes to walk away
 TalePaid,60,"Essence for each contract found, and more for hearing the old one out"
+WorldHealth,0.16,Each region warden who has fallen makes the enemies of the other regions this much healthier
+WorldDamage,0.07,and their blows this much heavier

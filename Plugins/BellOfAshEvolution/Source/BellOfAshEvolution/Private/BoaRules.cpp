@@ -222,9 +222,9 @@ namespace Boa
 	void FSim::Respawn()
 	{
 		P.X = C.T.StartX; P.Y = Room.Y; P.Face = 0; bLock = false; LockOn = -1;
-		if (C.Map.bOn && size_t(J.Ember) < C.Map.Embers.size()) { P.X = C.Map.Embers[size_t(J.Ember)].X + 52; P.Y = C.Map.Embers[size_t(J.Ember)].Y; }
+		if (const size_t At = J.Zone == C.Map.Zone ? size_t(J.Ember) : 0; C.Map.bOn && At < C.Map.Embers.size()) { P.X = C.Map.Embers[At].X + 52; P.Y = C.Map.Embers[At].Y; }
 		P.HP = P.HPShown = MaxHP(); P.Stamina = MaxStamina(); P.Flasks = MaxFlasks(); Start(EPlayer::Idle);
-		if (J.bWon) { B.bAlive = B.bActive = false; } else if (B.bAlive) { ResetBoss(); if (C.Map.bOn && (J.Deeds & D_OruSpared)) B.HP = B.HPShown = B.MaxHP * C.T.OruTold; }
+		if (Beaten()) { B.bAlive = B.bActive = false; } else if (B.bAlive) { ResetBoss(); if (C.Map.bOn && ((C.Map.Zone == 0 && (J.Deeds & D_OruSpared)) || (C.Foe == EFoe::Vesna && (J.Deeds & D_Lamps) == D_Lamps))) B.HP = B.HPShown = B.MaxHP * C.T.OruTold; }
 		if (C.Map.bOn) { WardenRadius = C.T.BossRadius; Foes.clear(); PlaceFoes(false); }
 		ClearHazards(); Shots.clear(); Cinders.clear(); Wells.clear(); P.Breath = 0; P.Riposte = 0; P.Slip = 0; P.Slowed = 0; P.Ward = P.Fury = P.Gorge = P.Counter = P.Charge = P.Echo = P.PackT = P.Safe = P.Rally = P.RallyT = P.Perfect = 0; P.Wards = P.Pack = 0; P.bRefused = P.bPulling = false; Past = FPast(); P.Focus = C.bBook ? MaxFocus() : std::max(C.T.FocusStart, P.Focus);
 		Say(EEvent::Respawn, P.X, P.Y);
@@ -233,7 +233,7 @@ namespace Boa
 	bool FSim::Rest()
 	{
 		if (!NearLantern()) return false;
-		if (C.Map.bOn) J.Ember = EmberNear(); else if (!B.bAlive) { B.bAlive = true; }
+		if (C.Map.bOn) { J.Ember = EmberNear(); J.Zone = C.Map.Zone; } else if (!B.bAlive) { B.bAlive = true; }
 		const double Focus = P.Focus; Respawn(); if (!C.bBook) P.Focus = std::max(Focus, C.T.FocusStart);
 		return true;
 	}
@@ -282,7 +282,7 @@ namespace Boa
 		if (C.Map.bOn)
 		{
 			bool bIn = false; for (const FArea& A : C.Map.Areas) if (X - R >= A.X0 && X + R <= A.X1 && Y - R >= A.Y0 && Y + R <= A.Y1) { bIn = true; break; }
-			if (bIn) { if (!J.bBell && std::fabs(X - C.Map.GateX) < 8 + R && Y > 400 && Y < 620) return false; for (const FSpot& K : C.Map.Blocks) if (Len2(X - K.X, Y - K.Y) < (K.R + R) * (K.R + R)) return false; return true; }
+			if (bIn) { if (!J.bBell && C.Map.Zone == 0 && std::fabs(X - C.Map.GateX) < 8 + R && Y > 400 && Y < 620) return false; for (const FSpot& K : C.Map.Blocks) if (Len2(X - K.X, Y - K.Y) < (K.R + R) * (K.R + R)) return false; for (const FSpot& K : C.Map.Embers) if (Len2(X - K.X, Y - K.Y) < (17 + R) * (17 + R)) return false; return true; }
 		}
 		const auto In = [&](double X0, double Y0, double X1, double Y1) { return X - R >= X0 && X + R <= X1 && Y - R >= Y0 && Y + R <= Y1; };
 		return Len(X - Room.X, Y - Room.Y) + R <= Room.R || In(1500, 420, 1760, 580) || In(2500, 440, 2900, 560);
@@ -458,7 +458,12 @@ namespace Boa
 			P.X = Past.X[I]; P.Y = Past.Y[I]; if (!WalkP(P.X, P.Y)) { P.X = FromX; P.Y = FromY; }	// a gate has shut since then
 			P.HP = std::min(MaxHP(), std::max(Best, MaxHP() * C.T.BorrowedLeast)); P.Rally = P.RallyT = 0; P.Inside = 0; P.Stamina = MaxStamina(); P.Safe = C.T.BorrowedSafe; Past.Count = 0; Start(EPlayer::Idle); Say(EEvent::Rewound, FromX, FromY, P.Face, true); return;
 		}
-		++Falls; Start(EPlayer::Dead); bLock = false; LockOn = -1; if (C.Map.bOn) { Dropped = J.Essence; DropX = P.X; DropY = P.Y; J.Essence = 0; } Say(EEvent::Died, P.X, P.Y);
+		++Falls; Start(EPlayer::Dead); bLock = false; LockOn = -1; if (C.Map.bOn) 
+		{
+			Dropped = J.Essence; DropX = P.X; DropY = P.Y; DropZone = C.Map.Zone; J.Essence = 0;
+			// The first time, the Jailer does not bury you. He throws you out, and the world is larger than his court
+			if (C.Map.Zone == 0 && B.bActive && B.bAlive && !Opened()) { J.Deeds |= D_Open; J.Zone = 1; J.Ember = 0; }
+		} Say(EEvent::Died, P.X, P.Y);
 	}
 
 	void FSim::UpdateCast()
@@ -549,7 +554,7 @@ namespace Boa
 		if (P.Riposte > 0) P.Riposte = std::max(0.0, P.Riposte - Dt);
 		if (P.State != EPlayer::Roll) P.Slip = std::max(0.0, P.Slip - Dt);
 		if (bFlask && P.State != EPlayer::Dead && Len(P.X - FlaskX, P.Y - FlaskY) < 34) { bFlask = false; ++FlasksFound; P.Flasks = std::min(MaxFlasks(), P.Flasks + 1); Say(EEvent::FlaskFound, FlaskX, FlaskY); }
-		if (Dropped > 0 && P.State != EPlayer::Dead && Len(P.X - DropX, P.Y - DropY) < 38) { Say(EEvent::Essence, DropX, DropY); if (C.Map.bOn) { J.Essence += Dropped; Dropped = 0; } else Dropped = -Dropped; }	// below 0 until the caller banks it
+		if (Dropped > 0 && (!C.Map.bOn || DropZone == C.Map.Zone) && P.State != EPlayer::Dead && Len(P.X - DropX, P.Y - DropY) < 38) { Say(EEvent::Essence, DropX, DropY); if (C.Map.bOn) { J.Essence += Dropped; Dropped = 0; } else Dropped = -Dropped; }	// below 0 until the caller banks it
 		if (bSoul && P.State != EPlayer::Dead && Len(P.X - SoulX, P.Y - SoulY) < 40) { bSoul = false; Say(EEvent::Found, SoulX, SoulY); }
 		if (C.Trait != ETrait::None || !C.Signs.empty()) UpdateTraits();
 		if (P.Inside > 0) { if (B.State != EBoss::Flood) CrawlOut(); else { UpdateInside(Now_); return; } }
@@ -642,7 +647,7 @@ namespace Boa
 			if (P.T > T.HealTime || (T.DodgeWays > 0 && P.bHealed && Now_ == EAct::Roll)) Start(EPlayer::Idle);
 			break;
 		case EPlayer::Hurt: MoveP(P.KX * Dt, P.KY * Dt); P.KX *= .86; P.KY *= .86; if (P.T > T.HurtTime || (Now_ == EAct::Roll && P.T > T.DodgeHurt)) Start(EPlayer::Idle); break;
-		case EPlayer::Dead: if (P.T > T.DeadTime) Respawn(); break;
+		case EPlayer::Dead: if (P.T > T.DeadTime) { if (C.Map.bOn && J.Zone != C.Map.Zone) { GoTo = J.Zone; bGoRest = true; } else Respawn(); } break;
 		}
 		if (P.State == EPlayer::Idle || P.State == EPlayer::Block || P.State == EPlayer::Heal || P.State == EPlayer::Hurt)
 		{
@@ -954,7 +959,7 @@ namespace Boa
 		if (B.Phase < 3 && B.HP < B.MaxHP * (B.Phase == 1 ? C.T.Phase2At : C.T.Phase3At)) { ++B.Phase; B.bPending = true; B.HP = std::max(B.HP, B.MaxHP * (B.Phase == 2 ? C.T.Phase2Floor : C.T.Phase3Floor)); }
 		if (B.HP <= 0) { B.HP = 0; B.bAlive = false; if (C.T.FlaskStronger > 0) Brew = std::min(Brew + 1, int(C.T.FlaskBrews)); B.State = EBoss::Dead; B.T = 0; B.Alpha = 1; B.Dark = 0; ClearHazards(); bLock = false; P.Riposte = 0; if (Stage() + Points < 3) ++Points;
 			if (Points > 0) { bBossGift = true; GiftOf = C.Gift; }
-			if (C.Map.bOn) { J.bWon = true; J.Essence += int(C.T.WardenEssence); }
+			if (C.Map.bOn) { if (C.Map.Zone == 0) J.bWon = true; J.Deeds |= DeedOf(); J.Essence += int(C.T.WardenEssence * (C.Map.Zone ? 1 + .5 * WardensDown() : 1)); }
 			Say(EEvent::Won, B.X, B.Y, 0, true); }
 	}
 	void FSim::UpdateString(double Dt, double D, double A)
