@@ -1,9 +1,9 @@
-# Puts all twenty fighters into one Blender file, in two rows, each in its own collection. Usage: python lineup.py <folder of .blend files> <out.blend> [picture.png]
+# Puts all twenty-one fighters into one Blender file, in two rows, each in its own collection. Usage: python lineup.py <folder of .blend files> <out.blend> [picture.png]
 import bpy, sys
 from math import radians
 from mathutils import Vector
 A = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]
-FRONT = 'Unbroken Zenks Shrimp Curseborn Squalaef Ranger Deprived Lamplighter Asheladd Cantor'.split(); BACK = 'Villain Fourswarm Keeper Sovereign Saint King Ape Oracle Manishe Hundredweight'.split()
+FRONT = 'Unbroken Zenks Shrimp Curseborn Squalaef Ranger Deprived Lamplighter Asheladd Cantor Squirrel'.split(); BACK = 'Villain Fourswarm Keeper Sovereign Saint King Ape Oracle Manishe Hundredweight'.split()
 bpy.ops.wm.read_factory_settings(use_empty=True); S = bpy.context.scene
 for row, names in enumerate((FRONT, BACK)):
 	for i, n in enumerate(names):
@@ -13,7 +13,7 @@ for row, names in enumerate((FRONT, BACK)):
 			if o and o.type in ('MESH', 'ARMATURE'):
 				c.objects.link(o); o.name = n if o.type == 'MESH' else n + 'Rig'
 				if o.type == 'ARMATURE':
-					o.location = (-2.5 * row, (i - 4.5) * (1.55 if row == 0 else 1.95), 0)
+					o.location = (-2.5 * row, (i - (5 if row == 0 else 4.5)) * (1.45 if row == 0 else 1.95), 0)
 					for t in o.animation_data.nla_tracks: t.mute = not t.name.startswith('Idle')
 		# each fighter keeps its own materials: Steel on one is not Steel on another
 		for o in c.objects:

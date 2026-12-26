@@ -16,6 +16,24 @@ Branch `claude/all-twenty` holds everything below. `main` is untouched and older
 - Unreal has the same rules, tables and animation code, but was **not compiled**, has no screen for raising stats, and does not use the Blender bodies or `Proportions.csv`.
 - New check: `node Tests/web/run.js <full path to page> x Tests/web/builds.js`.
 
+## Update, 26 December 2026, evening: scenes, story, voices
+**New**
+- Squirrel is the 21st fighter: Nutcracker, Acorn Volley, Borrowed Time. His stats and tier are not from the design document.
+- The road has a contract quest with a betrayal (Oru), a hidden duel (the other squirrel, in a buried box) and a duel only the Shrimp can find (the dry well). Rules: `BoaRoute.inl`. Lines: `DT_BoaText.csv`, keys `Tale*`, `Elder*`, `Scene*`. All names and lines are placeholders the creator may change.
+- Five short scenes: waking, the bell, the bridge, the Jailer's entrance, his fall. `Tools/Web/page.js`, under "Scenes".
+- Voices and footsteps: `Tools/Web/voices.csv` says who has which throat and foot; `Tools/Web/sound.js` makes the sounds. The Shrimp has no voice on purpose.
+- The camera stays inside walls on the road and steps back for the Jailer. The road is darker; the six worlds are lit closer to their pictures.
+
+**Checked in this version**
+- Rules tests: rules, spells, route, dodge, motion, corvane, vesna, oracle, flood, touch. Page tests: builds, road, tale (parts 1 and 2), fighters, bodies. Saves with 9, 12 and 13 numbers load.
+- Playtesters, 24 people per personality, five bosses, first try: Normal 90 to 99% (Deprived 84), Hard 62 to 84% (Deprived 43, on purpose).
+
+**Known gaps**
+- The Unreal project on this branch has not been compiled: it needs the Mac (`bash Build-Mac.command`). The route, story, scenes and new voices exist only in the browser version.
+- The six worlds are arenas in Practice, not regions you can walk through on the journey.
+- Ossric, the Jailer and the five road enemies still have the older bodies. No real phone or Safari test yet.
+- The voices were tuned by measurement, not by ear.
+
 ## Update, 26 December 2026: everything is on `claude/all-twenty`
 - The Blender fighters and the Glutted Oracle fight, made on two other branches, are now merged here with the twenty fighters and the route.
 - The Oracle (`Glutton` in the tables, because a playable `Oracle` already exists) fights in the Drowned Kitchens with his own music, entrance and roar. He wears the playable Oracle's Blender model, 1.8 times as large. He is only in practice mode, not on the road.
