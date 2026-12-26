@@ -1,10 +1,10 @@
-# Draws the model. Usage: python look.py <Shrimp.blend> <out.png> <Idle or Run> <frame> <turn, degrees> [width height samples height-of-aim-cm lens distance-m]
+# Draws the model. Usage: python look.py <fighter.blend> <out.png> <Idle or Run> <frame> <turn, degrees> [width height samples height-of-aim-cm lens distance-m]
 import bpy, sys
 from math import radians, sin, cos
 from mathutils import Vector
 A = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]
 f, out, act, frames, turns = A[:5]; W, H, N, Z, LENS, D = [float(x) for x in A[5:]] + [900, 1200, 40, 98, 60, 6.2][len(A) - 5:]
-bpy.ops.wm.open_mainfile(filepath=f); S = bpy.context.scene; rig = bpy.data.objects.get('ShrimpRig')
+bpy.ops.wm.open_mainfile(filepath=f); S = bpy.context.scene; rig = next((o for o in S.objects if o.type == 'ARMATURE'), None)
 if rig:
 	for t in rig.animation_data.nla_tracks: t.mute = t.name != act
 S.render.engine = 'CYCLES'; S.cycles.device = 'CPU'; S.cycles.samples = int(N); S.cycles.use_denoising = True; S.render.resolution_x, S.render.resolution_y = int(W), int(H); S.view_settings.view_transform = 'AgX'; S.view_settings.look = 'AgX - Medium High Contrast'
