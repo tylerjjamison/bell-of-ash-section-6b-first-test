@@ -1,5 +1,7 @@
 # Bell of Ash in Unreal: version 42
 
+**Newest work: see [HANDOFF.md](HANDOFF.md).** The text below describes the version before the route.
+
 The first slice of the native port of version 17.3: **The Unbroken, the Zenks Pirate, the Religious Shrimp or the Curseborn against Ossric, the Bellwarden, Vesna, the Lamplighter, or Corvane, the Ossuary Saint**. It has stamina, dodge, parry, lock-on, spells of each fighter's own, evolutions and fused forms, a quick shot, flasks and Ossric's three phases, with his version 18 habits. The browser and Godot versions are separate and are not touched.
 
 **Bosses:** you start against Ossric. Press **N** at the lantern for Vesna, and again for Corvane.
@@ -7,7 +9,7 @@ The first slice of the native port of version 17.3: **The Unbroken, the Zenks Pi
 **Status:** with the new dodging and difficulty switched off, the fight rules match the browser game frame for frame, every spell and evolution included. The Unreal side has not yet been compiled or played on a Mac.
 
 ## Play it in a browser
-Open `Play.html` on a computer. No Unreal and no internet needed. It runs this game's own fight, animation, effects and camera code, with all four fighters and all three bosses, by keyboard and mouse, controller or touch. **Begin the climb** fights every boss in turn, saves as you go, and gives you a new power after each. **Fight one boss** lets you pick. To put it on itch.io, rename it to `index.html`, zip it and upload the zip as an HTML game. `bash Tools/Web/build.sh <work folder>` makes it again after a change to the code or the tables. The lighting and sound are the browser's own, so Unreal will look different.
+Open `Play.html` on a computer. No Unreal and no internet needed. It runs this game's own fight, animation, effects and camera code, with all twenty fighters and all three bosses, by keyboard and mouse, controller or touch. Pick a fighter, then a boss. To put it on itch.io, rename it to `index.html`, zip it and upload the zip as an HTML game. `bash Tools/Web/build.sh <work folder>` makes it again after a change to the code or the tables. The lighting and sound are the browser's own, so Unreal will look different.
 
 ## Run it on a Mac
 1. Install Unreal Engine 5.9 and Xcode, and open Xcode once.
@@ -107,7 +109,7 @@ Speed, length, safe time and cost are in `DT_BoaDodges`. The movements are in `E
 When Ossric reaches his third phase he kneels, and blood and ash close in from the walls. The only dry place is inside him: run into him, no button needed, and you crawl into the bell. Attack in there to strike its heart. When the flood drains he is spent, and open to you. The `Flood` rows of `DT_BoaTuning` hold every time and number, and `FloodTime` 0 turns it off.
 
 ### Flasks
-One flask lies hidden by the wall in each room, under a thread of gold light. Walk over it to carry one more, up to three. Each boss you beat makes every flask heal 20% more, up to three times. Both last for the whole climb. The `Flask` rows of `DT_BoaTuning` change this.
+One flask lies hidden by the wall in each room, under a thread of gold light. Walk over it to carry one more, up to three. Each boss you beat makes every flask heal 20% more, up to three times. The `Flask` rows of `DT_BoaTuning` change this.
 
 ### What a blow sounds like
 A blade sounds different on stone, wet floor, bone, bronze and cloth, and striking a wall throws sparks. `Walls` and `Floor` in `DT_BoaPlaces` and `Body` in `DT_BoaBosses` say what things are made of. `Metal` and `Tone` in `DT_BoaWeapons` say how a weapon rings.

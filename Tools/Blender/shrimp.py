@@ -160,7 +160,7 @@ def carapace():
 			r.append(V(x - 3 * max(0, -c) * smooth((x - 14) / 20), s * w * g, z + c * up * g))
 		R.append(r)
 	bm = grid(R, True, (True, True)); bm.faces.index_update()
-	return finish('carapace', bm, 'Prawn', 'head', 1, two=lambda f: 'Prawn' if f.index >= 36 * 36 else 'PrawnDark' if f.index // 36 < 5 else 'Belly' if 11 < f.index % 36 < 24 else 'Prawn')
+	return finish('carapace', bm, 'Prawn', 'head', 1, two=lambda f: 'Prawn' if f.index >= 36 * 36 else 'PrawnDark' if f.index // 36 == 5 else 'Belly' if 11 < f.index % 36 < 24 else 'Prawn')
 carapace()
 # Rostrum: a saw of a brow, rising
 tube('rostrum', [(-2, 0, 163), (10, 0, 164.4), (22, 0, 164), (34, 0, 167), (47, 0, 173.5)], lambda t: (3.6 * (1 - t) ** .7 + .25, 2.3 * (1 - t) ** .8 + .2), 'PrawnDark', 'head', 10, 22, sub=1)

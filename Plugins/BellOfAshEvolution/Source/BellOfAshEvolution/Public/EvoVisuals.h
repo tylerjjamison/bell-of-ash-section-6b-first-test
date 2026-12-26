@@ -63,7 +63,14 @@ public:
 	/** Set while they dodge. The whole body follows it instead of the walk */
 	EvoScene::FDodgeCue Dodge;
 	EvoScene::FCue Cue;
+	/** How they run, from DT_BoaGaits, and how they stand to fight. Fly is how far a sword nobody holds has left its owner */
+	EvoScene::FGait Gait;
+	EvoScene::FStance Stance;
+	float Fly = 0.f;
 	bool IsJointed() const { return Model.bJointed; }
+	/** The foot that came down in this frame: 0 left, 1 right, 2 both feet after a dodge, -1 for none */
+	int32 Planted = -1;
+	float Pace() const { return Speed; }
 	/** How a long weapon sits in the hand, in degrees, and whether the hand is empty. Set them before Animate. */
 	float Grip = 0.f, GripRoll = 0.f;
 	bool bBare = false;
@@ -76,7 +83,9 @@ public:
 private:
 	FVector LastLocation = FVector::ZeroVector;
 	bool bPlaced = false;
-	float Speed = 0.f, Phase = 0.f, Clock = 0.f, FacingYaw = 0.f;
+	float Speed = 0.f, Phase = 0.f, Clock = 0.f, FacingYaw = 0.f, SinceStep = 1.f;
+	int32 Standing = 0;	// the foot that carries the weight
+	bool bAir = false;
 	EvoScene::FMover Mover;
 };
 

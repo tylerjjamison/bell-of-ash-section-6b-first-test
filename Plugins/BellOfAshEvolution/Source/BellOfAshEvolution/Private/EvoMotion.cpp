@@ -87,6 +87,14 @@ namespace EvoScene
 				{ .6f,	-76, 7, 0,		98, 54, 6,		-90, -90,	46,		40, 78,		0, 1, 16 },
 				{ .78f,	-34, 0, 0,		44, 20, 4,		-46, -40,	10,		10, 20,		0, 1, 14 },
 				{ 1,	-3, 0, 0,		13, -9, 5,		-8, -4,		-12,	0, 0,		0, 1, 14 } } },
+			// Everyone: the knees go first, then the rest. This one is not a dodge either
+			{ "Any", 5, {
+				{ 0,	12, 0, 0,		10, -20, 4,		-10, -20,	14,		20, 30,		0, 1, 0 },
+				{ .22f,	-6, 0, 4,		30, 14, 6,		-78, -70,	-14,	10, -30,	0, 1, 4 },
+				{ .42f,	-10, 3, 6,		22, 6, 8,		-108, -98,	-32,	10, -50,	0, 1, 4 },
+				{ .6f,	-14, 6, 8,		20, 4, 8,		-108, -96,	-38,	14, -54,	0, 1, 0 },
+				{ .84f,	-78, 12, 12,	4, -8, 10,		-30, -22,	-10,	30, 30,		0, 1, -10 },
+				{ 1,	-88, 8, 12,		2, -10, 10,		-6, -4,		14,		36, 50,		0, 1, 0 } } },
 			// The Unbroken: weight. He throws a shoulder at the floor and lets the armor carry him over.
 			{ "Unbroken", 0, {
 				{ 0,	-14, 0, 0,		24, -26, 0,		0, 0,		-10,	10, -8,		0, 1, 20 },
@@ -170,6 +178,7 @@ namespace EvoScene
 		};
 		return All;
 	}
+#include "EvoCastDodges.inl"
 	static FKey KeyAt(const std::vector<FKey>& Keys, float T)
 	{
 		size_t B = 1; while (B + 1 < Keys.size() && Keys[B].T < T) ++B;
@@ -183,19 +192,17 @@ namespace EvoScene
 	void DodgePose(const FDodgeCue& Cue, bool bJointed, FPose& Pose)
 	{
 		const int Way = Cue.Way == 1 ? 2 : Cue.Way; const FDodgeAnim* Anim = nullptr;
-		for (const FDodgeAnim& A : Dodges()) if (A.Way == Way && (!Anim || Cue.Class == A.Class)) Anim = &A;
+		for (const auto* All : { &Dodges(), &CastDodges() }) for (const FDodgeAnim& A : *All) if (A.Way == Way && (!Anim || Cue.Class == A.Class)) Anim = &A;
 		FKey Q = KeyAt(Anim->Keys, Clamp01(Cue.K));
 		if (Cue.Way == 1 || (Way != 2 && Cue.bMirror)) { Q.Roll *= -1; Q.Yaw *= -1; std::swap(Q.LegL, Q.LegR); std::swap(Q.KneeL, Q.KneeR); }
 		Pose.bDodge = true; Pose.Run = 0; Pose.Lean = Pose.Spin = 0; Pose.Trail = Q.Trail; Pose.Neck = { Q.Neck, 0, 0 };
 		Pose.SwingYaw += Q.ArmYaw; Pose.SwingPitch += Q.ArmPitch;
 		Pose.Legs[0] = { Q.LegL, 0, Q.Spread }; Pose.Legs[1] = { Q.LegR, 0, -Q.Spread };
 
-		// Legs without knees trail behind a fighter who crawls, and come under them again as they rise
-		if (Way == 4 && !bJointed)
-		{
-			const float Up = Smooth(Clamp01((Cue.K - .6f) / .4f)); float Side = Q.Spread;
-			for (int I = 0; I < 2; ++I) { const float Leg = I ? Q.LegR : Q.LegL, Knee = I ? Q.KneeR : Q.KneeL, Low = Leg + Knee; Pose.Legs[I] = { Low + (Leg - Low) * Up, 0, Side }; Side = -Side; }
-		}
+		Pose.Knees[0] = std::min(0.f, Q.KneeL); Pose.Knees[1] = std::min(0.f, Q.KneeR); Pose.Pull = 8;
+		// The free arm balances the turn, tucks in a roll and reaches for the floor in a crawl
+		const float Tuck = Clamp01((std::fabs(Q.KneeL) + std::fabs(Q.KneeR)) / 180);
+		for (int I = 0; I < 3; ++I) { Pose.Offs[I] = { (Way == 4 ? 78 : 26 + 40 * Tuck) + float(I) * 8 + Q.ArmPitch * .25f, 0, (1 - Tuck) * 44 * (I == 2 ? -1.f : 1.f) }; Pose.Elbows[I] = Way == 4 ? 12 : 30 + 70 * Tuck; }
 
 		// Where the body reaches, to rest it on the floor whichever way up it is
 		std::vector<FV3> Ends;
@@ -212,13 +219,55 @@ namespace EvoScene
 		else
 		{
 			const FV3 Neck{ 1, 0, 138 }; Ends = { Neck + Rotate(Pose.Neck, { 0, 0, 40 }), Neck + Rotate(Pose.Neck, { 16, 0, 20 }), Neck + Rotate(Pose.Neck, { -16, 0, 24 }), { 0, 34, 124 }, { 0, -34, 124 }, { -21, 0, 112 }, { 21, 0, 112 }, { -20, 0, 62 }, { 18, 0, 66 }, { 0, 24, 66 }, { 0, -24, 66 } };
-			for (int I = 0; I < 2; ++I) { const FV3 Hip{ 0, I ? 11.f : -11.f, 73 }; for (const FV3& Toe : { FV3{ 12, 0, -73 }, FV3{ -7, 0, -73 }, FV3{ 6, 0, -36 } }) Ends.push_back(Hip + Rotate(Pose.Legs[I], Toe)); }
+			for (int I = 0; I < 2; ++I) { const FV3 Hip{ 0, I ? 11.f : -11.f, 73 }; const FV3 Joint = Hip + Rotate(Pose.Legs[I], { 0, 0, -KneeDrop }); Ends.push_back(Joint + Rotate(Pose.Legs[I], { 7, 0, 0 }));
+				for (const FV3& Toe : { FV3{ 14, 0, -37 }, FV3{ -7, 0, -37 } }) Ends.push_back(Joint + Rotate(Pose.Legs[I], Rotate({ Pose.Knees[I], 0, 0 }, Toe))); }
 		}
-		FPlace& B = Pose.Body; B.Scale = Q.Size; B.Turn = { Q.Pitch, Q.Yaw, Q.Roll }; B.At = {};
+		FPlace& B = Pose.Body; B.Scale = std::max(.88f, Q.Size); B.Turn = { Q.Pitch, Q.Yaw, Q.Roll }; B.At = {};
 		// Turn about the belly, not the feet
 		const FV3 Middle = B.Apply({ 0, 0, 84 }); B.At = { -Middle.X, -Middle.Y, 0 };
 		float Low = 1e9f; for (const FV3& E : Ends) Low = std::min(Low, B.Apply(E).Z);
 		B.At.Z = Q.Hop - Low;
+	}
+
+	// ---------- Walking, running and standing to fight ----------
+	float StepRate(const FGait& G, float Speed)
+	{
+		const float Run = Clamp01(Speed / 340), Swing = std::max(8.f, G.Stride * std::sqrt(std::max(.05f, Run))) / 57.29578f;
+		return 6.28318f * G.Cadence / (4 * HipHeight * std::sin(Swing) * (1 + .35f * Run));
+	}
+	void GaitPose(const FGait& G, const FStance& S, FPose& Pose)
+	{
+		const float Run = std::sqrt(Clamp01(Pose.Run * 1.32f)), Go = Clamp01(Pose.Run * 1.6f), Fast = 1 + .22f * S.Sprint, Ahead = std::cos(S.Along), Across = std::sin(S.Along);
+		const float Lean = Pose.Lean + G.Lean * Go * std::max(-.25f, Ahead) * (1 + .5f * S.Sprint), Roll = G.Sway * Go * std::sin(Pose.Phase) + 7 * Go * Across, Yaw = S.Twist + G.Twist * Go * std::sin(Pose.Phase) * Ahead, Rad = 57.29578f;
+		float Low = 1e9f, Hop = 0;
+		for (int I = 0; I < 2; ++I)
+		{
+			// The leg swings through with a bent knee, reaches, takes the weight and pushes off
+			const float Side = I ? 1.f : -1.f, A = Pose.Phase + (I ? 6.28318f * G.Phase : 0), Swing = std::sin(A) * G.Stride * Run * Fast, Fold = std::max(0.f, std::cos(A - .3f));
+			float Thigh = Swing * Ahead + (Fold * G.Knee * .3f + 4) * Go, Knee = -(G.Knee * std::pow(Fold, 1.3f) + 11 * std::max(0.f, -std::cos(A)) + 7) * Go;
+			const float Tilt = 4 * (1 - Go) + Across * Swing * Side * .85f;	// legs open sideways when they strafe
+			// Standing ready: weight low, one foot ahead
+			const float Still = 1 - Go, Deep = 9 + 26 * S.Crouch; Thigh += Still * (I ? -5 + Deep * .4f : 9 + Deep * .8f); Knee -= Still * Deep;
+			if (S.Lunge > 0) { Thigh = Thigh * (1 - S.Lunge) + S.Lunge * (I ? -34.f : 52.f); Knee = Knee * (1 - S.Lunge) - S.Lunge * (I ? 12.f : 58.f); }
+			else if (S.Lunge < 0) { const float K = -S.Lunge; Thigh = Thigh * (1 - K) + K * (I ? 6.f : 26.f); Knee = Knee * (1 - K) - K * (I ? 40.f : 20.f); }
+			Knee = std::min(0.f, Knee);
+			const FV3 Joint = Rotate({ Thigh, 0, 0 }, { 0, 0, -KneeDrop }), Heel = Joint + Rotate({ Thigh + Knee, 0, 0 }, { 0, 0, -KneeDrop - 1 }), Toe = Joint + Rotate({ Thigh + Knee, 0, 0 }, { 13, 0, -KneeDrop - 1 });
+			Pose.Feet[I] = std::min(Heel.Z, Toe.Z) * std::cos(Tilt / Rad); Low = std::min(Low, Pose.Feet[I]); Hop += .5f * std::fabs(std::sin(A));
+			Pose.Legs[I] = { Thigh - Lean, -Yaw * .8f, -Side * Tilt - Roll }; Pose.Knees[I] = Knee;
+		}
+		// Bodies turn about the hips. The lower foot stands on the floor, and a run leaves it for a moment
+		FPlace& B = Pose.Body; B.Scale = 1; B.Turn = { Lean, Yaw, Roll }; const float Up = -Low + G.Bob * Go * Hop * 1.5f * Fast + std::sin(Pose.Time * 2.2f) * .7f * (1 - Go);
+		B.At = FV3{ 0, 0, Up } - Rotate(B.Turn, FV3{ 0, 0, HipHeight }); Pose.bDodge = true;
+		Pose.Neck = { -Lean * .75f + G.Head * Go, -Yaw * .8f + std::sin(Pose.Time * .7f) * 4 * (1 - Go), -Roll * .8f };
+		Pose.SwingYaw -= Yaw; Pose.SwingPitch += std::sin(Pose.Phase * 2) * G.Arm * .16f * Go * (S.Lunge == 0 ? 1.f : 0.f) - Lean * .35f; Pose.Pull = S.Pull;
+		for (int I = 0; I < 3; ++I)
+		{
+			const float Side = I == 2 ? -1.f : 1.f, A = Pose.Phase + 6.28318f * G.Phase + float(I) * .5f + (I == 2 ? 3.14159f : 0), K = I ? S.OffShare * .45f : S.OffShare;
+			const FTurn Free{ 6 + std::sin(A) * G.Arm * Go * Ahead + std::sin(Pose.Time * 1.7f + float(I)) * 2 * (1 - Go) - Lean * .5f, 0, (9 + 5 * Go) * Side };
+			Pose.Offs[I] = { Free.Pitch + (S.Off.Pitch - Free.Pitch) * K, Free.Yaw + (S.Off.Yaw * Side - Free.Yaw) * K, Free.Roll + (S.Off.Roll * Side - Free.Roll) * K };
+			const float Bend = 16 + G.Elbow * Go; Pose.Elbows[I] = Bend + (S.Elbow - Bend) * K;
+			if (I && S.bSecond) { const float Raise = S.Second > 0 ? S.Second : 0, Land = S.Second < 0 ? -S.Second : 0; Pose.Offs[I] = { 60 + 50 * Raise - 30 * Land, (I == 1 ? 1.f : -1.f) * (-62 * Raise + 58 * Land), 12 * Side }; Pose.Elbows[I] = 34 * Raise + 6; }
+		}
 	}
 
 	void FMover::Step(FPose& Pose, const FCue& Cue, float Dt)

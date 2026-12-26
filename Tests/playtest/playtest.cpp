@@ -38,7 +38,7 @@ int main(int Args, char** Arg)
 	std::vector<FCase> All; const std::string Mode = Args > 4 ? Arg[4] : "levels"; const bool bBuilds = Mode == "builds", bPowers = Mode == "powers" || Mode == "forms"; std::vector<FRow> Builds = Csv(Dir + "/DT_BoaBuilds.csv");
 	for (FRow& K : Csv(Dir + "/DT_BoaClasses.csv")) for (int L = 0; L < (bPowers ? Powers : bBuilds ? int(Builds.size()) : 3); ++L) for (FRow& R : Csv(Dir + "/DT_BoaTesters.csv"))
 	{
-		FCase C; C.Class = K["---"]; C.Tester = R["---"]; C.Level = bBuilds || bPowers ? 1 : L; C.C = LoadBoa(Dir, C.Level, C.Class, Boss); C.Setting = Levels[C.Level];
+		FCase C; C.Class = K["---"]; C.Tester = R["---"]; C.Level = bBuilds || bPowers ? 1 : L; C.C = LoadBoa(Dir, C.Level, C.Class, Boss); C.C.bBook = std::getenv("BOA_NOBOOK") == nullptr; C.Setting = Levels[C.Level];
 		for (int I = 5; I < Args; ++I) { const std::string One = Arg[I]; const size_t Cut = One.find('='); if (Cut == std::string::npos || !C.C.T.Set(One.substr(0, Cut), std::atof(One.c_str() + Cut + 1))) { std::printf("unknown tuning %s\n", Arg[I]); return 2; } }
 		if (bPowers) { C.Setting = std::string(PowerName(EPrinciple(L))).substr(0, 7); C.C.Path.assign(Mode == "forms" ? 3 : 1, FEvolution{ EPrinciple(L) }); }
 		if (bBuilds)
@@ -61,11 +61,11 @@ int main(int Args, char** Arg)
 		const double M = Middle(Tries);
 		std::printf("%-9s %-7s %-9s %8.0f%% %9s %6.0f%% %7.0fs %8.0f%% %5.0f%% %6.1f%% %6d\n", R.Class.c_str(), R.Setting.c_str(), R.Tester.c_str(), 100.0 * double(std::count(R.Tries.begin(), R.Tries.end(), 1)) / People, M > Most ? "never" : std::to_string(int(M)).c_str(), 100.0 * R.GaveUp / People, Middle(R.Times), 100 * Middle(R.Left), 100 * R.Notes.MagicDone / std::max(1.0, R.Notes.DamageDone), 100 * R.Notes.TiredTime / std::max(1.0, R.Notes.Time), R.Stuck);
 	}
-	if (!bBuilds && !bPowers) for (const char* Class : { "Unbroken", "Zenks", "Shrimp", "Curseborn" })
+	if (!bBuilds && !bPowers) for (const std::string& Class : RowNames(Dir + "/DT_BoaClasses.csv"))
 	{
 		FNotes N; for (FCase& R : All) if (R.Class == Class && R.Level == 1) N.Add(R.Notes);
 		int Kills = 0; for (auto& [K, V] : N.KilledBy) Kills += V;
-		std::printf("\n%s on Normal: what hurts\n%-11s %9s %8s %8s %8s %8s\n", Class, "blow", "seen", "hit", "blocked", "parried", "of kills");
+		std::printf("\n%s on Normal: what hurts\n%-11s %9s %8s %8s %8s %8s\n", Class.c_str(), "blow", "seen", "hit", "blocked", "parried", "of kills");
 		for (auto& [K, B] : N.Blows) std::printf("%-11s %9d %7.0f%% %7.0f%% %7.0f%% %7.0f%%\n", K.c_str(), B.Seen, 100.0 * B.Hurt / std::max(1, B.Seen), 100.0 * B.Blocked / std::max(1, B.Seen), 100.0 * B.Parried / std::max(1, B.Seen), 100.0 * N.KilledBy[K] / std::max(1, Kills));
 	}
 }

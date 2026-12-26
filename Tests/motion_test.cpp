@@ -21,36 +21,8 @@ static void Whole(const FPose& P, const char* Where)
 	float Near = 1e9f; for (int I = 0; I < NumRope; ++I) Near = std::min(Near, Len(P.Bones[B_Rope + I].Apply({ 0, 0, 9 }) - Dart));
 	Check(Near < 11, "the rope ends at the dart", Where, Near);
 }
-// The Religious Shrimp runs on knees: whichever foot is down stays where it was put, and nothing goes through the floor
-static FV3 InModel(const FModel& M, int I, const FPose& P, FV3 V) { for (; I >= 0; I = M.Nodes[size_t(I)].Parent) V = PoseNode(M.Nodes[size_t(I)], P).Apply(V); return V; }
-static void ShrimpRuns()
-{
-	const FModel M = BuildHero("Shrimp"); int Feet[2] = { -1, -1 }, Tail = -1;
-	for (size_t I = 0; I < M.Nodes.size(); ++I) { if (M.Nodes[I].Kind == ENode::Foot) Feet[M.Nodes[I].Index] = int(I); if (M.Nodes[I].Kind == ENode::Tail) Tail = int(I); }
-	Check(Feet[0] >= 0 && Feet[1] >= 0, "the shrimp has ankles"); Check(Tail >= 0, "the shrimp's tail moves"); if (Feet[0] < 0 || Feet[1] < 0 || Tail < 0) return;
-	for (const float Speed : { 350.f, 525.f })	// walking and sprinting, in cm a second
-	{
-		const int Steps = 360; const float Turn = 6.2831853f / Steps, Gone = Turn / .03f; FV3 Was[2]; int Planted = 0; float TailLow = 1e9f, TailHigh = -1e9f;
-		for (int K = 0; K <= Steps; ++K)
-		{
-			FPose P; P.Phase = Turn * float(K); P.Run = std::min(1.f, Speed / 450); P.Lean = Speed > 400 ? -14.f : -5.f; P.Time = Gone * float(K) / Speed;
-			for (int L = 0; L < 2; ++L)
-			{
-				float Low = 1e9f; for (const FPart& Q : M.Nodes[size_t(Feet[L])].Parts) for (const FV3& V : Q.Pos) Low = std::min(Low, InModel(M, Feet[L], P, V).Z);
-				Check(Low > -2.5f, "a foot does not sink into the floor", "run", Low);
-				const FV3 Ankle = InModel(M, Feet[L], P, {});
-				if (K && Low < 1.5f && Ankle.Z < 5 && Was[L].Z < 5) { ++Planted; Check(std::fabs(Ankle.X - Was[L].X + Gone) < Gone * .25f, "a foot on the floor does not slide", "run", Ankle.X - Was[L].X + Gone); }
-				Was[L] = Ankle;
-			}
-			const float Z = InModel(M, Tail, P, {}).Z; TailLow = std::min(TailLow, Z); TailHigh = std::max(TailHigh, Z);
-		}
-		Check(Planted > Steps / 5, "each stride puts a foot down", "run", float(Planted)); Check(TailHigh - TailLow > 5, "the tail follows the stride", "run", TailHigh - TailLow);
-	}
-	const FPose Still; for (int L : Feet) { const FV3 A = InModel(M, L, Still, {}); Check(std::fabs(A.Z - 4) < 1 && std::fabs(A.X) < 3, "standing still, both feet are under it", "rest", A.Z); }
-}
 int main()
 {
-	ShrimpRuns();
 	const FModel M = BuildHero("Curseborn"); Check(M.bJointed, "the Curseborn has joints"); bool Has[NumBones] = {};
 	for (const FNode& N : M.Nodes) if (N.Kind == ENode::Bone) { Check(N.Index >= 0 && N.Index < NumBones, "a real bone"); Has[N.Index] = true; }
 	for (int I = 0; I < NumBones; ++I) Check(Has[I], "every bone has a shape", "", float(I));

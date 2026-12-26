@@ -13,7 +13,7 @@ int main(int, char** Arg)
 	const auto Saw = [&](EEvent E) { return Count[int(E)]; };
 	const auto Named = [&](const char* Name) { return S.Strike() && S.Strike()->Name == Name; };
 
-	Set(EBoss::Idle); Check(S.C.T.BossRadius == 17 && S.B.MaxHP == S.C.T.BossHealth, "her own size and health");
+	Set(EBoss::Idle); Check(S.C.T.BossRadius == 17 && std::fabs(S.B.MaxHP - S.C.T.BossHealth * S.C.Level.EnemyHealth) < .01, "her own size and health");
 	bool bHers = true; for (const FCombo& C : S.C.Strings) for (int I : C.Strikes) bHers &= S.C.Strikes[size_t(I)].BellPhase == 0; Check(bHers && S.C.Strings.size() == 14, "only her own strings");
 	Set(EBoss::Bait); const double Full = S.B.HP; S.Press(EAct::Light); Run(45); Check(Saw(EEvent::Baited) == 1 && S.B.HP == Full, "hitting the raised guard does nothing"); Check(Named("Answer") || S.P.HP < S.MaxHP(), "and she answers at once");
 	Set(EBoss::Bait); Run(80); Check(S.B.State == EBoss::Rest && !Saw(EEvent::Baited), "waiting it out is an opening");

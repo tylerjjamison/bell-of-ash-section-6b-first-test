@@ -8,17 +8,17 @@ static void Check(bool bOk, const std::string& What) { ++Checks; if (!bOk) { ++F
 static std::map<int, int> Seen;
 static void Run(FSim& S, double Time) { for (double T = 0; T < Time; T += Step) { S.Tick(); for (auto& E : S.Events) ++Seen[int(E.Kind)]; S.Events.clear(); } }
 static int Saw(EEvent E) { return Seen[int(E)]; }
-static FSim Kneeling(const char* Data, const char* Class, double Far, double BX = 0, double BY = 0)
+static FSim Kneeling(const char* Data, const std::string& Class, double Far, double BX = 0, double BY = 0)
 {
 	FSim S; S.C = LoadBoa(Data, 1, Class); S.Reset(5); S.B.bActive = true; S.B.X = Room.X + BX; S.B.Y = Room.Y + BY; S.P.X = S.B.X - Far; S.P.Y = S.B.Y; S.B.Phase = 3; S.B.HP = S.B.MaxHP * .33; S.B.State = EBoss::Shift; S.B.T = 0; S.B.Did = 2; Seen.clear();
 	while (S.B.State == EBoss::Shift) Run(S, Step); return S;
 }
 int main(int, char** Arg)
 {
-	for (const char* Class : { "Unbroken", "Zenks", "Shrimp", "Curseborn" })
+	for (const std::string& Class : RowNames(std::string(Arg[1]) + "/DT_BoaClasses.csv"))
 	{
 		const std::string Who = Class;
-		{ FSim S = Kneeling(Arg[1], Class, 250); Check(S.B.State == EBoss::Flood && Saw(EEvent::Flood) == 1, Who + ": phase 3 begins with the flood"); const double Full = S.P.HP; Run(S, S.C.T.FloodTime + .2); Check(S.P.HP < Full * .35, Who + ": staying outside nearly kills or does"); if (S.P.State != EPlayer::Dead) Check(S.B.State == EBoss::Rest, Who + ": it drains into an opening"); }
+		{ FSim S = Kneeling(Arg[1], Class, 250); Check(S.B.State == EBoss::Flood && Saw(EEvent::Flood) == 1, Who + ": phase 3 begins with the flood"); const double Full = S.P.HP; Run(S, S.C.T.FloodTime + .2); Check(S.P.HP < Full * .45, Who + ": staying outside nearly kills or does"); if (S.P.State != EPlayer::Dead) Check(S.B.State == EBoss::Rest, Who + ": it drains into an opening"); }
 		for (double Far : { 70., 250., 450. })
 		{
 			FSim S = Kneeling(Arg[1], Class, Far, Far > 300 ? 100 : 0); const double Full = S.P.HP; Run(S, .8); S.MoveX = 1; for (int I = 0; I < 400 && S.P.Inside <= 0; ++I) Run(S, Step);

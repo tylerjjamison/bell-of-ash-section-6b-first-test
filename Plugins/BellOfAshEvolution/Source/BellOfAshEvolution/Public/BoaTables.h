@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "BoaRules.h"
 #include "BoaTesters.h"
+#include "EvoMotion.h"
 #include "EvoTables.h"
 #include "BoaTables.generated.h"
 
@@ -193,10 +194,84 @@ struct BELLOFASHEVOLUTION_API FBoaClassesRow : public FTableRowBase
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Principle;
 	/** The spells only this fighter knows, their own first, with spaces between. Names are rows of DT_BoaPowers */
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Spells;
+	/** The spells of their own, with spaces between. Rows of DT_BoaSpells */
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Signs;
+	/** What their body does that nobody else's can: Gorge, Blink, Bones, Counter, Undying, Charge, Glass, Blood, Echo or Pack. Empty is nothing */
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Trait;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString TraitDoes;
+	/** What opens them in the browser version. Empty is open from the start */
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Gate;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString How;
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Lore1;
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Lore2;
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Lore3;
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Lore4;
+	/** What this fighter has at stake, and three open questions. The next three lines of lore answer them */
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Stake;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Question1;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Question2;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Question3;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Truth;	// told last of all
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Hails;	// what those who hate this fighter call out, split by |
+};
+
+// A spell only one fighter knows. Table: DT_BoaSpells
+USTRUCT(BlueprintType)
+struct BELLOFASHEVOLUTION_API FBoaSpellsRow : public FTableRowBase
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Title;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Kind;	// Line, Bolt, Burst, Rain, Dash, Pool, Cut, Ward, Fury or Hook
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Power;	// whose color it wears
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double Cost = 0.0;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double Blood = 0.0;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double CastAt = 0.24;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double CastTime = 0.52;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double Reach = 0.0;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double Width = 0.0;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double Speed = 0.0;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double Time = 0.0;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double Count = 1.0;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double Damage = 0.0;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double Posture = 0.0;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double Heal = 0.0;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double Chill = 0.0;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double Burn = 0.0;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double Turn = 0.0;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Look;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Does;
+};
+
+// How each fighter runs, in degrees, by their row in DT_BoaClasses. Table: DT_BoaGaits
+USTRUCT(BlueprintType)
+struct BELLOFASHEVOLUTION_API FBoaGaitsRow : public FTableRowBase
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") float Stride = 30.f;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") float Knee = 60.f;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") float Bob = 3.f;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") float Sway = 4.f;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") float Twist = 7.f;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") float Lean = -8.f;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") float Arm = 24.f;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") float Elbow = 40.f;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") float Cadence = 1.f;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") float Phase = 0.5f;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") float Head = 0.f;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Note;
+};
+
+// What a beaten warden leaves you to choose from. Table: DT_BoaMemories
+USTRUCT(BlueprintType)
+struct BELLOFASHEVOLUTION_API FBoaMemoriesRow : public FTableRowBase
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Title;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Does;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Gives;	// numbers of DT_BoaTuning it changes, such as LightBase*1.14 or Vigor+1
 };
 
 // One of the eight powers: its spell and its always-on gift. Table: DT_BoaPowers
@@ -317,10 +392,15 @@ public:
 	FString FormName(const Boa::FSim& Sim) const;	// such as Cinder Zenks
 	FString ArtName(const Boa::FSim& Sim, Boa::EArt Art) const;
 	Boa::FPersona Persona(FName TesterRow);
+	const FLinearColor& SpellColor(const Boa::FSign& Sign) const { return PowerColor(Sign.Power); }
+	FString SpellLook(const Boa::FSign& Sign) const { return SpellRow(Sign).Look; }
+	const FBoaSpellsRow& SpellRow(const Boa::FSign& Sign) const;
 	FBoaTestersRow TesterInfo(FName TesterRow) { return Row<FBoaTestersRow>(TEXT("BoaTesters"), TesterRow); }
 
 	Boa::FConfig Fight;
 	FBoaClassesRow Hero;
+	EvoScene::FGait Gait;
+	TArray<FBoaSpellsRow> Signs;	// in the order of Fight.Signs
 	FBoaWeaponsRow Weapon;
 	FBoaBuildsRow Build;
 	FName HeroRow;

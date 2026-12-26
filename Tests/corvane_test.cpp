@@ -12,7 +12,7 @@ int main(int, char** Arg)
 	const auto Run = [&](int Steps) { for (int I = 0; I < Steps; ++I) { S.Tick(); for (const FEvent& E : S.Events) ++Count[int(E.Kind)]; S.Events.clear(); } };
 	const auto Saw = [&](EEvent E) { return Count[int(E)]; };
 
-	Set(EBoss::Idle); Check(S.C.T.BossRadius == 26 && S.B.MaxHP == S.C.T.BossHealth, "his own size and health"); Check(S.C.Strings.size() == 15, "only his own strings");
+	Set(EBoss::Idle); Check(S.C.T.BossRadius == 26 && std::fabs(S.B.MaxHP - S.C.T.BossHealth * S.C.Level.EnemyHealth) < .01, "his own size and health"); Check(S.C.Strings.size() == 15, "only his own strings");
 	const auto Stand = [&](double X, double Y) { S.P.X = S.B.X + X; S.P.Y = S.B.Y + Y; };
 	const auto Strike = [&](const char* Name, int Phase = 1) { Set(EBoss::Idle, Phase); S.B.String = { S.C.FindStrike(Name) }; S.B.Index = 0; S.B.State = EBoss::String; };
 

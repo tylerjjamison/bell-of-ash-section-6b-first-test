@@ -8,22 +8,32 @@ static void Check(bool bOk, const std::string& What) { ++Checks; if (!bOk) { ++F
 int main(int, char** Arg)
 {
 	const std::string Dir = Arg[1]; const EEvent Tells[] = { EEvent::Cinder, EEvent::Sun, EEvent::Rage, EEvent::Gale, EEvent::Tide, EEvent::Rime, EEvent::Breath, EEvent::Cut };
-	int Known[Powers] = {};
-	for (const char* Class : { "Unbroken", "Zenks", "Shrimp", "Curseborn" })
+	int Known[Powers] = {}; std::map<std::string, int> Signs;
+	for (const std::string& Class : RowNames(Dir + "/DT_BoaClasses.csv"))
 	{
 		FSim S; S.C = LoadBoa(Dir, 1, Class); S.C.bBook = true; S.Reset(3);
-		Check(S.Book().size() == S.C.Spells.size() && !S.C.Spells.empty(), std::string(Class) + " knows only their own spells"); for (EPrinciple One : S.C.Spells) { ++Known[int(One)]; }
-		S.C.Spells.clear(); S.Reset(3);	// from here on, every spell in every hand
-		Check(S.Book().size() == 8 && S.Book()[0].Which == S.C.Principle && S.Lead() == S.C.Principle, std::string(Class) + " opens the book at their own spell");
+		Check(S.Book().size() == S.C.Spells.size() + S.C.Signs.size() - (S.C.WeaponArt >= 0) && !S.Book().empty(), Class + " knows only their own spells"); if (S.C.Trait != ETrait::Undying) { for (EPrinciple One : S.C.Spells) { ++Known[int(One)]; } } for (const FSign& K : S.C.Signs) if (&K != (S.C.WeaponArt >= 0 ? &S.C.Signs[size_t(S.C.WeaponArt)] : nullptr)) ++Signs[K.Name];
+		// Each spell of their own goes off, and does what its row says
+		for (int I = 0; I < int(S.C.Signs.size()) && I != S.C.WeaponArt; ++I)	// weapon arts are in route_test
+		{
+			const FSign K = S.C.Signs[size_t(I)]; S.Reset(3); S.B.bActive = true; S.P.X = Room.X - 60; S.P.Y = Room.Y; S.B.X = S.P.X + 74; S.B.Y = S.P.Y; S.bLock = true; S.P.Focus = 100; S.P.HP = S.MaxHP() * .7; const double Foe = S.B.HP, Mine = S.P.HP; bool bSaw = false;
+			S.Pick({ EArt::Sign, K.Power, I }); S.Press(EAct::Magic); for (int T = 0; T < 200; ++T) { S.B.Wait = 99; S.Tick(); for (const FEvent& E : S.Events) bSaw |= E.Kind == EEvent::Sign; S.Events.clear(); }
+			Check(bSaw, Class + " casts " + K.Name); Check(S.P.State == EPlayer::Idle, K.Name + " ends"); const bool bMends = K.Kind == EKind::Ward || K.Kind == EKind::Fury || (K.Kind == EKind::Pool && K.Damage <= 0);
+			if (!bMends) Check(S.B.HP < Foe - K.Damage * .5, K.Name + " hurts: " + std::to_string(Foe - S.B.HP) + " of " + std::to_string(K.Damage)); if (K.Kind == EKind::Ward) Check(S.P.Wards == int(K.Count), K.Name + " guards"); if (K.Kind == EKind::Fury) Check(S.P.Fury > 0, K.Name + " burns"); if (K.Heal > 0 && K.Kind != EKind::Fury) Check(S.P.HP > Mine, K.Name + " mends");
+			Check(K.Blood > 0 || S.P.Focus <= 100 - K.Cost + 200 / 60. * S.C.T.SpellRegen + .01, K.Name + " is paid for");
+		}
+		S.C.Signs.clear(); S.C.WeaponArt = -1; S.C.Trait = ETrait::None; S.C.Spells.clear(); S.C.Foe = EFoe::Ossric; S.Reset(3);	// from here on, every spell in every hand
+		Check(S.Book().size() == 8 && S.Book()[0].Which == S.C.Principle && S.Lead() == S.C.Principle, Class + " opens the book at their own spell");
 		for (int I = 0; I < Powers; ++I)
 		{
 			S.Reset(3); S.B.bActive = true; S.B.X = S.P.X + 60; S.B.Y = S.P.Y; S.B.Wait = 99; S.bLock = true; S.P.Focus = 100; bool bSaw = false; const double Before = S.B.HP;
 			S.Pick({ EArt::Free, EPrinciple(I) }); S.Press(EAct::Magic); Check(S.Lead() == EPrinciple(I), "the spell picked is the one in hand");
 			for (int K = 0; K < 180; ++K) { S.B.Wait = 99; S.Tick(); for (const FEvent& E : S.Events) bSaw |= E.Kind == Tells[I]; S.Events.clear(); }
-			Check(bSaw, std::string(Class) + " can cast " + PowerName(EPrinciple(I)));
-			if (EPrinciple(I) != EPrinciple::Water && EPrinciple(I) != EPrinciple::Stillness) Check(S.B.HP < Before, std::string(Class) + " hurts with " + PowerName(EPrinciple(I)));
+			Check(bSaw, Class + " can cast " + PowerName(EPrinciple(I)));
+			if (EPrinciple(I) != EPrinciple::Water && EPrinciple(I) != EPrinciple::Stillness) Check(S.B.HP < Before, Class + " hurts with " + PowerName(EPrinciple(I)));
 		}
 	}
+	for (auto& [Name, N] : Signs) Check(N == 1, Name + " belongs to one fighter"); Check(Signs.size() == RowNames(Dir + "/DT_BoaSpells.csv").size(), "no spell is left unused");
 	for (int N : Known) Check(N == 1, "every spell belongs to exactly one fighter");
 	FSim S; S.C = LoadBoa(Dir, 1, "Unbroken"); S.C.Spells.clear(); S.C.bBook = true; S.Reset(3); S.P.Focus = 100;
 	// Choosing in the middle of a cast does not change that cast

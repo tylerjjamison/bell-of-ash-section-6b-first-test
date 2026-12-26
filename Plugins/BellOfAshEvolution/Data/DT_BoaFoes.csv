@@ -1,0 +1,6 @@
+---,Title,Model,Tall,Health,Radius,Speed,TurnRate,Sees,Near,Poise,Wait,Essence,Manner,Body,Note,Sound
+Gravedigger,The Gravedigger,Digger,1.02,74,12,62,3.2,250,66,0.8,1.15,12,Walks,Cloth,He buried everyone. The bell asked him to check his work.,Club
+Unburied,The Unburied,Crawler,0.92,40,11,150,6,105,58,0.5,0.75,8,Lies,Bone,"It lies still until you are close. It never got a grave, so it borrows them.",Dagger
+Watchman,The Last Watch,Watch,1.06,96,13,78,3.6,300,74,1.4,1,22,Shield,Bronze,"The shield faces you. Get round it, wear it down with heavy blows, or wait for the thrust.",Spear
+Lanternist,The Lantern-Bearer,Lantern,1,52,11,92,5,380,60,0.6,1.4,26,Lantern,Cloth,"Raises the light, and everyone who can see it turns round. Reach this one first.",Club
+Captain,Captain of the Last Watch,Captain,1.32,330,17,88,3.8,250,112,2.6,0.8,120,Walks,Bronze,Stands under the bell. Was told that nobody rings it.,Glaive

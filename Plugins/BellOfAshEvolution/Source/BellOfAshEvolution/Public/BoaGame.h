@@ -6,6 +6,7 @@
 #include "BoaTouch.h"
 #include "EvoGameMode.h"
 #include "EvoHUD.h"
+#include "EvoMotion.h"
 #include "EvoScene.h"
 #include "EvoSound.h"
 #include "GameFramework/Pawn.h"
@@ -113,6 +114,9 @@ private:
 	struct FPulse { FVector At; float Radius, Age, Life; FLinearColor Color; float Glow; };
 	struct FSlash { FVector At, Way; float Length, Age; };
 	struct FTrail { EvoScene::FV3 Base, Tip; float Age; };
+	struct FCut { FVector At, Way; float Length = 0.f, Rise = 0.f, Age = 0.f; FLinearColor Color; };	// one blow of a weapon art, left in the air
+	struct FBody { int32 Foe = -1, Kind = 0; FVector At = FVector::ZeroVector; float Yaw = 40.f, Pitch = -40.f, Lean = 0.f, Flash = 0.f, Down = 0.f; bool bHeavy = false, bPlaced = false; EvoScene::FStance Stand; };	// how one enemy holds themself
+	struct FArtPose { float Yaw = 51.f, Pitch = -31.f, Lean = 0.f, Rate = 40.f, Air = 0.f, Turn = 0.f, Lunge = 0.f, Twist = 0.f, Pull = 0.f, Crouch = 0.f, OffPitch = 0.f, OffRoll = 14.f, OffShare = 0.f; };
 
 	UPROPERTY()
 	TObjectPtr<UCameraComponent> Camera;
@@ -131,6 +135,12 @@ private:
 	UPROPERTY()
 	TObjectPtr<AEvoFighterVisual> Foe;
 	UPROPERTY()
+	TArray<TObjectPtr<AEvoFighterVisual>> Crowd;	// bodies for the enemies nearest to you
+	UPROPERTY()
+	TObjectPtr<AEvoModelActor> Land;	// the road from the first ember to the warden
+	UPROPERTY()
+	TArray<TObjectPtr<UPointLightComponent>> RoadLights;	// they follow you from torch to torch
+	UPROPERTY()
 	TObjectPtr<AActor> HeroCustom;
 	UPROPERTY()
 	TObjectPtr<AActor> FoeCustom;
@@ -148,6 +158,17 @@ private:
 	float Yaw = 0.f, Pitch = 0.2f, CameraDistance = 4.4f, HeroFlash = 0.f, BossFlash = 0.f, BossYaw = 0.f, BossPitch = 0.f, BossLean = 0.f, BossReach = 120.f, BoneHeard = 0.f, FloodHeard = -9.f, FoundAt = -9.f, HeroYaw = 51.f, HeroPitch = -31.f, HeroLean = 0.f, StillFor = 0.f, BossDeadFor = 0.f, Aspect = 1.7778f;
 	bool bBossFlashHeavy = false, bCameraPlaced = false, bAutoplay = false, bSwapped = false, bFingers = false, bFingerWasDown = false;
 	FLinearColor Magic = FLinearColor::White;
+	EvoScene::FStance Stand;	// how the fighter holds themself now, eased toward what they are doing
+	TArray<FBody> Bodies;
+	FBody Warden;	// how the Jailer holds himself
+	TArray<FCut> Cuts;
+	std::vector<EvoScene::FV3> Torches;	// along the road
+	EvoScene::FPose LandPose;	// the iron gate and the great bell
+	float BellFor = 99.f, GateFor = 0.f, AreaAge = 99.f;
+	FString AreaTitle;
+	float LowerArms = 0.f, HookFor = 0.f;	// Fourswarm's second pair, and how long a hook stays drawn
+	bool bAnswered = false, bSwung = false;	// a recording speaks for this event; this swing has been heard
+	float SwungAt = 0.f;
 	int32 AutoShots = 0;
 
 	void ReadInput(float DeltaSeconds);
@@ -170,7 +191,34 @@ private:
 	void Restart(FName ClassRow, FName BuildRow, FName BossRow);
 	void SetPlaytester(FName Row);
 	bool IsGale() const { return Sim.Casting(Boa::EPrinciple::Wind) && (Sim.P.T < Sim.C.T.GaleDash || Sim.Parts(Sim.P.Art).size() == 1); }
+	void ShowSpell(const Boa::FSign& Sign, const FVector& Where, const FVector& Way);
+	FVector FoeAt(int32 Foe) const;
+	FVector LockedAt() const;
+	float LockedTall() const;
+	int32 BodyNear(const FVector& Where, float Most) const;
+	bool Clear(const FVector& At) const;
+	void ShowFigure(FBody& U, AEvoFighterVisual& V, const Boa::FBoss& B, const Boa::FStrike* S, float Wind, const FVector& Where, const FName& Model, float DeltaSeconds);
+	void ShowFoes(float DeltaSeconds);
+	static EvoScene::FGait FoeGait(int32 Kind);
+	void ShowWorld(float DeltaSeconds);
+	void ShowTell(const Boa::FBoss& B, const Boa::FStrike& S, float Wind, const FVector& Where);
+	static const char* FoeModel(int32 Kind) { static const char* const Names[] = { "Digger", "Crawler", "Watch", "Lantern", "Captain" }; return Names[Kind]; }
+	bool IsArt() const;
+	bool ArtCuts() const;	// while the blade leaves a trail
+	FArtPose ArtPose() const;
+	void ShowBeat(const FVector& Where, const FVector& Way, bool bBig);
+	bool Cue(const std::string& Key, float Volume, const FVector& At);	// a recording from DT_BoaSounds; false when there is none
+	void Noise(EEvoSound Kind, float Volume, float Tone);	// a sound made in code, unless a recording answered already
+	bool HearEvent(const Boa::FEvent& E, const FVector& Where);
+	void HearSwing(bool bHeavyBlow);
+	void HearStep(const AEvoFighterVisual& Who, const FVector& At, const std::string& Class, float Weight);
+	void HearAll();
+	void PlayFile(const std::string& File, float Volume, float Pitch, float Range, const FVector& At);
+	void PlaySong(int32 Layer, const std::string& File, float Volume, const std::string& Next);
+	void ShowSigns(float DeltaSeconds);
+	void ShowSoul();
 	void HandleEvents();
+	void StandUp(float DeltaSeconds);
 	void ShowHero(float DeltaSeconds);
 	void ShowBoss(float DeltaSeconds);
 	void Crumble(AEvoFighterVisual& Who, const FVector& At, float Health, float Struck, float Wide, float Tall, float Dt);
