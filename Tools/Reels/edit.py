@@ -60,7 +60,7 @@ def frame(f):
     g=lambda n:np.asarray(Image.open(f"{WK}/v/{s['id']}_{min(n,s['n']-1):03d}.jpg").convert('RGB').resize((W,H),Image.LANCZOS),np.float32)
     x=g(a) if m<.08 else g(a+1) if m>.92 else g(a)*(1-m)+g(a+1)*m
     x=x*SHADE;age=tt-c['at'];left=D-tt
-    if (s.get('tick') or s.get('thud') or s.get('hit')) and age<.13 and i: x=x*(1+.7*(1-age/.13))+16*(1-age/.13)	# a cut you can feel
+    if (s.get('tick') or s.get('thud') or s.get('hit')) and age<.13 and i: x=x*(1+.22*(1-age/.13))+5*(1-age/.13)	# a cut you can feel
     k=sum(1 for _,at in c['w'] if at<=tt+.03)
     z=LAY[i,k];al=z[...,3:]/np.float32(255);x=x*(1-al)+z[...,:3]*al
     if s.get('title'): x*=min(1,left/.5)
@@ -76,7 +76,9 @@ j=0
 for i,c in enumerate(cuts):
     s,at,d=c['s'],c['at'],c['d']
     for f,e in json.load(open(f"v/{s['id']}.json")):	# the game's own sounds, on their frames
-        if isinstance(e,list) and len(e)>2: put(game(int(e[0])%3,float(e[1]) or 1),at+f/s['n']*d,.45*float(e[2]),0,.3)
+        k,v,pitch=e
+        if k<7: put(game(0 if k==0 else 1,pitch),at+f/s['n']*d,(.6 if k==0 else .22)*v,0,.3)
+        if k==0 and v>=.8: put(boom(52,.7),at+f/s['n']*d,.35*v,0,.2)
     if s.get('hit'):
         if i: put(riser(min(1.6,at)),at-min(1.6,at),.3)
         put(boom(40,2.4),at,.9,0,.6);put(bell(n(38 if i%2 else 37),5),at+.02,.75,0,.8)
