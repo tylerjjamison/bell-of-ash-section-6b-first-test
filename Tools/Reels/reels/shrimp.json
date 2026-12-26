@@ -1,0 +1,15 @@
+{
+"name": "shrimp",
+"openings": ["You can play as a *shrimp.*", "He looks like the *joke* of this game.", "Do not *laugh* at the shrimp."],
+"end": "Would you still *pick* him?",
+"shots": [
+{"id": "A1", "hero": 2, "place": 1, "n": 75, "hide": ["Ossric"], "cam": {"a": [24, 10], "d": [360, 270], "z": 105, "h": [108, 120]}, "hit": 1},
+{"id": "A2", "hero": 2, "place": 1, "n": 75, "hide": ["Ossric"], "cam": {"a": [-38, -22], "d": [190, 150], "z": 150, "h": 165}, "say": "Almost everyone in this world *hates* him."},
+{"id": "A3", "hero": 2, "place": 1, "n": 80, "hide": ["Ossric"], "put": [1700, 500, 0], "keys": [[0, "KeyW", 1]], "warm": 5, "cam": {"a": [115, 140], "d": [330, 380], "z": 70, "h": 105}, "say": "And not because he is a *shrimp.*"},
+{"id": "A4", "hero": 2, "place": 2, "n": 90, "hide": ["Ossric"], "cam": {"a": [70, 40], "d": [300, 240], "z": 60, "h": 125}, "say": "He is a *priest.* He believes the bell is a divine *summons.*"},
+{"id": "A5", "hero": 9, "place": 4, "n": 90, "hide": ["Ossric"], "cam": {"a": [-28, -12], "d": [420, 250], "z": [90, 130], "h": [115, 165]}, "say": "So ask the Far Ape what happened to his *home.*"},
+{"id": "A6", "hero": 2, "place": 2, "n": 60, "hide": ["Ossric"], "cam": {"a": 0, "d": [170, 125], "z": 158, "h": 165}, "say": "The shrimp's *people* did.", "hit": 1},
+{"id": "A7", "hero": 2, "place": 1, "n": 120, "hp": 1, "put": [2205, 500, 0], "keys": [[3, "KeyQ", 1], [7, "KeyQ"], [8, "KeyJ", 1], [12, "KeyJ"], [20, "KeyJ", 1], [24, "KeyJ"], [34, "KeyJ", 1], [38, "KeyJ"], [58, "Digit1", 1], [62, "Digit1"], [88, "KeyK", 1], [92, "KeyK"]], "cam": {"chase": 95, "a": [150, 128], "d": [430, 470], "z": [150, 120], "h": 125, "fov": 50}, "say": "And the bell *still* called him back.", "drums": 1},
+{"id": "T1", "hero": 0, "place": 0, "world": 1, "n": 100, "hide": ["Ossric", "Unbroken"], "cam": {"from": [-0.8, 2.6, [11, 8.5]], "to": [0.3, [5.4, 6.2], -3], "fov": 52}, "title": 1, "hit": 1}
+]
+}

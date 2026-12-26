@@ -1,0 +1,32 @@
+{
+"name": "bell",
+"openings": ["Everything here has already *burned.*", "One bell broke *reality.* This is who came back.", "What do a knight, a pirate and a *shrimp* have in common?"],
+"end": "Who would you *wake* as?",
+"shots": [
+{"id": "B1", "hero": 0, "place": 0, "world": 1, "n": 75, "hide": ["Ossric", "Unbroken"], "cam": {"from": [[-3.5, -2], 1.5, [9, 7]], "to": [0.2, 6, -3], "fov": 60}},
+{"id": "B2", "hero": 0, "place": 5, "world": 1, "n": 60, "hide": ["Ossric", "Unbroken"], "cam": {"from": [[-2, 1], 2.6, 13], "to": [0, 4.2, -8], "fov": 60}, "say": "Then the *bell* rang.", "hit": 1},
+{"id": "B3", "hero": 0, "place": 0, "n": 50, "hide": ["Ossric"], "cam": {"a": [30, 20], "d": [360, 300], "z": 70, "h": 110}, "say": "It called back a *knight.*", "thud": 1},
+{"id": "B4", "hero": 1, "place": 1, "n": 42, "hide": ["Ossric"], "cam": {"a": [-30, -20], "d": [340, 290], "z": 80, "h": 110}, "say": "A *pirate.*", "thud": 1},
+{"id": "B5", "hero": 5, "place": 5, "n": 42, "hide": ["Ossric"], "cam": {"a": [30, 20], "d": [340, 290], "z": 70, "h": 110}, "say": "A space *cowboy.*", "thud": 1},
+{"id": "B6", "hero": 2, "place": 1, "n": 55, "hide": ["Ossric"], "cam": {"a": [0, 8], "d": [300, 190], "z": 110, "h": [110, 140]}, "say": "And a *shrimp.*", "thud": 1},
+{"id": "M_Curseborn", "hero": 3, "place": 0, "n": 14, "hide": ["Ossric"], "cam": {"a": [-28, -16], "d": [323.0, 265.2], "z": 100, "h": [100, 122]}, "say": "And *sixteen* more.", "name": "The Curseborn", "tick": 1},
+{"id": "M_Squalaef", "hero": 4, "place": 1, "n": 14, "hide": ["Ossric"], "cam": {"a": [28, 16], "d": [323.0, 265.2], "z": 100, "h": [100, 122]}, "name": "Squalaef Warrior", "tick": 1},
+{"id": "M_Deprived", "hero": 6, "place": 4, "n": 14, "hide": ["Ossric"], "cam": {"a": [28, 16], "d": [323.0, 265.2], "z": 100, "h": [100, 122]}, "name": "The Deprived", "tick": 1},
+{"id": "M_Keeper", "hero": 7, "place": 0, "n": 14, "hide": ["Ossric"], "cam": {"a": [-28, -16], "d": [370.5, 304.2], "z": 100, "h": [118, 140]}, "name": "Bell Keeper", "tick": 1},
+{"id": "M_Villain", "hero": 8, "place": 5, "n": 14, "hide": ["Ossric"], "cam": {"a": [28, 16], "d": [323.0, 265.2], "z": 100, "h": [100, 122]}, "name": "80s Thriller Villain", "tick": 1},
+{"id": "M_Ape", "hero": 9, "place": 4, "n": 14, "hide": ["Ossric"], "cam": {"a": [-28, -16], "d": [370.5, 304.2], "z": 100, "h": [118, 140]}, "name": "The Far Ape", "tick": 1},
+{"id": "M_Oracle", "hero": 10, "place": 0, "n": 14, "hide": ["Ossric"], "cam": {"a": [28, 16], "d": [370.5, 304.2], "z": 100, "h": [118, 140]}, "name": "The Glutted Oracle", "tick": 1},
+{"id": "M_Lamplighter", "hero": 11, "place": 0, "n": 14, "hide": ["Ossric"], "cam": {"a": [-28, -16], "d": [323.0, 265.2], "z": 100, "h": [100, 122]}, "name": "Vesna, the Lamplighter", "tick": 1},
+{"id": "M_Saint", "hero": 12, "place": 2, "n": 14, "hide": ["Ossric"], "cam": {"a": [28, 16], "d": [370.5, 304.2], "z": 100, "h": [118, 140]}, "name": "Corvane, the Ossuary Saint", "tick": 1},
+{"id": "M_Sovereign", "hero": 13, "place": 3, "n": 14, "hide": ["Ossric"], "cam": {"a": [-28, -16], "d": [370.5, 304.2], "z": 100, "h": [118, 140]}, "name": "The Stillness Sovereign", "tick": 1},
+{"id": "M_Fourswarm", "hero": 15, "place": 4, "n": 14, "hide": ["Ossric"], "cam": {"a": [-28, -16], "d": [370.5, 304.2], "z": 100, "h": [118, 140]}, "name": "Fourswarm, the Four-Armed", "tick": 1},
+{"id": "M_Manishe", "hero": 16, "place": 4, "n": 14, "hide": ["Ossric"], "cam": {"a": [28, 16], "d": [370.5, 304.2], "z": 100, "h": [118, 140]}, "name": "Manishe, of the Hired Pride", "tick": 1},
+{"id": "M_Hundredweight", "hero": 19, "place": 1, "n": 14, "hide": ["Ossric"], "cam": {"a": [-28, -16], "d": [370.5, 304.2], "z": 100, "h": [118, 140]}, "name": "Old Hundredweight", "tick": 1},
+{"id": "M_Squirrel", "hero": 20, "place": 3, "n": 14, "hide": ["Ossric"], "cam": {"a": [28, 16], "d": [323.0, 265.2], "z": 100, "h": [100, 122]}, "name": "Squirrel", "tick": 1},
+{"id": "M_Cantor", "hero": 18, "place": 3, "n": 14, "hide": ["Ossric"], "cam": {"a": [28, 16], "d": [323.0, 265.2], "z": 100, "h": [100, 122]}, "name": "The Glass Cantor", "tick": 1},
+{"id": "M_Asheladd", "hero": 17, "place": 5, "n": 14, "hide": ["Ossric"], "cam": {"a": [-28, -16], "d": [323.0, 265.2], "z": 100, "h": [100, 122]}, "name": "Asheladd, the Last Guest", "tick": 1},
+{"id": "B8", "hero": 14, "place": 2, "n": 90, "hide": ["Ossric"], "cam": {"a": [-25, -8], "d": [420, 280], "z": 60, "h": [125, 150]}, "say": "And the *king* who broke everything.", "hit": 1},
+{"id": "B9", "hero": 17, "place": 0, "n": 110, "hp": 1, "put": [2205, 500, 0], "keys": [[3, "KeyQ", 1], [7, "KeyQ"], [8, "KeyJ", 1], [12, "KeyJ"], [20, "KeyJ", 1], [24, "KeyJ"], [36, "KeyG", 1], [40, "KeyG"], [80, "KeyK", 1], [84, "KeyK"]], "cam": {"chase": 95, "a": [-150, -125], "d": [430, 470], "z": [150, 110], "h": 125, "fov": 50}, "say": "*Twenty-one* fighters. One bell.", "drums": 1},
+{"id": "T1", "hero": 0, "place": 0, "world": 1, "n": 100, "hide": ["Ossric", "Unbroken"], "cam": {"from": [-0.8, 2.6, [11, 8.5]], "to": [0.3, [5.4, 6.2], -3], "fov": 52}, "title": 1, "hit": 1}
+]
+}
