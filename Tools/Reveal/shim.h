@@ -37,6 +37,7 @@ template<class T>struct TArray{std::vector<T> V;int Num()const{return int(V.size
 struct FString{std::string S;bool operator==(const char*c)const{return S==c;}FString(){}FString(const char*c):S(c){}FString(std::string c):S(c){}const char*operator*()const{return S.c_str();}bool IsEmpty()const{return S.empty();}static FString Printf(const char*f,...){char b[600];va_list a;va_start(a,f);vsnprintf(b,600,f,a);va_end(a);return FString(b);}};
 struct FName{std::string S;FName(){}FName(const char*c):S(c){}bool operator==(const char*c)const{return S==c;}FString ToString()const{return FString(S);}};
 #define TCHAR_TO_UTF8(x) (x)
+#define UTF8_TO_TCHAR(x) (x)
 #include "EvoScene.h"
 enum class EEvoSound : uint8 { Whack, Clang, Bell, Stone, Wet, Bone, Bronze, Cloth, Steel, Wood, Flood };
 #include "BoaTesters.h"

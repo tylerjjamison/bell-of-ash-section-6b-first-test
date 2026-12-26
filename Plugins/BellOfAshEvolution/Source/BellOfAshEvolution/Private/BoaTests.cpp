@@ -38,7 +38,7 @@ bool FBoaSliceTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("A well-timed guard parries"), bParried);
 
 	// Every class loads with its own weapon and moves
-	for (const TCHAR* Class : { TEXT("Unbroken"), TEXT("Zenks"), TEXT("Shrimp"), TEXT("Curseborn") })
+	for (const TCHAR* Class : { TEXT("Unbroken"), TEXT("Zenks"), TEXT("Shrimp"), TEXT("Curseborn"), TEXT("Squirrel"), TEXT("Fourswarm") })
 	{
 		UBoaTables* Each = NewObject<UBoaTables>();
 		TestTrue(*FString::Printf(TEXT("%s loads"), Class), Each->LoadFight(Class, TEXT("Normal")));
@@ -47,13 +47,27 @@ bool FBoaSliceTest::RunTest(const FString& Parameters)
 		for (const FString& Problem : Each->Problems) { AddError(Problem); }
 	}
 
+	// The road to the Jailer loads whole: everyone on it, the bell, and the lock on the gate
+	UBoaTables* Road = NewObject<UBoaTables>();
+	const bool bWay = Road->LoadFight(TEXT("Unbroken"), TEXT("Normal"), TEXT("Fresh"), TEXT("Jailer"), true);
+	for (const FString& Problem : Road->Problems) { AddError(Problem); }
+	if (!TestTrue(TEXT("The road loads"), bWay)) { return false; }
+	TestTrue(TEXT("The road has people, embers, notes and a bell"), Road->Fight.Foes.size() == 8 && Road->Fight.Map.Spawns.size() > 20 && Road->Fight.Map.Embers.size() == 2 && Road->Fight.Map.Notes.size() > 0 && Road->Fight.Map.Bell.X != 0.0);
+	Boa::FSim Walk;
+	Walk.C = Road->Fight;
+	Walk.Reset(7);
+	TestTrue(TEXT("You wake at the first ember"), Walk.EmberNear() == 0);
+	const double Began = Walk.P.X;
+	Walk.MoveX = 1.0; for (int32 I = 0; I < 60; ++I) { Walk.Tick(); }
+	TestTrue(TEXT("And can walk away from it"), Walk.P.X > Began + 20.0);
+
 	// Vesna loads, wakes and can be fought to an end
 	UBoaTables* Lamp = NewObject<UBoaTables>();
 	const bool bVesna = Lamp->LoadFight(TEXT("Unbroken"), TEXT("Normal"), TEXT("Fresh"), TEXT("Vesna"));
 	for (const FString& Problem : Lamp->Problems) { AddError(Problem); }
 	if (!TestTrue(TEXT("Vesna loads"), bVesna)) { return false; }
 	TestTrue(TEXT("Vesna has her own numbers"), Lamp->Fight.Foe == Boa::EFoe::Vesna && Lamp->Fight.T.BossRadius == 17.0 && Lamp->Fight.Gift == Boa::EPrinciple::Fire);
-	TestTrue(TEXT("Every boss is a table row"), Lamp->RowNames(TEXT("BoaBosses")).Num() == 4);
+	TestTrue(TEXT("Every boss is a table row"), Lamp->RowNames(TEXT("BoaBosses")).Num() == 5);
 	Boa::FSim Dusk;
 	Dusk.C = Lamp->Fight;
 	Dusk.Reset(3);

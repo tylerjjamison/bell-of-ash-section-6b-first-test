@@ -85,8 +85,8 @@ export function make(who,name,rig,ahead,AHEAD){
     t3.copy(d).multiplyScalar(clamp(out*.95,0,1.1)+.03*Math.sin(clock*1.9+i)).addScaledVector(drag,.075);const q=t3.dot(d);if(q<-.05)t3.addScaledVector(d,-.05-q);if(t3.length()>1.2)t3.setLength(1.2);s.lerp(t3,.35);const w=s.length();t1.crossVectors(UP,s).negate();if(w>1e-4)qa.setFromAxisAngle(t1.normalize(),w);else qa.identity();put(i,qb.copy(bodyQ).multiply(qa),on(hip,i,t4))}
    // Everything else follows what it hangs from: tails swing, feelers nod, a hanging lantern stays upright
    for(let i=0;i<N;i++){if(done[i])continue;const j=up[i],b=J.bones[i][0];qb.copy(j<0?bodyQ:rot[j]);
-    if(b.startsWith('tail')){const c=+b.slice(4);qb.multiply(qa.setFromAxisAngle(t1.set(0,1,0),Math.sin(clock*2.1-c*.8)*.07)).multiply(qa.setFromAxisAngle(t1.set(1,0,0),clamp(-lag.length()*.02,-.1,0)+Math.sin(clock*1.5-c*.7)*.03))}
-    else if(b.startsWith('feeler'))qb.multiply(qa.setFromAxisAngle(t1.set(1,0,0),Math.sin(clock*2.3-+b[6]*.9)*.06+clamp(lag.length()*.02,0,.12)));
+    if(b.startsWith('tail')){const c=+b.slice(4);qb.multiply(qa.setFromAxisAngle(t1.set(0,1,0),Math.sin(clock*1.6-c*.8)*.02)).multiply(qa.setFromAxisAngle(t1.set(1,0,0),clamp(-lag.length()*.02,-.1,0)+Math.sin(clock*1.2-c*.7)*.012))}
+    else if(b.startsWith('feeler'))qb.multiply(qa.setFromAxisAngle(t1.set(1,0,0),Math.sin(clock*1.6-+b[6]*.9)*.02+clamp(lag.length()*.02,0,.12)));
     else if(b=='choir')qb.multiply(qa.setFromAxisAngle(t1.set(0,0,1),clock*.25));
     else if(b=='weapon2'&&J.weapons.weapon2.d[1]<-.9){t1.set(0,0,-1).applyQuaternion(bodyQ);t1.y=0;frame(qa,UP,t1);frame(qc,UP,t2.set(0,0,-1)).invert();qb.slerp(qa.multiply(qc),.85)}
     put(i,qb,j<0?t1.copy(rest[i]).multiplyScalar(k):on(j,i,t1))}

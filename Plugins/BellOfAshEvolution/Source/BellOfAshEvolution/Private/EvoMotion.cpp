@@ -292,19 +292,20 @@ namespace EvoScene
 		{
 			// The leg swings through with a bent knee, reaches, takes the weight and pushes off
 			const float Side = I ? 1.f : -1.f, A = Pose.Phase + (I ? 6.28318f * G.Phase : 0), Swing = std::sin(A) * G.Stride * Run * Fast, Fold = std::max(0.f, std::cos(A - .3f));
-			float Thigh = Swing * Ahead + (Fold * G.Knee * .3f + 4) * Go, Knee = -(G.Knee * std::pow(Fold, 1.3f) + 11 * std::max(0.f, -std::cos(A)) + 7) * Go;
+			float Upper = Swing * Ahead + (Fold * G.Knee * .3f + 4) * Go, Knee = -(G.Knee * std::pow(Fold, 1.3f) + 11 * std::max(0.f, -std::cos(A)) + 7) * Go;
 			const float Tilt = 4 * (1 - Go) + Across * Swing * Side * .85f;	// legs open sideways when they strafe
 			// Standing ready: weight low, one foot ahead
-			const float Still = 1 - Go, Deep = 9 + 26 * S.Crouch; Thigh += Still * (I ? -5 + Deep * .4f : 9 + Deep * .8f); Knee -= Still * Deep;
-			if (S.Lunge > 0) { Thigh = Thigh * (1 - S.Lunge) + S.Lunge * (I ? -34.f : 52.f); Knee = Knee * (1 - S.Lunge) - S.Lunge * (I ? 12.f : 58.f); }
-			else if (S.Lunge < 0) { const float K = -S.Lunge; Thigh = Thigh * (1 - K) + K * (I ? 6.f : 26.f); Knee = Knee * (1 - K) - K * (I ? 40.f : 20.f); }
+			const float Still = 1 - Go, Deep = 9 + 26 * S.Crouch; Upper += Still * (I ? -5 + Deep * .4f : 9 + Deep * .8f); Knee -= Still * Deep;
+			if (G.Hover > 0) { Upper = 5 - 24 * Go * Ahead + 2.5f * std::sin(Pose.Time * .9f + float(I) * 2.1f); Knee = -(20 + 16 * Go + 3 * std::sin(Pose.Time * .7f + float(I) * 1.7f)); }	// nothing to stand on, so the legs hang and trail
+			if (S.Lunge > 0) { Upper = Upper * (1 - S.Lunge) + S.Lunge * (I ? -34.f : 52.f); Knee = Knee * (1 - S.Lunge) - S.Lunge * (I ? 12.f : 58.f); }
+			else if (S.Lunge < 0) { const float K = -S.Lunge; Upper = Upper * (1 - K) + K * (I ? 6.f : 26.f); Knee = Knee * (1 - K) - K * (I ? 40.f : 20.f); }
 			Knee = std::min(0.f, Knee);
-			const FV3 Joint = Rotate({ Thigh, 0, 0 }, { 0, 0, -KneeDrop }), Heel = Joint + Rotate({ Thigh + Knee, 0, 0 }, { 0, 0, -KneeDrop - 1 }), Toe = Joint + Rotate({ Thigh + Knee, 0, 0 }, { 13, 0, -KneeDrop - 1 });
+			const FV3 Joint = Rotate({ Upper, 0, 0 }, { 0, 0, -KneeDrop }), Heel = Joint + Rotate({ Upper + Knee, 0, 0 }, { 0, 0, -KneeDrop - 1 }), Toe = Joint + Rotate({ Upper + Knee, 0, 0 }, { 13, 0, -KneeDrop - 1 });
 			Pose.Feet[I] = std::min(Heel.Z, Toe.Z) * std::cos(Tilt / Rad); Low = std::min(Low, Pose.Feet[I]); Hop += .5f * std::fabs(std::sin(A));
-			Pose.Legs[I] = { Thigh - Lean, -Yaw * .8f, -Side * Tilt - Roll }; Pose.Knees[I] = Knee;
+			Pose.Legs[I] = { Upper - Lean, -Yaw * .8f, -Side * Tilt - Roll }; Pose.Knees[I] = Knee;
 		}
 		// Bodies turn about the hips. The lower foot stands on the floor, and a run leaves it for a moment
-		FPlace& B = Pose.Body; B.Scale = 1; B.Turn = { Lean, Yaw, Roll }; const float Up = -Low + G.Bob * Go * Hop * 1.5f * Fast + std::sin(Pose.Time * G.Pace) * G.Breath * (1 - Go);
+		FPlace& B = Pose.Body; B.Scale = 1; B.Turn = { Lean, Yaw, Roll }; const float Up = -Low + G.Bob * Go * Hop * 1.5f * Fast + std::sin(Pose.Time * G.Pace) * G.Breath * (1 - Go) + (G.Hover > 0 ? G.Hover + 1.6f * std::sin(Pose.Time * 1.3f) : 0);
 		B.At = FV3{ 0, 0, Up } - Rotate(B.Turn, FV3{ 0, 0, HipHeight }); Pose.bDodge = true;
 		Pose.Neck = { -Lean * .75f + G.Head * Go, -Yaw * .8f + (std::sin(Pose.Time * .32f * G.Pace) * 4 * std::min(1.f, G.Breath) + Dart(Pose.Time, 0) * G.Twitch) * (1 - Go), -Roll * .8f + Dart(Pose.Time, 40) * G.Twitch * .5f * (1 - Go) };
 		Pose.SwingYaw -= Yaw; Pose.SwingPitch += std::sin(Pose.Phase * 2) * G.Arm * .16f * Go * (S.Lunge == 0 ? 1.f : 0.f) - Lean * .35f; Pose.Pull = S.Pull;

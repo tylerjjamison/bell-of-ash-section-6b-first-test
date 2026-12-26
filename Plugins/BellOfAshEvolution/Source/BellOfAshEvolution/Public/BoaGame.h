@@ -66,6 +66,9 @@ public:
 	/** The same for each boss by name, such as Vesna */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Bell of Ash|Looks")
 	TMap<FName, TSubclassOf<AActor>> BossLooks;
+	/** Start on the road from the first ember to the Jailer. Off starts with a single boss fight. M changes it where you rest */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Bell of Ash")
+	bool bJourney = true;
 	/** Turn off to use the level you built. The fight stays a circle 8.4 m in radius around the world origin. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Bell of Ash|Looks")
 	bool bBuildArena = true;
@@ -106,6 +109,12 @@ public:
 	unsigned TouchButtons() const;	// the ones on the screen now, a Boa::Bit for each
 	Boa::EPrinciple Picked() const { return static_cast<Boa::EPrinciple>(EvoPick); }
 	bool CanSwap() const { return Sim.NearLantern() && TesterTitle.IsEmpty(); }
+	// The journey: what is being said, and the menu where you rest
+	struct FStoryPage { TArray<FString> Lines; FString First, Other; int32 FirstDoes = 0, OtherDoes = 0; };
+	static constexpr int32 EndHim = 100;	// an answer the rules do not need to know about
+	TArray<FStoryPage> StoryPages;
+	int32 StoryPick = 0, RestPick = 0;
+	bool bResting = false, bRoad = false;
 
 private:
 	struct FSpike { FVector At; float Yaw, Lean, Height, Width, Age, Life; FLinearColor Color; float Glow; bool bShattered; };
@@ -170,6 +179,10 @@ private:
 	bool bAnswered = false, bSwung = false;	// a recording speaks for this event; this swing has been heard
 	float SwungAt = 0.f;
 	int32 AutoShots = 0;
+	float StoryAge = 0.f, RestAge = 0.f, TaleWait = 0.f;
+	int32 DeedsSeen = 0;
+	FVector RoadFrom = FVector::ZeroVector;
+	bool bSaveSoon = false, bEndSeen = false, bRebuild = false, bAutoRoad = false;
 
 	void ReadInput(float DeltaSeconds);
 	void ReadTouch(const APlayerController& PC);
@@ -189,6 +202,18 @@ private:
 	void DodgeTrail(float K, float Was, float Dt);
 	void Pulse(const FVector& At, float Radius, const FLinearColor& Color, float Glow, float Life = 0.45f);
 	void Restart(FName ClassRow, FName BuildRow, FName BossRow);
+	void SetOut();
+	void SpawnRoad();
+	void ShowRoadLights(float DeltaSeconds);
+	void SwapRoad();
+	void SaveJourney();
+	bool LoadJourney();
+	void AddPage(const FString& Lines, const TCHAR* First, int32 FirstDoes, const TCHAR* Other = TEXT(""), int32 OtherDoes = 0);
+	void UseHere();
+	bool StoryInput();
+	bool RestInput();
+	void WatchTales(float DeltaSeconds);
+	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 	void SetPlaytester(FName Row);
 	bool IsGale() const { return Sim.Casting(Boa::EPrinciple::Wind) && (Sim.P.T < Sim.C.T.GaleDash || Sim.Parts(Sim.P.Art).size() == 1); }
 	void ShowSpell(const Boa::FSign& Sign, const FVector& Where, const FVector& Way);
@@ -256,6 +281,8 @@ public:
 private:
 	void DrawEvolution(const ABoaPawn& Pawn, float Wide);
 	void DrawTouch(const ABoaPawn& Pawn);
+	void DrawRoad(const ABoaPawn& Pawn, float Wide);
+	int32 TextWrapped(const FString& Line, float X, float Y, float Most, float Size, const FLinearColor& Color);
 	void Disc(float X, float Y, float R, const FLinearColor& Color);
 };
 

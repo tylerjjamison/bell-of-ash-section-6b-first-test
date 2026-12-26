@@ -176,7 +176,8 @@ void AEvoFighterVisual::Animate(const FVector& Location, float YawDegrees, float
 		const int32 Low = Pose.Feet[1] < Pose.Feet[0] ? 1 : 0;
 		if (Low != Standing && SinceStep > 0.12f) { Standing = Low; if (Speed > 45.f) { Planted = Low; SinceStep = 0.f; } }
 	}
-	if (Dodge.bOn) { Pose.bAct = false; EvoScene::DodgePose(Dodge, Model.bJointed, Pose); }
+	if (Gait.Hover > 0.f) { Planted = -1; }	// someone who floats has no footsteps
+	if (Dodge.bOn) { Pose.bAct = false; EvoScene::DodgePose(Dodge, Model.bJointed, Pose); if (Gait.Hover > 0.f && Dodge.Way < 4) { Pose.Body.At.Z += Gait.Hover; } }
 	else if (!Model.bJointed && Act.Share > 0.f) { EvoScene::ActPose(Act, Pose); }
 	SetActorLocationAndRotation(Location, FRotator(0, YawDegrees, 0));
 	ApplyPose(Pose);
@@ -354,10 +355,10 @@ UPointLightComponent* AEvoArena::AddLight(const FVector& Location, const FLinear
 	return Light;
 }
 
-void AEvoArena::Build(float Radius, const FVector& Ember, const UEvoTables& Tables, EvoScene::EDress Dress)
+void AEvoArena::Build(float Radius, const FVector& Ember, const UEvoTables& Tables, EvoScene::EDress Dress, bool bWayIn)
 {
 	const EvoScene::FLook& Look = Tables.Look;
-	const EvoScene::FArena Made = EvoScene::BuildArena(Radius, FromWorld(Ember), Look, Dress);
+	const EvoScene::FArena Made = EvoScene::BuildArena(Radius, FromWorld(Ember), Look, Dress, bWayIn);
 	Show(Made.Model, Tables, 75.f);
 	Torches = Made.Torches;
 	EmberAt = Made.Ember;

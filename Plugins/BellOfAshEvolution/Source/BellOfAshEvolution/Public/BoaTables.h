@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "BoaRules.h"
+#include "BoaSound.h"
 #include "BoaTesters.h"
 #include "EvoMotion.h"
 #include "EvoTables.h"
@@ -120,6 +121,8 @@ struct BELLOFASHEVOLUTION_API FBoaBossesRow : public FTableRowBase
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Body;
 	/** Numbers of DT_BoaTuning that differ for this boss, such as BossHealth=640 */
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Tuning;
+	/** Which recorded weapon sound the boss swings with */
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Sound;
 };
 
 // Table: DT_BoaPlaces. One row for each boss: the room they are fought in
@@ -269,6 +272,8 @@ struct BELLOFASHEVOLUTION_API FBoaGaitsRow : public FTableRowBase
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") float Pace = 2.2f;
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") float Twitch = 0.f;
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") float Stoop = 0.f;
+	/** How far above the ground they float, in cm. 0 walks */
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") float Hover = 0;
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Note;
 };
 
@@ -390,6 +395,10 @@ struct BELLOFASHEVOLUTION_API FBoaWeaponsRow : public FTableRowBase
 	// Looks only, in degrees: how the weapon is held at rest
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") float RestYaw = 51.f;
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") float RestPitch = -31.f;
+	/** Row of DT_BoaArts: what this weapon can do that no other can. Empty is nothing */
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Art;
+	/** Which recorded weapon sound it swings with */
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Sound;
 };
 
 // Table: DT_BoaTuning
@@ -411,6 +420,47 @@ struct BELLOFASHEVOLUTION_API FBoaTextRow : public FTableRowBase
 	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Text;
 };
 
+// An enemy of the road. Table: DT_BoaFoes
+USTRUCT(BlueprintType)
+struct BELLOFASHEVOLUTION_API FBoaFoesRow : public FTableRowBase
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Title;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Model;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double Tall = 1.0;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double Health = 60.0;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double Radius = 11.0;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double Speed = 70.0;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double TurnRate = 4.0;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double Sees = 260.0;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double Near = 70.0;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double Poise = 1.0;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double Wait = 1.0;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") int32 Essence = 10;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Manner;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Body;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Note;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Sound;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") double Rises = 0.0;
+};
+
+// A place, a thing or a person on the road. Table: DT_BoaMap. The numbers are text because many cells are empty
+USTRUCT(BlueprintType)
+struct BELLOFASHEVOLUTION_API FBoaMapRow : public FTableRowBase
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Kind;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Title;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString X;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Y;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString X1;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Y1;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Face;
+	UPROPERTY(EditAnywhere, Category = "Bell of Ash") FString Text;
+};
+
 /** Adds the 17.3 tables to the shared ones. */
 UCLASS()
 class BELLOFASHEVOLUTION_API UBoaTables : public UEvoTables
@@ -418,7 +468,15 @@ class BELLOFASHEVOLUTION_API UBoaTables : public UEvoTables
 	GENERATED_BODY()
 
 public:
-	bool LoadFight(FName ClassRow, FName Difficulty, FName BuildRow = TEXT("Fresh"), FName InBossRow = TEXT("Ossric"));
+	bool LoadFight(FName ClassRow, FName Difficulty, FName BuildRow = TEXT("Fresh"), FName InBossRow = TEXT("Ossric"), bool bRoad = false);	// bRoad loads the way there as well as the fight
+	bool LoadRoad();
+	void Teach(const FString& Who, std::vector<Boa::FCombo>& To);
+	FString MapTitle(const std::string& Name) const { const FBoaMapRow* R = Places.Find(FString(UTF8_TO_TCHAR(Name.c_str()))); return R ? R->Title : FString(UTF8_TO_TCHAR(Name.c_str())); }
+	FString MapText(const std::string& Name) const { const FBoaMapRow* R = Places.Find(FString(UTF8_TO_TCHAR(Name.c_str()))); return R ? R->Text : FString(); }
+	TMap<FString, FBoaMapRow> Places;
+	Boa::FSoundBank Bank;	// recordings, off until they are imported. The sounds made in code play instead
+	std::string WeaponSound, BossSound;
+	std::vector<std::string> FoeSounds;
 	FString Say(const TCHAR* TextRow) const;
 	TArray<FName> RowNames(const TCHAR* Table) const;
 	FBoaPowersRow Powers[Boa::Powers];

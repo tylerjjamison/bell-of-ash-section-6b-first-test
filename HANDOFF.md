@@ -2,7 +2,12 @@
 
 Branch `claude/all-twenty` holds everything below. `main` is untouched and older.
 
-## Update, 26 December 2026 (latest): builds, paths, weapon arts, proportions
+## Update, 26 December 2026, night (latest): Unreal catches up, and a floating Shrimp
+- **Unreal:** the journey, its people, resting, raising stats, saving, talking and weapon arts are now in the Unreal code (`BoaGameJourney.inl`), and the tables it needs are loaded. It passes a check against a stand-in for Unreal's headers, with clang's shadow warnings on. **It has not been compiled in the real engine.** Start with `MAC-START.md`. This replaces every older note below that says Unreal does not compile on this branch.
+- **The Shrimp floats** a hand above the ground (`Hover` in `DT_BoaGaits.csv`), makes no footsteps, no longer rocks, and his staff reaches about 20% further (`DT_BoaMoves.csv`). Robot players on Hard, first try, against three bosses: 79% before, 82% after.
+- `claude/open-world` holds the start of the connected world: six places, doors, bell sites, thirteen new enemies. It does not build yet.
+
+## Update, 26 December 2026: builds, paths, weapon arts, proportions
 - **Tiers** (`Tier` in `DT_BoaClasses.csv`) are rarity and a colored letter, never power. The Deprived is D and starts with 7 in every stat.
 - **Seven stats:** Vigor, Endurance, Strength, Intelligence, Luck, Faith, Stillness. Old saves still open. Spells answer to Intelligence or Faith, whichever is stronger. Luck gives lucky blows and Essence. Faith strengthens flasks and makes parries heal. Stillness widens the parry and breaks stances sooner. Numbers are at the end of `DT_BoaTuning.csv`.
 - **Weapon letters** S to E for Strength, Intelligence, Faith and Luck in `DT_BoaWeapons.csv`. `Boa::Grade` in `BoaRules.h` says what each letter is worth.
@@ -86,7 +91,7 @@ This branch joins `claude/all-twenty` with the fighters made in Blender. Where t
 | Death, dropped Essence, ember menu, save and reload | Pass |
 | All 20 fighters: footsteps, footstep layer, weapon sounds | Pass |
 | Page crash (about 1 run in 3) | Fixed: 0 in 48 runs. The cause was a pointer kept to a moved model part |
-| Stand-in Unreal compile | **Fails** |
+| Stand-in Unreal compile | Pass (not the real engine) |
 
 ## Known bugs and gaps
 - The page is about 15 MB (26 MB with recordings), and nobody has measured its speed on a real graphics card. It lowers its own quality when it is slow.

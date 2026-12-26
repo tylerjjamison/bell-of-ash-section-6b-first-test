@@ -882,7 +882,7 @@ namespace Boa
 		if (B.Posture >= 100) { B.Posture = 0; Scythe = FScythe(); Go(EBoss::Broken); P.Riposte = C.T.BrokenRiposte; Say(EEvent::PostureBreak, B.X, B.Y, 0, true); }
 		else Go(EBoss::Reel);
 	}
-	void FSim::HitBoss(double D, bool bHeavy, bool bArt, double Posture)
+	void FSim::HitBoss(double D, bool bHard, bool bArt, double Posture)
 	{
 		const double A = std::atan2(B.Y - P.Y, B.X - P.X);
 		if (B.State == EBoss::Shift || B.State == EBoss::Flood) { Say(EEvent::Block, B.X, B.Y, A); return; }
@@ -897,7 +897,7 @@ namespace Boa
 		if (B.Kind >= 0 && KindOf(B).Manner == EManner::Shield && B.bActive && P.Riposte <= 0 && (B.State == EBoss::Idle || B.State == EBoss::Rest) && std::fabs(Wrap(std::atan2(P.Y - B.Y, P.X - B.X) - B.Face)) < 1.15)
 		{
 			// His shield takes it. Heavy blows wear it down
-			Stop = C.T.StopLight; P.Recoil = C.T.RecoilHeavy; B.Posture += (bHeavy ? 38 : 9) / KindOf(B).Poise; Say(EEvent::Shielded, B.X - std::cos(A) * B.Radius, B.Y - std::sin(A) * B.Radius, A, bHeavy);
+			Stop = C.T.StopLight; P.Recoil = C.T.RecoilHeavy; B.Posture += (bHard ? 38 : 9) / KindOf(B).Poise; Say(EEvent::Shielded, B.X - std::cos(A) * B.Radius, B.Y - std::sin(A) * B.Radius, A, bHard);
 			if (B.Posture >= 100) { B.Posture = 0; Go(EBoss::Broken); P.Riposte = C.T.BrokenRiposte; Say(EEvent::PostureBreak, B.X, B.Y, 0, true); }
 			return;
 		}
@@ -922,26 +922,26 @@ namespace Boa
 			if (C.Trait == ETrait::Gorge && P.State == EPlayer::Heavy && P.Gorge > 0) { D += P.Gorge; P.Gorge = 0; }
 			if (C.Trait == ETrait::Charge && P.State == EPlayer::Heavy) Extra += C.T.ChargePosture * Charged();
 			if (P.Fury > 0) D *= 1 + P.FuryMore;
-			if (P.Riposte > 0) { D *= C.Weapon.Riposte; P.Riposte = 0; bHeavy = true; Say(EEvent::Riposte, B.X, B.Y, A, true); }
+			if (P.Riposte > 0) { D *= C.Weapon.Riposte; P.Riposte = 0; bHard = true; Say(EEvent::Riposte, B.X, B.Y, A, true); }
 			D *= 1 + C.T.HeatHarder * Gift(EPrinciple::Heat) + C.T.AngerHarder * Gift(EPrinciple::Anger) * (1 - P.HP / MaxHP());
 			if (Has(EPrinciple::Fire)) { B.Burn = C.T.FireBurnTime; B.BurnDamage = C.T.FireBurn * ArtPower() * Gift(EPrinciple::Fire); }
-			P.Focus = std::min(MaxFocus(), P.Focus + (bHeavy ? C.T.FocusHeavy : C.T.FocusLight) * (1 + C.T.EssenceFocus * Gift(EPrinciple::Essentialism)));
-			P.Recoil = bHeavy ? C.T.RecoilHeavy : C.T.RecoilLight;
+			P.Focus = std::min(MaxFocus(), P.Focus + (bHard ? C.T.FocusHeavy : C.T.FocusLight) * (1 + C.T.EssenceFocus * Gift(EPrinciple::Essentialism)));
+			P.Recoil = bHard ? C.T.RecoilHeavy : C.T.RecoilLight;
 			if (Over(C.Luck) > 0 && Rand() < std::min(C.T.LuckMost, C.T.LuckChance * Over(C.Luck))) { D *= C.T.LuckDamage; Say(EEvent::Backstab, B.X, B.Y, A); }
 		}
 		if (C.Trait == ETrait::Glass) D *= C.T.GlassGiven;
 		if (C.Foe == EFoe::Oracle) D = Digest(D, bArt, Extra);
-		Stop = bHeavy ? C.T.StopHeavy : C.T.StopLight;
-		Say(EEvent::Hit, B.X - std::cos(A) * C.T.BossRadius * .8, B.Y - std::sin(A) * C.T.BossRadius * .8, A, bHeavy);
+		Stop = bHard ? C.T.StopHeavy : C.T.StopLight;
+		Say(EEvent::Hit, B.X - std::cos(A) * C.T.BossRadius * .8, B.Y - std::sin(A) * C.T.BossRadius * .8, A, bHard);
 		// A heavy blow before the first toll hushes the bell
-		if (B.State == EBoss::Toll && bHeavy && !B.Did && !bArt)
+		if (B.State == EBoss::Toll && bHard && !B.Did && !bArt)
 		{
 			HurtBoss(D, 0);
 			if (B.bAlive && B.State == EBoss::Toll) { Interrupt(C.T.PostureHush); Say(EEvent::Hush, B.X, B.Y); }
 			return;
 		}
 		if (!bArt) Struck(D);
-		HurtBoss(D, bArt ? Posture + Extra : (bHeavy ? C.T.PostureHeavy : C.T.PostureLight) * C.Weapon.Posture * (1 + C.T.ColdPosture * Gift(EPrinciple::Cold)) + Extra);
+		HurtBoss(D, bArt ? Posture + Extra : (bHard ? C.T.PostureHeavy : C.T.PostureLight) * C.Weapon.Posture * (1 + C.T.ColdPosture * Gift(EPrinciple::Cold)) + Extra);
 	}
 	void FSim::HurtBoss(double D, double Posture)
 	{

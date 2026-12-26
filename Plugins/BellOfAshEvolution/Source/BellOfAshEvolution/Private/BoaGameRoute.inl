@@ -12,10 +12,10 @@ EvoScene::FGait ABoaPawn::FoeGait(int32 Kind)
 	const float* R = Rows[Kind]; EvoScene::FGait G; G.Stride = R[0]; G.Knee = R[1]; G.Bob = R[2]; G.Sway = R[3]; G.Twist = R[4]; G.Lean = R[5]; G.Arm = R[6]; G.Elbow = R[7]; G.Cadence = R[8]; return G;
 }
 
-FVector ABoaPawn::FoeAt(int32 Foe) const
+FVector ABoaPawn::FoeAt(int32 Who) const
 {
-	for (int32 I = 0; I < Bodies.Num(); ++I) { if (Bodies[I].Foe == Foe && Bodies[I].bPlaced) { return Bodies[I].At; } }
-	const Boa::FBoss& F = Sim.Foes[static_cast<size_t>(Foe)]; return BoaLook::At(F.X, F.Y);
+	for (int32 I = 0; I < Bodies.Num(); ++I) { if (Bodies[I].Foe == Who && Bodies[I].bPlaced) { return Bodies[I].At; } }
+	const Boa::FBoss& F = Sim.Foes[static_cast<size_t>(Who)]; return BoaLook::At(F.X, F.Y);
 }
 FVector ABoaPawn::LockedAt() const { return Sim.LockOn >= 0 && Sim.LockOn < static_cast<int32>(Sim.Foes.size()) ? FoeAt(Sim.LockOn) : BossAt; }
 float ABoaPawn::LockedTall() const { return Sim.LockOn >= 0 ? 125.f : Sim.C.Foe == Boa::EFoe::Vesna ? 112.f : Sim.C.Foe == Boa::EFoe::Jailer ? 165.f : 190.f; }
@@ -145,7 +145,7 @@ void ABoaPawn::ShowFoes(float Dt)
 		if (!U.bPlaced) { U.At = At; U.bPlaced = true; }
 		V.Gait = FoeGait(U.Kind);
 		const Boa::FStrike* S = bBlow ? &Sim.C.Strikes[static_cast<size_t>(F.String[static_cast<size_t>(F.Index)])] : nullptr; const float Wind = S ? FMath::Max(0.05f, static_cast<float>(Sim.StrikeWindUp(F))) : 1.f;
-		ShowFigure(U, V, F, S, Wind, At, FName(FoeModel(U.Kind)), Dt);
+		ShowFigure(U, V, F, S, Wind, At, FName(UTF8_TO_TCHAR(FoeModel(U.Kind))), Dt);
 		if (S) { ShowTell(F, *S, Wind, At); }
 		if (F.bAlive && Sim.P.Riposte > 0.0 && F.State == Boa::EBoss::Reel) { Ring(At, 60.f + 5.f * FMath::Sin(Clock * 14.f), 8.f, BoaLook::Gold, 4.f); }
 		if (F.bAlive && F.State == Boa::EBoss::Broken) { Ring(At, 56.f, 6.f, BoaLook::Gold, 3.f); }

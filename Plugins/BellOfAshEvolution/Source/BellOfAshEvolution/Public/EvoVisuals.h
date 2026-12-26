@@ -139,7 +139,7 @@ class BELLOFASHEVOLUTION_API AEvoArena : public AEvoModelActor
 	GENERATED_BODY()
 
 public:
-	void Build(float Radius, const FVector& Ember, const UEvoTables& Tables, EvoScene::EDress Dress = EvoScene::EDress::Bells);
+	void Build(float Radius, const FVector& Ember, const UEvoTables& Tables, EvoScene::EDress Dress = EvoScene::EDress::Bells, bool bWayIn = false);	// bWayIn leaves the passage open for the road
 	/** The colors of one place, from DT_BoaPlaces */
 	void Tone(const FLinearColor& Glass, const FLinearColor& GlassDeep, const FLinearColor& FogColor, const FLinearColor& SunColor, const FLinearColor& SkyColor, const FLinearColor& Stone);
 	void Breathe(AEvoFx& Fx, const EvoScene::FLook& Look, const FLinearColor& Mood, float MoodAmount, float Time);

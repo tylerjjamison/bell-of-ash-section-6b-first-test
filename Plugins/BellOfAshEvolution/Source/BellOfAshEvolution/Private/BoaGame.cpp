@@ -1,4 +1,5 @@
 #include "BoaGame.h"
+#include <algorithm>
 #include "BoaTables.h"
 #include "Camera/CameraComponent.h"
 #include "CanvasItem.h"
@@ -8,8 +9,11 @@
 #include "EvoVisuals.h"
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
+#include "Misc/App.h"
 #include "Misc/CommandLine.h"
+#include "Misc/FileHelper.h"
 #include "Misc/Parse.h"
+#include "Misc/Paths.h"
 
 namespace BoaLook
 {
@@ -54,13 +58,15 @@ void ABoaPawn::BeginPlay()
 {
 	Super::BeginPlay();
 	Tables = NewObject<UBoaTables>(this);
-	bReady = Tables->LoadFight(StartingClass, Difficulty, Build, StartingBoss);
+	bAutoplay = FParse::Param(FCommandLine::Get(), TEXT("BoaAutoplay"));
+	bRoad = bJourney && bBuildArena && !bAutoplay;	// the check fights two bosses first, then walks the road
+	bReady = Tables->LoadFight(StartingClass, Difficulty, bRoad ? FName(TEXT("Fresh")) : Build, bRoad ? FName(TEXT("Jailer")) : StartingBoss, bRoad);
 	for (const FString& Problem : Tables->Problems) { UE_LOG(LogTemp, Error, TEXT("Bell of Ash: %s"), *Problem); }
 	if (!bReady) { return; }
 	Sim.C = Tables->Fight;
+	if (bRoad) { SetOut(); }
 	Sim.Reset(static_cast<unsigned>(FMath::Rand()) + 1u);
-	Sim.Points = FMath::Clamp(StartingEvolutions, 0, 3);
-	bAutoplay = FParse::Param(FCommandLine::Get(), TEXT("BoaAutoplay"));
+	if (!bRoad) { Sim.Points = FMath::Clamp(StartingEvolutions, 0, 3); }
 
 	UWorld* World = GetWorld();
 	const FVector Lantern = BoaLook::At(Sim.C.T.StartX - 45.0, Boa::Room.Y - 62.0);
@@ -79,10 +85,12 @@ void ABoaPawn::BeginPlay()
 	}
 	SpawnHero();
 	SpawnBoss();
+	SpawnRoad();
 
 	HeroAt = HeroWas = BoaLook::At(Sim.P.X, Sim.P.Y);
 	BossAt = BossWas = BoaLook::At(Sim.B.X, Sim.B.Y);
-	Banner(Tables->Hero.Title, Tables->Hero.Line, Magic);
+	Banner(Tables->Hero.Title, bRoad ? Tables->Hero.Stake : Tables->Hero.Line, Magic);
+	if (bRoad && !Sim.J.bBell) { Say(TEXT("Objective")); }
 	FString Asked;
 	if (FParse::Value(FCommandLine::Get(), TEXT("BoaTester="), Asked)) { Playtester = FName(*Asked); }
 	SetPlaytester(bAutoplay && Playtester.IsNone() ? FName(TEXT("Veteran")) : Playtester);
@@ -119,7 +127,7 @@ void ABoaPawn::SpawnArena()
 	const FBoaPlacesRow& Place = Tables->Place;
 	const auto Hex = [](const FString& Text) { return FLinearColor(FColor::FromHex(Text)); };
 	Arena = GetWorld()->SpawnActor<AEvoArena>();
-	Arena->Build(static_cast<float>(Boa::Room.R * BoaLook::Scale), BoaLook::At(Sim.C.T.StartX - 45.0, Boa::Room.Y - 62.0), *Tables, EvoScene::FindDress(TCHAR_TO_UTF8(*Place.Dress)));
+	Arena->Build(static_cast<float>(Boa::Room.R * BoaLook::Scale), BoaLook::At(Sim.C.T.StartX - 45.0, Boa::Room.Y - 62.0), *Tables, EvoScene::FindDress(TCHAR_TO_UTF8(*Place.Dress)), bRoad);
 	Arena->Tone(Hex(Place.GlassHex), Hex(Place.GlassDeepHex), Hex(Place.FogHex), Hex(Place.SunHex), Hex(Place.SkyHex), Hex(Place.StoneHex));
 }
 
@@ -161,14 +169,15 @@ void ABoaPawn::SwapBuild()
 void ABoaPawn::Restart(FName ClassRow, FName BuildRow, FName BossRow)
 {
 	const FName Was = Tables->HeroRow, BossWasRow = Tables->BossRow;
-	if (!Tables->LoadFight(ClassRow, Difficulty, BuildRow, BossRow))
+	if (!Tables->LoadFight(ClassRow, Difficulty, bRoad ? FName(TEXT("Fresh")) : BuildRow, BossRow, bRoad))
 	{
 		for (const FString& Problem : Tables->Problems) { UE_LOG(LogTemp, Error, TEXT("Bell of Ash: %s"), *Problem); }
-		bReady = Tables->LoadFight(Was, Difficulty, Build, BossWasRow);
+		bRoad = Sim.C.Map.bOn; bRebuild = false;
+		bReady = Tables->LoadFight(Was, Difficulty, bRoad ? FName(TEXT("Fresh")) : Build, BossWasRow, bRoad);
 		return;
 	}
 	// A new build or boss keeps your evolutions. A new class starts its own path.
-	const bool bSame = ClassRow == Was;
+	const bool bSame = ClassRow == Was && !bRoad && !Sim.C.Map.bOn;
 	const std::vector<Boa::FEvolution> Path = Sim.C.Path;
 	const Boa::EArt Chosen = Sim.Chosen;
 	const Boa::EPrinciple Free = Sim.Free;
@@ -177,18 +186,30 @@ void ABoaPawn::Restart(FName ClassRow, FName BuildRow, FName BossRow)
 	const bool bGift = bSame && Sim.bBossGift;
 	const int32 Found = bSame ? Sim.FlasksFound : 0, Brew = bSame ? Sim.Brew : 0;
 	const Boa::EPrinciple GiftOf = Sim.GiftOf;
-	Build = BuildRow;
+	if (!bRoad) { Build = BuildRow; }
 	Sim = Boa::FSim();
 	Sim.C = Tables->Fight;
 	if (bSame) { Sim.C.Path = Path; Sim.Chosen = Chosen; Sim.Free = Free; Sim.Signed = Signed; }
 	Sim.Points = Points; Sim.bBossGift = bGift; Sim.GiftOf = GiftOf; Sim.FlasksFound = Found; Sim.Brew = Brew;
+	if (bRoad) { SetOut(); }
 	Sim.Reset(static_cast<unsigned>(FMath::Rand()) + 1u);
 	HeroAt = HeroWas = BoaLook::At(Sim.P.X, Sim.P.Y); BossAt = BossWas = BoaLook::At(Sim.B.X, Sim.B.Y);
 	Rises.Reset(); ClearEffects(); BossDeadFor = 0.f; Yaw = 0.f; Pitch = 0.2f; bCameraPlaced = false;
-	if (!bSame) { SpawnHero(); }
-	if (BossRow != BossWasRow) { SpawnArena(); SpawnBoss(); }
+	if (ClassRow != Was) { SpawnHero(); }
+	if (BossRow != BossWasRow || bRebuild) { SpawnArena(); SpawnBoss(); }
+	if (bRebuild) { SpawnRoad(); }
+	bRebuild = false; LandPose.Reach = Sim.J.bBell ? 325.f : 0.f;
 	RefreshMagic();
 }
+// The journey this fighter has saved, or the first step of a new one
+void ABoaPawn::SetOut()
+{
+	Sim.Points = 0; Sim.FlasksFound = Sim.Brew = 0; Sim.Dropped = 0;
+	LoadJourney();
+	for (int32 I = 0; I < 3; ++I) { Sim.Owed(); }
+	DeedsSeen = Sim.J.Deeds; bEndSeen = Sim.J.bEnd; StoryPages.Reset(); bResting = false; TaleWait = 0.f; AreaTitle.Reset();
+}
+void ABoaPawn::EndPlay(const EEndPlayReason::Type Reason) { if (bReady) { SaveJourney(); } Super::EndPlay(Reason); }
 void ABoaPawn::ClearEffects() { Bodies.Reset(); Cuts.Reset(); Spikes.Reset(); Cracks.Reset(); Trail.Reset(); Pulses.Reset(); Slashes.Reset(); }
 // Your color is the power you chose last
 void ABoaPawn::RefreshMagic() { Magic = Tables->PowerColor(Sim.Lead()); }
@@ -252,11 +273,13 @@ void ABoaPawn::Tick(float DeltaSeconds)
 	Super::Tick(DeltaSeconds);
 	if (!bReady) { return; }
 	const float Dt = FMath::Min(DeltaSeconds, 0.1f);
-	Clock += Dt; MessageAge += Dt; BannerAge += Dt;
+	Clock += Dt; MessageAge += Dt; BannerAge += Dt; RestAge = bResting ? RestAge + Dt : 0.f;
 	ReadInput(Dt);
 	if (bAutoplay) { Autoplay(); }
 
-	Accumulator += Dt;
+	WatchTales(Dt);
+	if (bSaveSoon) { SaveJourney(); }
+	if (StoryPages.Num() > 0) { Accumulator = 0.f; } else { Accumulator += Dt; }	// the world waits while they talk
 	while (Accumulator >= Boa::Step)
 	{
 		Accumulator -= static_cast<float>(Boa::Step);
@@ -268,15 +291,22 @@ void ABoaPawn::Tick(float DeltaSeconds)
 	const float Between = Accumulator / static_cast<float>(Boa::Step);
 	HeroAt = FMath::Lerp(HeroWas, BoaLook::At(Sim.P.X, Sim.P.Y), Between);
 	BossAt = FMath::Lerp(BossWas, BoaLook::At(Sim.B.X, Sim.B.Y), Between);
+	if ((BoaLook::At(Sim.P.X, Sim.P.Y) - HeroWas).Size() > 400.0) { HeroAt = HeroWas = BoaLook::At(Sim.P.X, Sim.P.Y); bCameraPlaced = false; }	// woke somewhere else
+	for (int32 I = 0; I < Bodies.Num(); ++I) { if (Bodies[I].Foe >= static_cast<int32>(Sim.Foes.size())) { Bodies[I].Foe = -1; Bodies[I].bPlaced = false; } }
 	SetActorLocation(HeroAt);
 
 	const float Moving = Sim.Stop > 0.0 ? 0.f : Dt;	// bodies freeze during a hit stop
 	ShowHero(Moving);
 	ShowBoss(Moving * (Sim.P.Breath > 0.0 ? static_cast<float>(Sim.C.T.BreathSlow) : 1.f));
 	ShowLamp(Dt);
+	ShowFoes(Moving);
 	ShowTells();
 	ShowMagic(Dt);
 	ShowGround(Dt);
+	ShowWorld(Dt);
+	ShowRoadLights(Dt);
+	if (Land && Sim.C.Map.bOn) { LandPose.Trail = Tables->Look.BannerSway; Land->ApplyPose(LandPose); }
+	HearAll();
 	if (Arena) { Arena->Breathe(*Fx, Tables->Look, Magic, Calm * Tables->Look.MoodShift, Clock); }
 	if (bBuildArena)
 	{
@@ -301,7 +331,8 @@ unsigned ABoaPawn::TouchButtons() const
 	unsigned Shown = Boa::FightTouches;
 	Shown |= Bit(ETouch::Switch);
 	if (Sim.Stage() > 0 && !Sim.C.bBook) { Shown |= Bit(ETouch::Magic2); }
-	if (Sim.NearLantern()) { Shown |= Bit(ETouch::Rest) | Bit(ETouch::Class) | Bit(ETouch::Build) | Bit(ETouch::Evolve) | Bit(ETouch::Boss) | Bit(ETouch::Watch); }
+	if (Sim.C.Map.bOn) { if (bResting) { return Bit(ETouch::Close) | Bit(ETouch::Evolve) | Bit(ETouch::Class) | Bit(ETouch::Boss); } if (StoryPages.Num() > 0) { return 0; } if (Sim.EmberNear() >= 0 || Sim.BellNear() || Sim.NoteNear() >= 0 || Sim.TaleNow() != Boa::ETale::None) { Shown |= Bit(ETouch::Rest); } }
+	else if (Sim.NearLantern()) { Shown |= Bit(ETouch::Rest) | Bit(ETouch::Class) | Bit(ETouch::Build) | Bit(ETouch::Evolve) | Bit(ETouch::Boss) | Bit(ETouch::Watch); }
 	return Shown;
 }
 void ABoaPawn::ReadTouch(const APlayerController& PC)
@@ -327,7 +358,7 @@ void ABoaPawn::ReadTouch(const APlayerController& PC)
 	bFingers = bDown || bFingerWasDown;	// one frame longer, for a click that Unreal makes from a touch
 	bFingerWasDown = bDown;
 	if (bDown) { bTouch = true; }
-	Touch.Step(Fingers, TouchWide, TouchMargin, TouchButtons(), !bEvolving, static_cast<float>(FApp::GetDeltaTime()));
+	Touch.Step(Fingers, TouchWide, TouchMargin, TouchButtons(), !bEvolving && !bResting && StoryPages.Num() == 0, static_cast<float>(FApp::GetDeltaTime()));
 }
 void ABoaPawn::ReadInput(float DeltaSeconds)
 {
@@ -359,8 +390,9 @@ void ABoaPawn::ReadInput(float DeltaSeconds)
 
 	if (Pressed(EKeys::H)) { bShowHelp = !bShowHelp; }
 	if (bEvolving && !CanSwap()) { bEvolving = false; }
-	if (bEvolving) { EvolutionInput(); return; }
+	if (bEvolving) { EvolutionInput(); bSaveSoon |= !bEvolving; return; }
 	if (!TesterTitle.IsEmpty()) { return; }
+	if (StoryInput() || RestInput()) { return; }
 	const float Ahead = (Down(EKeys::W) ? 1.f : 0.f) - (Down(EKeys::S) ? 1.f : 0.f) + Stick(EKeys::Gamepad_LeftY) + Touch.Ahead;
 	const float Side = (Down(EKeys::D) ? 1.f : 0.f) - (Down(EKeys::A) ? 1.f : 0.f) + Stick(EKeys::Gamepad_LeftX) + Touch.Side;
 	Sim.MoveX = FMath::Cos(Yaw) * Ahead - FMath::Sin(Yaw) * Side;
@@ -375,9 +407,15 @@ void ABoaPawn::ReadInput(float DeltaSeconds)
 	if (Touch.Pressed(Boa::ETouch::Shoot) || Pressed(EKeys::R) || Pressed(EKeys::Gamepad_LeftThumbstick)) { Sim.Press(Boa::EAct::Shot); }
 	if (Touch.Pressed(Boa::ETouch::Flask) || Pressed(EKeys::F) || Pressed(EKeys::Gamepad_FaceButton_Top)) { Sim.Press(Boa::EAct::Flask); }
 	if (Touch.Pressed(Boa::ETouch::Lock) || Pressed(EKeys::Q) || Pressed(EKeys::MiddleMouseButton) || Pressed(EKeys::Gamepad_RightThumbstick)) { Sim.ToggleLock(); }
-	if ((Pressed(EKeys::E) || Pressed(EKeys::Gamepad_FaceButton_Bottom) || Touch.Pressed(Boa::ETouch::Rest)) && Sim.Rest()) { bCameraPlaced = false; HandleEvents(); }
+	if (Pressed(EKeys::G) || Pressed(EKeys::Gamepad_DPad_Right)) { Sim.Press(Boa::EAct::Art); }	// what this weapon can do that no other can
+	if (Pressed(EKeys::E) || Pressed(EKeys::Gamepad_FaceButton_Bottom) || Touch.Pressed(Boa::ETouch::Rest))
+	{
+		if (Sim.C.Map.bOn) { UseHere(); if (bResting || StoryPages.Num() > 0) { return; } }
+		else if (Sim.Rest()) { bCameraPlaced = false; HandleEvents(); }
+	}
+	if (!Sim.C.Map.bOn && CanSwap() && bBuildArena && (Pressed(EKeys::M) || Pressed(EKeys::Gamepad_Special_Right))) { SwapRoad(); return; }
 	if (Pressed(EKeys::B)) { Yaw += UE_PI; Sim.bLock = false; }
-	const bool bWasAtLantern = CanSwap();	// there the same keys do something else
+	const bool bWasAtLantern = CanSwap() && !Sim.C.Map.bOn;	// there the same keys do something else
 	if (bWasAtLantern)
 	{
 		// At the lantern these change who you are
@@ -412,9 +450,18 @@ void ABoaPawn::Autoplay()
 	if (Clock > 35.f && !bSwapped) { bSwapped = true; SwapClass(); SwapBoss(); }
 	// Fire for the first class, Cold for the second, so the pictures show evolved magic
 	if (Sim.Points > 0 && Sim.NearLantern()) { EvoPick = static_cast<int32>(bSwapped ? Boa::EPrinciple::Cold : Boa::EPrinciple::Fire); TakeEvolution(false); }
+	if (Clock > 52.f && !bAutoRoad && bBuildArena)
+	{
+		// The last part walks the road, so its models, enemies and lights are checked too
+		bAutoRoad = true; SetPlaytester(FName()); SwapRoad();
+		if (!Sim.C.Map.bOn || Crowd.Num() == 0 || !Land) { UE_LOG(LogTemp, Error, TEXT("Bell of Ash: the road did not open")); PC->ConsoleCommand(TEXT("quit")); bAutoplay = false; return; }
+		RoadFrom = HeroAt;
+	}
+	if (bAutoRoad) { Sim.MoveX = 1.0; Sim.MoveY = 0.0; Yaw = 0.f; }
+	if (Clock > 70.f && bAutoRoad && (HeroAt - RoadFrom).Size() < 100.0) { UE_LOG(LogTemp, Error, TEXT("Bell of Ash: nobody walked on the road")); PC->ConsoleCommand(TEXT("quit")); bAutoplay = false; return; }
 	if (Clock > 70.f)
 	{
-		UE_LOG(LogTemp, Display, TEXT("BELL OF ASH AUTOPLAY OK. %s as %s. Health %.0f, %s %.0f, phase %d"), *TesterTitle, *Tables->Hero.Title, Sim.P.HP, *Tables->Boss.Title, Sim.B.HP, Sim.B.Phase);
+		UE_LOG(LogTemp, Display, TEXT("BELL OF ASH AUTOPLAY OK. The road and two bosses, as %s. Health %.0f, %s %.0f, phase %d"), *Tables->Hero.Title, Sim.P.HP, *Tables->Boss.Title, Sim.B.HP, Sim.B.Phase);
 		PC->ConsoleCommand(TEXT("quit"));
 		bAutoplay = false;
 	}
@@ -918,6 +965,11 @@ void ABoaPawn::StandUp(float Dt)
 
 void ABoaPawn::ShowHero(float Dt)
 {
+	if (Tables->Gait.Hover > 0.f && Sim.P.State != Boa::EPlayer::Dead)
+	{
+		// The ground under someone who floats ripples like water
+		for (int32 I = 0; I < 2; ++I) { const float K = FMath::Frac(Clock * 0.45f + I * 0.5f); Ring(HeroAt, 12.f + 40.f * K, 1.6f * (1.f - K) + 0.2f, Tables->PowerColor(Boa::EPrinciple::Water), 1.1f * (1.f - K)); }
+	}
 	const Boa::FPlayer& P = Sim.P;
 	const float T = static_cast<float>(P.T);
 	const float RestYaw = Tables->Weapon.RestYaw, RestPitch = Tables->Weapon.RestPitch;
@@ -1668,21 +1720,21 @@ void ABoaPawn::ShowMagic(float Dt)
 			if (F.Sign >= 0)
 			{
 				// Theirs: something falls, or something comes up
-				const Boa::FSign& Own = Sim.C.Signs[static_cast<size_t>(F.Sign)]; const FString Look = Tables->SpellLook(Own); const FLinearColor Color = Tables->SpellColor(Own); const FVector Spot = BoaLook::At(F.X, F.Y); const float R = static_cast<float>(F.R) * static_cast<float>(BoaLook::Scale);
+				const Boa::FSign& Own = Sim.C.Signs[static_cast<size_t>(F.Sign)]; const FString Shape = Tables->SpellLook(Own); const FLinearColor Hue = Tables->SpellColor(Own); const FVector Spot = BoaLook::At(F.X, F.Y); const float R = static_cast<float>(F.R) * static_cast<float>(BoaLook::Scale);
 				if (F.T < 0.0)
 				{
 					if (Own.Kind == Boa::EKind::Rain && F.T > -0.45)
 					{
-						const float K = 1.f + static_cast<float>(F.T) / 0.45f, Big = Look == TEXT("Sun") ? 34.f : 12.f; Ring(Spot, R * K, 5.f, Color, 2.f + 3.f * K);
-						EvoScene::FV3 Size; Size.X = Size.Y = Big * (Look == TEXT("Sun") ? 1.f : 0.6f); Size.Z = Big * (Look == TEXT("Sun") ? 1.f : 1.6f); EvoScene::FTurn Turn; Turn.Yaw = Clock * 300.f; Fx->Batch(Color, 10.f).Gem(BoaLook::Scene(Spot + FVector(0, 0, 30.f + 620.f * (1.f - K * K))), Size, Turn);
+						const float K = 1.f + static_cast<float>(F.T) / 0.45f, Big = Shape == TEXT("Sun") ? 34.f : 12.f; Ring(Spot, R * K, 5.f, Hue, 2.f + 3.f * K);
+						EvoScene::FV3 Size; Size.X = Size.Y = Big * (Shape == TEXT("Sun") ? 1.f : 0.6f); Size.Z = Big * (Shape == TEXT("Sun") ? 1.f : 1.6f); EvoScene::FTurn Turn; Turn.Yaw = Clock * 300.f; Fx->Batch(Hue, 10.f).Gem(BoaLook::Scene(Spot + FVector(0, 0, 30.f + 620.f * (1.f - K * K))), Size, Turn);
 					}
 					continue;
 				}
 				if (F.T < Boa::Step * 2.5 && Dt > 0.f)
 				{
-					const bool bBone = Look == TEXT("Bone"); const FLinearColor Made = bBone ? Tables->Palette.Colors[EvoScene::S_Bone] : Look == TEXT("Bronze") ? Tables->Palette.Colors[EvoScene::S_Bronze] : Color;
-					Eruption(Spot, R * 0.8f, Look == TEXT("Geyser") ? 7 : 5, bBone ? 130.f : Look == TEXT("Geyser") ? 150.f : 70.f, Made, bBone ? 0.f : Look == TEXT("Bronze") ? 1.f : 4.f, false); Shake = FMath::Max(Shake, 4.f);
-					Fx->Burst(Spot + FVector(0, 0, 14), FVector(0, 0, 1), 9, 520.f, 0.6f, 5.f, 0.6f, Color, 7.f);
+					const bool bBone = Shape == TEXT("Bone"); const FLinearColor Made = bBone ? Tables->Palette.Colors[EvoScene::S_Bone] : Shape == TEXT("Bronze") ? Tables->Palette.Colors[EvoScene::S_Bronze] : Hue;
+					Eruption(Spot, R * 0.8f, Shape == TEXT("Geyser") ? 7 : 5, bBone ? 130.f : Shape == TEXT("Geyser") ? 150.f : 70.f, Made, bBone ? 0.f : Shape == TEXT("Bronze") ? 1.f : 4.f, false); Shake = FMath::Max(Shake, 4.f);
+					Fx->Burst(Spot + FVector(0, 0, 14), FVector(0, 0, 1), 9, 520.f, 0.6f, 5.f, 0.6f, Hue, 7.f);
 				}
 				if (Own.Power == Boa::EPrinciple::Water || Own.Power == Boa::EPrinciple::Cold) { continue; }
 			}
@@ -1898,6 +1950,7 @@ void ABoaPawn::UpdateCamera(float Dt)
 
 #include "BoaGameRoute.inl"
 #include "BoaGameSound.inl"
+#include "BoaGameJourney.inl"
 // ---------- For Blueprints ----------
 FName ABoaPawn::GetHeroState() const
 {
@@ -1978,10 +2031,11 @@ void ABoaHUD::DrawHUD()
 	}
 	if (Sim.bLock && !B.bUnder)
 	{
-		const FVector Screen = Project(BoaLook::At(B.X, B.Y, Sim.C.Foe == Boa::EFoe::Vesna ? 112.0 : 190.0));
+		const FVector Screen = Project(Pawn->LockedAt() + FVector(0, 0, Pawn->LockedTall()));
 		if (Screen.Z > 0.0) { DrawRect(FLinearColor(1.f, 1.f, 1.f, 0.9f), static_cast<float>(Screen.X) - 4.f * U, static_cast<float>(Screen.Y) - 4.f * U, 8 * U, 8 * U); }
 	}
-	if (Sim.NearLantern() && !bTouch) { Text(Pawn->Tables->Say(B.bAlive ? TEXT("Rest") : TEXT("Again")), Wide * 0.5f, 800, 28, Gold, true); if (Pawn->CanSwap()) { Text(Pawn->Tables->Say(TEXT("Swap")), Wide * 0.5f, 834, 28, Gold, true); } }
+	if (Sim.C.Map.bOn) { DrawRoad(*Pawn, Wide); }
+	if (Sim.NearLantern() && !bTouch && !Sim.C.Map.bOn) { Text(Pawn->Tables->Say(B.bAlive ? TEXT("Rest") : TEXT("Again")), Wide * 0.5f, 800, 28, Gold, true); if (Pawn->CanSwap()) { Text(Pawn->Tables->Say(TEXT("Swap")), Wide * 0.5f, 834, 28, Gold, true); } }
 	if (!Pawn->TesterTitle.IsEmpty())
 	{
 		Text(FString::Printf(TEXT("%s: %s     Deaths %d"), *Pawn->Tables->Say(TEXT("Watching")), *Pawn->TesterTitle, Pawn->Tester.Deaths), Edge, 196, 24, Gold);
@@ -1996,11 +2050,12 @@ void ABoaHUD::DrawHUD()
 		Text(Pawn->BannerText, Wide * 0.5f, 316, 72, Main, true); Text(Pawn->BannerSub, Wide * 0.5f, 402, 28, Sub, true);
 	}
 	if (bTouch) { DrawTouch(*Pawn); return; }
+	if (Pawn->bResting || Pawn->StoryPages.Num() > 0) { return; }
 	if (!Pawn->bShowHelp) { Text(TEXT("H  Keys"), Wide - 160.f, 50, 22, Dim); return; }
 	const FString Magic = Sim.C.bBook ? FString(TEXT("1, 2, 3  Your spells        X  Last spell        R  Shoot")) : Sim.Stage() > 0 ? FString::Printf(TEXT("X  %s     C  %s     R  Shoot"), *Pawn->Tables->ArtName(Sim, Sim.Held().Art), *Pawn->Tables->ArtName(Sim, Sim.Next())) : FString::Printf(TEXT("X  %s        R  Shoot"), *Pawn->Tables->ArtName(Sim, Sim.Held().Art));
 	const TCHAR* Lines[] = {
 		TEXT("WASD  Move        Mouse  Camera"), TEXT("Left click / J  Attack (three-hit chain)"), TEXT("Right click / K  Strong attack"), TEXT("Shift  Guard. Just in time: parry"),
-		TEXT("Space  Dodge. Hold: sprint"), TEXT("Q / middle click  Lock on"), *Magic, TEXT("F  Flask        E  Rest at the lantern"), TEXT("At the lantern:  C  Class   V  Build   T  Evolve   N  Boss"), TEXT("T  Next spell        C  Cast the next one"), TEXT("P  Watch a playtester"), TEXT(""),
+		TEXT("Space  Dodge. Hold: sprint"), TEXT("Q / middle click  Lock on"), *Magic, TEXT("G  Weapon art      F  Flask"), TEXT("E  Rest, speak, read, ring"), Sim.C.Map.bOn ? TEXT("At an ember: levels, powers, fighters") : TEXT("Lantern:  C Class  V Build  T Evolve  N Boss  M Journey"), TEXT("T  Next spell        C  Cast the next one"), TEXT("P  Watch a playtester"), TEXT(""),
 		TEXT("Gold edge: parry it"), TEXT("Red edge: roll through it"), TEXT("White ring: do not attack, wait"), TEXT("H  Hide this") };
 	const float Left = Wide - 480.f;
 	DrawRect(Navy, Left * U, 40 * U, 430 * U, (UE_ARRAY_COUNT(Lines) * 29 + 24) * U);

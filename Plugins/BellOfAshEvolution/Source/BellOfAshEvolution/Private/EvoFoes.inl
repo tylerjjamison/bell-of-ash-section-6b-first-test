@@ -225,7 +225,7 @@
 									Arch(P[S_StoneLight], In(4, 0, 0), L - 74, 330, 120, 15, 16, -1, 2); const bool bLit = Hash(Q + 9) > .58f; const float Y = (L - 100) * .5f; P[bLit ? S_Window : S_EclipseDisc].Face({ W.Apply({ 1.5f, -Y, 120 }), W.Apply({ 1.5f, Y, 120 }), W.Apply({ 1.5f, Y, 330 }), W.Apply({ 1.5f, 0, 426 }), W.Apply({ 1.5f, -Y, 330 }) }, Rotate(W.Turn, { -1, 0, 0 }));
 									P[S_StoneDark].Box(In(-1, 0, 118), { 8, 7, 300 }); for (float Z : { 170.f, 230.f, 290.f }) P[S_StoneDark].Box(In(-1, 0, Z), { 7, L - 96, 6 }); P[S_StoneLight].Box(In(-3, 0, 106), { 24, L - 70, 13 });
 								}
-								if (bSquare ? I % 3 == 1 : I % 2 == 0) { const FV3 T = W.Apply({ -40, bSquare ? L * .5f : 0.f, 186 }); P[S_FoeIron].Box({ W.Apply({ -16, bSquare ? L * .5f : 0.f, 172 }), W.Turn, 1 }, { 54, 8, 8 }); P[S_FoeIron].Prism({ T + FV3{ 0, 0, -20 }, W.Turn, 1 }, 8, 10, 10, 24, 24, 22); P[S_Gold].Prism({ T, W.Turn, 1 }, 8, 25, 25, 25, 25, 5); O.Torches.push_back(T + FV3{ 0, 0, 6 }); }
+								if (bSquare ? I % 3 == 1 : I % 2 == 0) { const FV3 Lit = W.Apply({ -40, bSquare ? L * .5f : 0.f, 186 }); P[S_FoeIron].Box({ W.Apply({ -16, bSquare ? L * .5f : 0.f, 172 }), W.Turn, 1 }, { 54, 8, 8 }); P[S_FoeIron].Prism({ Lit + FV3{ 0, 0, -20 }, W.Turn, 1 }, 8, 10, 10, 24, 24, 22); P[S_Gold].Prism({ Lit, W.Turn, 1 }, 8, 25, 25, 25, 25, 5); O.Torches.push_back(Lit + FV3{ 0, 0, 6 }); }
 								if (bSquare && I % 3 == 0) { P[S_Banner].Sheet({ W.Apply({ -4, L * .5f - 30, High - 110 }), W.Apply({ -4, L * .5f + 30, High - 110 }), W.Apply({ -8, L * .5f + 28, 210 }), W.Apply({ -9, L * .5f, 176 }), W.Apply({ -8, L * .5f - 28, 206 }) }); P[S_Gold].Sheet({ W.Apply({ -11, L * .5f - 13, 300 }), W.Apply({ -11, L * .5f, 330 }), W.Apply({ -11, L * .5f + 13, 300 }), W.Apply({ -11, L * .5f, 268 }) }); }
 							}
 							for (int K = 0; K < 3; ++K) if (Hash(Q + float(K) * 3) > .35f) P[K % 2 ? S_Stone : S_StoneDark].Box(In(26, (float(K) - 1) * W0 * .32f, High), { 42, W0 * .3f, 18 + 46 * Hash(Q + float(K)) }, .93f);
@@ -234,7 +234,7 @@
 						{
 							// A parapet you can see over, and nothing under it
 							P[S_Stone].Box(In(19, 0, -30), { 36, W0 + 1, 92 }); P[S_StoneLight].Box(In(19, 0, 62), { 46, W0 + 1, 11 });
-							if (bFull) { P[S_StoneLight].Box(In(19, L * .5f, -120), { 54, 46, 218 }); P[S_StoneLight].Prism(In(19, L * .5f, 98), 4, 38, 34, 4, 4, 34, 45); if (I % 2 == 0) { const FV3 T = W.Apply({ 19, L * .5f, 138 }); P[S_FoeIron].Prism({ T + FV3{ 0, 0, -14 }, W.Turn, 1 }, 8, 8, 8, 22, 22, 22); O.Torches.push_back(T + FV3{ 0, 0, 8 }); } else if (bBridge) { P[S_FoeIron].Prism(In(19, L * .5f, 128), 5, 2.4f, 2.4f, 1.6f, 1.6f, 70); P[S_Banner].Sheet({ W.Apply({ 19, L * .5f, 196 }), W.Apply({ 19, L * .5f, 138 }), W.Apply({ 34, L * .5f + 44, 150 }), W.Apply({ 24, L * .5f + 52, 186 }) }); } }
+							if (bFull) { P[S_StoneLight].Box(In(19, L * .5f, -120), { 54, 46, 218 }); P[S_StoneLight].Prism(In(19, L * .5f, 98), 4, 38, 34, 4, 4, 34, 45); if (I % 2 == 0) { const FV3 Lit = W.Apply({ 19, L * .5f, 138 }); P[S_FoeIron].Prism({ Lit + FV3{ 0, 0, -14 }, W.Turn, 1 }, 8, 8, 8, 22, 22, 22); O.Torches.push_back(Lit + FV3{ 0, 0, 8 }); } else if (bBridge) { P[S_FoeIron].Prism(In(19, L * .5f, 128), 5, 2.4f, 2.4f, 1.6f, 1.6f, 70); P[S_Banner].Sheet({ W.Apply({ 19, L * .5f, 196 }), W.Apply({ 19, L * .5f, 138 }), W.Apply({ 34, L * .5f + 44, 150 }), W.Apply({ 24, L * .5f + 52, 186 }) }); } }
 						}
 						else
 						{
