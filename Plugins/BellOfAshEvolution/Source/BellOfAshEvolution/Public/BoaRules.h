@@ -58,7 +58,7 @@
 	X(FloodHeart) X(FloodHeartEvery) X(FloodRest) \
 	X(FlaskFind) X(FlaskFindMost) X(FlaskStronger) X(FlaskBrews) \
 	X(GorgeShare) X(GorgeMost) X(BlinkDamage) X(BlinkRadius) X(BlinkLife) X(BonesDamage) X(BonesCount) X(BonesScythe) \
-	X(CounterTime) X(CounterMore) X(CounterFirst) X(UndyingShare) X(UndyingSafe) X(ChargeTime) X(ChargeMore) X(ChargePosture) \
+	X(CounterTime) X(CounterMore) X(CounterFirst) X(UndyingShare) X(UndyingSafe) X(BorrowedBack) X(BorrowedLeast) X(BorrowedSafe) X(OruTold) X(OruPrice) X(TalePaid) X(ChargeTime) X(ChargeMore) X(ChargePosture) \
 	X(GlassGiven) X(GlassTaken) X(BloodShare) X(EchoAfter) X(EchoShare) X(PackEach) X(PackMost) X(PackTime) \
 	X(RallyShare) X(RallyTime) X(RallyEach) X(PerfectAt) X(PerfectTime) X(PerfectSlow) \
 	X(OracleClose) X(OracleInhaleAt) X(OracleInhaleTime) X(OraclePull) X(OraclePullStop) X(OracleHungry1) \
@@ -112,7 +112,7 @@ namespace Boa
 		double Cost = 0, Blood = 0, CastAt = .2, CastTime = .5, Reach = 0, Width = 0, Speed = 0, Time = 0, Count = 1, Damage = 0, Posture = 0, Heal = 0, Chill = 0, Burn = 0, Turn = 0; };
 	bool FindKind(const std::string& Name, EKind& Out);
 	// What a fighter's body does that nobody else's can
-	enum class ETrait { None, Gorge, Blink, Bones, Counter, Undying, Charge, Glass, Blood, Echo, Pack };
+	enum class ETrait { None, Gorge, Blink, Bones, Counter, Undying, Charge, Glass, Blood, Echo, Pack, Borrowed };
 	bool FindTrait(const std::string& Name, ETrait& Out);	// empty is None
 	enum class EShape { Arc, Circle, Leap, Dash, Cast };
 	enum class ESpell { None, Bones, Scythe, Course };	// what a Cast sets off
@@ -132,7 +132,7 @@ namespace Boa
 	};
 	enum class EFoe { Ossric, Vesna, Corvane, Jailer, Oracle };
 	// How an ordinary enemy behaves. Walks comes straight at you, Lies plays dead, Shield must be got around, Lantern keeps back and wakes the rest
-	enum class EManner { Walks, Lies, Shield, Lantern };
+	enum class EManner { Walks, Lies, Shield, Lantern, Waits };	// Waits: stands there until spoken to, or struck
 	bool FindManner(const std::string& Name, EManner& Out);
 	// What the Oracle can eat: a power by its number, or one of these
 	constexpr int NoFood = -1, LightFood = Powers, HeavyFood = Powers + 1, Foods = Powers + 2;
@@ -144,7 +144,7 @@ namespace Boa
 	bool FindDeed(const std::string& Memory, EBoss& Out);	// what a row of DT_BoaStrings without strikes does
 	bool FindSpell(const std::string& Name, ESpell& Out);	// empty is None
 	bool FindFoe(const std::string& Name, EFoe& Out);		// by its row in DT_BoaBosses
-	struct FFoeKind { std::string Name; double Health = 60, Radius = 11, Speed = 70, TurnRate = 4, Sees = 260, Near = 70, Poise = 1, Wait = 1; int Essence = 10; EManner Manner = EManner::Walks; ESurface Body = ESurface::Cloth; std::vector<FCombo> Strings; };	// a row of DT_BoaFoes
+	struct FFoeKind { std::string Name; double Health = 60, Radius = 11, Speed = 70, TurnRate = 4, Sees = 260, Near = 70, Poise = 1, Wait = 1; int Essence = 10; double Rises = 0; EManner Manner = EManner::Walks; ESurface Body = ESurface::Cloth; std::vector<FCombo> Strings; };	// a row of DT_BoaFoes
 	// ---------- The world, from DT_BoaMap ----------
 	struct FArea { std::string Name; double X0 = 0, Y0 = 0, X1 = 0, Y1 = 0; };
 	struct FSpot { std::string Name; double X = 0, Y = 0, R = 0; };
@@ -152,15 +152,20 @@ namespace Boa
 	struct FMap
 	{
 		std::vector<FArea> Areas;		// where you can walk. They overlap where one leads into the next
-		std::vector<FSpot> Blocks, Embers, Notes, Souls, Flasks;
+		std::vector<FSpot> Blocks, Embers, Notes, Souls, Flasks, Tales;	// Tales: three contracts, then the buried box
 		std::vector<FSpawn> Spawns;
 		FSpot Bell; double GateX = 0;	// the iron gate stands across the shortcut here until the bell rings
 		double EndX = 2500;				// the silver gate
 		bool bOn = false;
 	};
 	// What is remembered from one death to the next
-	struct FJourney { int Ember = 0, Essence = 0, Up[7] = {}; bool bBell = false, bWon = false, bEnd = false; int Level() const { int N = 1; for (int U : Up) N += U; return N; } int Cost() const { return 60 * Level(); } };
-	enum class EUse { None, Ember, Bell, Note };
+	struct FJourney { int Ember = 0, Essence = 0, Up[7] = {}; bool bBell = false, bWon = false, bEnd = false; int Deeds = 0; int Level() const { int N = 1; for (int U : Up) N += U; return N; } int Cost() const { return 60 * Level(); } };
+	enum class EUse { None, Ember, Bell, Note, Tale };
+	// The people of the road, and what has passed between you. One bit each, in FJourney::Deeds
+	enum EDeed { D_Met = 1, D_Paper1 = 2, D_Paper2 = 4, D_Paper3 = 8, D_Papers = 14, D_OruDone = 16, D_OruSpared = 32, D_RivalDone = 64, D_ElderDone = 128 };
+	// What there is to be told, and what can be answered
+	enum class ETale { None, Oru, Paper1, Paper2, Paper3, Box, Elder, Betrayal };
+	enum class EAnswer { Met = 1, FightElder, LeaveElder, OpenBox, FightOru, PayOru, SpareOru };
 	struct FDifficulty { double DamageTaken = 1, EnemyHealth = 1, ParryWindow = 0, BossRest = 1; int Flasks = 0; double Mercy = 0;
 		double Tricks = 1, Warn = 1; };	// how often a boss holds a blow back, and how much longer it takes to raise one
 	// Four dodges for each fighter, by where you go compared with where you look
@@ -180,6 +185,7 @@ namespace Boa
 		double Luck = 10, Faith = 10, Still = 10;	// these only help, so nothing changes until they are raised
 		std::vector<FEvolution> Path;
 		bool bBook = false;						// knows spells from the start
+		bool bTide = false;						// of the people who speak without a voice
 		std::vector<EPrinciple> Spells;			// which ones, their own first. No two fighters share a spell. Empty is all eight
 		std::vector<FSign> Signs;				// the spells only this fighter knows
 		int WeaponArt = -1;						// which of them is the weapon's own art. It is not in the book
@@ -201,7 +207,7 @@ namespace Boa
 		Flood, CrawlIn, CrawlOut, Heart, Wall, BossWall, FlaskFound,
 		Sign, Ward, Undying, Echo, Charge, Found, Gorged, Perfect, Rally, Essence,
 		NoArt, ArtBeat, Stance, Braced, Deflected, Shielded, FoeWake, FoeDown, Alarm, Bell, Lit, Level, End,
-		Inhale, Ate, Serve, Course, SpitUp, Misfire, Choke };
+		Inhale, Ate, Serve, Course, SpitUp, Misfire, Choke, Rewound };
 	struct FEvent { EEvent Kind; double X = 0, Y = 0, Angle = 0; bool bBig = false; };
 
 	struct FPlayer
@@ -218,6 +224,8 @@ namespace Boa
 		bool bRefused = false, bPulling = false;	// refused death already since the last rest
 		double Inside = 0, InX = 0, InY = 0, Knock = 9;	// seconds since you crawled inside Ossric, where from, and since you last struck his heart. 0 is outside
 	};
+	// Where the last few seconds went, for the one fighter who can have them back
+	struct FPast { static constexpr int Most = 60; double X[Most] = {}, Y[Most] = {}, HP[Most] = {}; int Next = 0, Count = 0; double Wait = 0; };
 	struct FBoss
 	{
 		double X = 0, Y = 0, Face = 0, HP = 0, MaxHP = 0, HPShown = 0, T = 0, Wait = 0, Posture = 0, Held = 0, Rest = 0;
@@ -232,7 +240,7 @@ namespace Boa
 		int Kind = -1, Was = -1, Same = 0;		// below 0 is the warden. Was and Same: the last blow you used on him, and how often in a row
 		unsigned HitBy = 0;						// the blow that hit them last, so that one swing hits each of them once
 		double Radius = 0, HomeX = 0, HomeY = 0, HomeFace = 0, Braced = 0, Called = 0;
-		int BracedTo = -1, Spawn = 0;
+		int BracedTo = -1, Spawn = 0; bool bRose = false;
 		bool bUnder = false;					// Corvane: beneath the floor, where nothing can touch him
 		int Eaten = NoFood, Serving = NoFood, Smelled = NoFood;	// the Oracle: what he holds, what he is serving, and the last thing you used
 		int Belly = 0, Served = 0, Moves = 0;	// blows to his belly, stolen moves in a row, moves since his last meal
@@ -258,6 +266,7 @@ namespace Boa
 	public:
 		FConfig C;
 		FPlayer P;
+		FPast Past;
 		FBoss B;
 		std::vector<FWave> Waves;
 		// ---------- The world ----------
@@ -265,6 +274,9 @@ namespace Boa
 		FJourney J;
 		int LockOn = -1;				// which of them you are locked on to. Below 0 is the warden
 		const FBoss& Locked() const { return LockOn >= 0 && size_t(LockOn) < Foes.size() ? Foes[size_t(LockOn)] : B; }
+		ETale TaleNow() const;			// who or what of the story is in reach
+		bool Answer(EAnswer To);		// what you said to it
+		bool Met(const char* Name) const { for (const FBoss& F : Foes) if (F.Kind >= 0 && F.bAlive && C.Foes[size_t(F.Kind)].Name == Name) return true; return false; }
 		const FFoeKind& KindOf(const FBoss& F) const { return C.Foes[size_t(F.Kind)]; }
 		double StrikeWindUp(const FBoss& F) const { return C.Level.Warn * C.Strikes[F.String[F.Index]].WindUp + F.Held; }	// of an ordinary enemy
 		int EmberNear() const;			// or -1
@@ -379,7 +391,7 @@ namespace Boa
 		template <class FDo> void Each(FDo Do) { if (Target()) Do(); for (size_t I = 0; I < Foes.size(); ++I) { Trade(int(I)); if (Target()) Do(); Trade(int(I)); } }
 		bool Fresh() { if (B.HitBy == P.Act) return false; B.HitBy = P.Act; P.bHitBoss = true; return true; }
 		double WardenRadius = 0;
-		void PlaceFoes(bool bBellOnly);
+		void PlaceFoes(bool bBellOnly); bool Wanted(const FSpawn& W) const; FBoss MadeOf(const FSpawn& W, int I);
 		void UpdateFoes(double Dt);
 		void UpdateFoe(double Dt);
 		void Fallen();					// an ordinary enemy dies

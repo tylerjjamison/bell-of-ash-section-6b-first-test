@@ -18,7 +18,7 @@ int main(int, char** Arg)
 	for (const std::string& Class : RowNames(std::string(Arg[1]) + "/DT_BoaClasses.csv"))
 	{
 		const std::string Who = Class;
-		{ FSim S = Kneeling(Arg[1], Class, 250); Check(S.B.State == EBoss::Flood && Saw(EEvent::Flood) == 1, Who + ": phase 3 begins with the flood"); const double Full = S.P.HP; Run(S, S.C.T.FloodTime + .2); Check(S.P.HP < Full * .45, Who + ": staying outside nearly kills or does"); if (S.P.State != EPlayer::Dead) Check(S.B.State == EBoss::Rest, Who + ": it drains into an opening"); }
+		{ FSim S = Kneeling(Arg[1], Class, 250); Check(S.B.State == EBoss::Flood && Saw(EEvent::Flood) == 1, Who + ": phase 3 begins with the flood"); const double Full = S.P.HP; Run(S, S.C.T.FloodTime + .2); Check(S.P.HP < Full * .45 || S.P.bRefused, Who + ": staying outside nearly kills or does"); if (S.P.State != EPlayer::Dead) Check(S.B.State == EBoss::Rest, Who + ": it drains into an opening"); }
 		for (double Far : { 70., 250., 450. })
 		{
 			FSim S = Kneeling(Arg[1], Class, Far, Far > 300 ? 100 : 0); const double Full = S.P.HP; Run(S, .8); S.MoveX = 1; for (int I = 0; I < 400 && S.P.Inside <= 0; ++I) Run(S, Step);

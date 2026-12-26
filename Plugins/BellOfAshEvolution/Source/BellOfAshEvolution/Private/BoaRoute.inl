@@ -19,7 +19,61 @@ namespace Boa
 		{
 			J.bBell = true; ++Points; Say(EEvent::Bell, C.Map.Bell.X, C.Map.Bell.Y, 0, true); PlaceFoes(true); return EUse::Bell;
 		}
+		if (const ETale N = TaleNow(); N != ETale::None && N != ETale::Betrayal)
+		{
+			const int I = int(N) - int(ETale::Paper1); if (I >= 0 && I < 3) { J.Deeds |= D_Paper1 << I; J.Essence += int(C.T.TalePaid); Say(EEvent::Essence, P.X, P.Y); }
+			return EUse::Tale;
+		}
 		return NoteNear() >= 0 ? EUse::Note : EUse::None;
+	}
+	// ---------- The people of the road ----------
+	ETale FSim::TaleNow() const
+	{
+		if (!C.Map.bOn || P.State == EPlayer::Dead || (B.bActive && B.bAlive)) return ETale::None;
+		for (const FBoss& F : Foes) if (F.Kind >= 0 && F.bAlive && F.bActive && (KindOf(F).Manner == EManner::Waits || Len(F.X - P.X, F.Y - P.Y) < 300)) return ETale::None;	// not while someone is swinging at you
+		const bool bOwed = (J.Deeds & D_Papers) == D_Papers && !(J.Deeds & D_OruDone); if (bOwed && !Met("Oru")) for (const FArea& A : C.Map.Areas) if (A.Name == "Landing" && P.X > A.X0 + 60 && P.X < A.X1 - 60 && P.Y > A.Y0 && P.Y < A.Y1) return ETale::Betrayal;
+		for (const FBoss& F : Foes) if (F.Kind >= 0 && F.bAlive && KindOf(F).Manner == EManner::Waits && Len(F.X - P.X, F.Y - P.Y) < 95) return KindOf(F).Name == "Oru" ? ETale::Oru : ETale::Elder;
+		for (size_t I = 0; I < C.Map.Tales.size() && I < 4; ++I)
+		{
+			const bool bThere = I < 3 ? !(J.Deeds & (D_Paper1 << I | D_OruDone)) : !(J.Deeds & D_RivalDone) && !Met("Rival");
+			if (bThere && Len(P.X - C.Map.Tales[I].X, P.Y - C.Map.Tales[I].Y) < 72) return ETale(int(ETale::Paper1) + int(I));
+		}
+		return ETale::None;
+	}
+	bool FSim::Answer(EAnswer To)
+	{
+		const auto Fight = [&](const char* Name, double X, double Y)
+		{
+			for (FBoss& F : Foes) if (F.Kind >= 0 && F.bAlive && KindOf(F).Name == Name) { F.bActive = true; F.Called = 1; F.T = 0; F.Wait = 1; LockOn = int(&F - &Foes[0]); bLock = true; return true; }
+			for (size_t K = 0; K < C.Foes.size(); ++K) if (C.Foes[K].Name == Name)
+			{
+				FSpawn W; W.Kind = int(K); W.X = X; W.Y = Y; W.Face = std::atan2(P.Y - Y, P.X - X); FBoss F = MadeOf(W, 0); F.bActive = true; F.Called = 1; F.Wait = 1; Foes.push_back(F); LockOn = int(Foes.size()) - 1; bLock = true; return true;
+			}
+			return false;
+		};
+		const auto Gone = [&](const char* Name) { for (FBoss& F : Foes) if (F.Kind >= 0 && KindOf(F).Name == Name) { F.bAlive = false; F.State = EBoss::Dead; F.T = 9; } };
+		switch (To)
+		{
+		case EAnswer::Met: J.Deeds |= D_Met; return true;
+		case EAnswer::FightElder: return TaleNow() == ETale::Elder && Fight("Elder", 0, 0);
+		case EAnswer::LeaveElder: if (TaleNow() != ETale::Elder) return false; J.Deeds |= D_ElderDone; J.Essence += int(C.T.TalePaid * 2); Gone("Elder"); return true;
+		case EAnswer::OpenBox: return TaleNow() == ETale::Box && Fight("Rival", C.Map.Tales[3].X, C.Map.Tales[3].Y);
+		case EAnswer::FightOru: return TaleNow() == ETale::Betrayal ? Fight("Oru", 1150, Room.Y) : TaleNow() == ETale::Oru && Fight("Oru", 0, 0);
+		case EAnswer::PayOru: if (TaleNow() != ETale::Betrayal || J.Essence < int(C.T.OruPrice)) return false; J.Essence -= int(C.T.OruPrice); J.Deeds |= D_OruDone; return true;
+		case EAnswer::SpareOru: if (!(J.Deeds & D_OruDone)) return false; J.Deeds |= D_OruSpared; if (B.bAlive && !B.bActive) B.HP = B.HPShown = B.MaxHP * C.T.OruTold; return true;
+		}
+		return false;
+	}
+	// Those who wait are only there while there is something left to say
+	bool FSim::Wanted(const FSpawn& W) const
+	{
+		const FFoeKind& K = C.Foes[size_t(W.Kind)]; if (K.Manner != EManner::Waits) return true;
+		return K.Name == "Elder" ? C.bTide && !(J.Deeds & D_ElderDone) : K.Name == "Oru" && !(J.Deeds & D_OruDone) && (J.Deeds & D_Papers) != D_Papers;
+	}
+	FBoss FSim::MadeOf(const FSpawn& W, int I)
+	{
+		const FFoeKind& K = C.Foes[size_t(W.Kind)]; FBoss F; F.Kind = W.Kind; F.Spawn = I; F.X = F.HomeX = W.X; F.Y = F.HomeY = W.Y; F.Face = F.HomeFace = W.Face; F.Radius = K.Radius;
+		F.HP = F.MaxHP = F.HPShown = K.Health * C.T.FoeHealth * std::sqrt(C.Level.EnemyHealth); F.Wait = .3 + .4 * Rand(); return F;
 	}
 	bool FSim::LevelUp(int Stat)
 	{
@@ -36,9 +90,8 @@ namespace Boa
 	{
 		for (size_t I = 0; I < C.Map.Spawns.size(); ++I)
 		{
-			const FSpawn& W = C.Map.Spawns[I]; if (size_t(W.Kind) >= C.Foes.size() || (W.bBell && !J.bBell) || (bBellOnly && !W.bBell)) continue;
-			const FFoeKind& K = C.Foes[size_t(W.Kind)]; FBoss F; F.Kind = W.Kind; F.Spawn = int(I); F.X = F.HomeX = W.X; F.Y = F.HomeY = W.Y; F.Face = F.HomeFace = W.Face; F.Radius = K.Radius;
-			F.HP = F.MaxHP = F.HPShown = K.Health * C.T.FoeHealth * std::sqrt(C.Level.EnemyHealth); F.Wait = .3 + .4 * Rand(); Foes.push_back(F);
+			const FSpawn& W = C.Map.Spawns[I]; if (size_t(W.Kind) >= C.Foes.size() || (W.bBell && !J.bBell) || (bBellOnly && !W.bBell) || !Wanted(W)) continue;
+			Foes.push_back(MadeOf(W, int(I)));
 		}
 	}
 	void FSim::Focus()
@@ -56,6 +109,12 @@ namespace Boa
 	int FSim::BlowNow() const { return P.State == EPlayer::Light ? 0 : P.State == EPlayer::Heavy ? 1 : P.State != EPlayer::Cast ? 9 : P.bShot ? 2 : P.Art == EArt::Sign ? 10 + P.Sign : P.Art == EArt::Free ? 30 + int(Free) : 3 + int(P.Art); }
 	void FSim::Fallen()
 	{
+		if (KindOf(B).Rises > 0 && !B.bRose)
+		{
+			// He has been here before too
+			B.bRose = true; B.HP = B.HPShown = B.MaxHP * KindOf(B).Rises; B.Posture = 0; Go(EBoss::Rest); B.Rest = 1.1; P.Riposte = 0; Say(EEvent::Undying, B.X, B.Y, B.Face, true); return;
+		}
+		if (KindOf(B).Manner == EManner::Waits) J.Deeds |= KindOf(B).Name == "Oru" ? D_OruDone : KindOf(B).Name == "Rival" ? D_RivalDone : D_ElderDone; if (KindOf(B).Name == "Rival") ++Brew;
 		B.HP = 0; B.bAlive = false; B.State = EBoss::Dead; B.T = 0; P.Riposte = 0; J.Essence += int(KindOf(B).Essence * (1 + C.T.LuckEssence * Over(C.Luck)) + .5); Say(EEvent::FoeDown, B.X, B.Y, B.Face, KindOf(B).Essence >= 60);
 		if (!bLock || LockOn < 0) return;
 		// Your eyes go on to the next one who is after you
@@ -102,9 +161,10 @@ namespace Boa
 		{
 			const double Home = Len(B.X - B.HomeX, B.Y - B.HomeY);
 			if (Home > 14) { const double Q = std::atan2(B.HomeY - B.Y, B.HomeX - B.X); B.Face = TurnTo(B.Face, Q, 4 * Dt); MoveBoss(std::cos(Q) * K.Speed * .6 * Dt, std::sin(Q) * K.Speed * .6 * Dt); } else B.Face = TurnTo(B.Face, B.HomeFace, 2 * Dt);
-			if (Sees()) { B.bActive = true; B.T = 0; B.Wait = K.Manner == EManner::Lies ? .55 : .35 + .5 * Rand(); Say(EEvent::FoeWake, B.X, B.Y, B.Face, K.Manner == EManner::Lies); }
+			if (K.Manner == EManner::Waits ? B.Called > 0 && P.State != EPlayer::Dead && D < T.FoeLeash * .6 : Sees()) { B.bActive = true; B.T = 0; B.Wait = K.Manner == EManner::Lies ? .55 : .35 + .5 * Rand(); Say(EEvent::FoeWake, B.X, B.Y, B.Face, K.Manner == EManner::Lies); }
 			return;
 		}
+		if (K.Manner == EManner::Waits) B.Called = 1;
 		if (B.State != EBoss::Broken) B.Posture = std::max(0.0, B.Posture - T.PostureDecay * Dt);
 		if (P.State == EPlayer::Dead || D > T.FoeLeash) { if (B.State == EBoss::Idle || B.State == EBoss::Rest) { B.bActive = false; Go(EBoss::Idle); return; } }
 		switch (B.State)

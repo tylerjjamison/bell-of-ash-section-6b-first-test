@@ -152,7 +152,7 @@
 		for (int I = 0; I < 10; ++I) for (float Side : { -1.f, 1.f }) { const float X = 70 + float(I) * 12, H = I % 3 == 1 ? 7.f : 4.6f; Q[S_Shard].Face({ { X, Side * 5.8f, .8f }, { X + 7, Side * (5.8f + H), .2f }, { X + 10, Side * 5.6f, .8f } }, { 0, 0, 1 }); Q[S_Shard].Face({ { X, Side * 5.8f, -.8f }, { X + 7, Side * (5.8f + H), -.2f }, { X + 10, Side * 5.6f, -.8f } }, { 0, 0, -1 }); }
 		return M;
 	}
-	FModel BuildFoe(const std::string& Name) { return Name == "Crawler" ? BuildCrawler() : Name == "Watch" ? BuildWatch(false) : Name == "Captain" ? BuildWatch(true) : Name == "Lantern" ? BuildLanternist() : Name == "Jailer" ? BuildJailer() : BuildDigger(); }
+	FModel BuildFoe(const std::string& Name) { if (Name == "Rival" || Name == "Elder" || Name == "Oru") { FModel M = BuildHero(Name == "Rival" ? "Squirrel" : Name == "Elder" ? "Shrimp" : "Manishe"); M.Tall *= Name == "Rival" ? 1.12f : Name == "Elder" ? 1.4f : 1.1f; return M; } return Name == "Crawler" ? BuildCrawler() : Name == "Watch" ? BuildWatch(false) : Name == "Captain" ? BuildWatch(true) : Name == "Lantern" ? BuildLanternist() : Name == "Jailer" ? BuildJailer() : BuildDigger(); }
 
 	// ---------- The ground ----------
 	static bool Starts(const std::string& A, const char* B) { return A.rfind(B, 0) == 0; }

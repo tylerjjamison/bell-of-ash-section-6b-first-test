@@ -63,8 +63,8 @@ namespace Boa
 	}
 	bool FindManner(const std::string& Name, EManner& Out)
 	{
-		static const char* const Names[] = { "Walks", "Lies", "Shield", "Lantern" };
-		for (int I = 0; I < 4; ++I) if (Name == Names[I]) { Out = EManner(I); return true; }
+		static const char* const Names[] = { "Walks", "Lies", "Shield", "Lantern", "Waits" };
+		for (int I = 0; I < 5; ++I) if (Name == Names[I]) { Out = EManner(I); return true; }
 		return false;
 	}
 	bool FindSpell(const std::string& Name, ESpell& Out)
@@ -81,8 +81,8 @@ namespace Boa
 	}
 	bool FindTrait(const std::string& Name, ETrait& Out)
 	{
-		static const char* const Names[] = { "", "Gorge", "Blink", "Bones", "Counter", "Undying", "Charge", "Glass", "Blood", "Echo", "Pack" };
-		for (int I = 0; I < 11; ++I) if (Name == Names[I]) { Out = ETrait(I); return true; }
+		static const char* const Names[] = { "", "Gorge", "Blink", "Bones", "Counter", "Undying", "Charge", "Glass", "Blood", "Echo", "Pack", "Borrowed" };
+		for (int I = 0; I < 12; ++I) if (Name == Names[I]) { Out = ETrait(I); return true; }
 		return false;
 	}
 	const char* FoodName(int Food) { return Food == LightFood ? "Light" : Food == HeavyFood ? "Heavy" : Food >= 0 && Food < Powers ? PowerName(static_cast<EPrinciple>(Food)) : ""; }
@@ -224,9 +224,9 @@ namespace Boa
 		P.X = C.T.StartX; P.Y = Room.Y; P.Face = 0; bLock = false; LockOn = -1;
 		if (C.Map.bOn && size_t(J.Ember) < C.Map.Embers.size()) { P.X = C.Map.Embers[size_t(J.Ember)].X + 52; P.Y = C.Map.Embers[size_t(J.Ember)].Y; }
 		P.HP = P.HPShown = MaxHP(); P.Stamina = MaxStamina(); P.Flasks = MaxFlasks(); Start(EPlayer::Idle);
-		if (J.bWon) { B.bAlive = B.bActive = false; } else if (B.bAlive) ResetBoss();
+		if (J.bWon) { B.bAlive = B.bActive = false; } else if (B.bAlive) { ResetBoss(); if (C.Map.bOn && (J.Deeds & D_OruSpared)) B.HP = B.HPShown = B.MaxHP * C.T.OruTold; }
 		if (C.Map.bOn) { WardenRadius = C.T.BossRadius; Foes.clear(); PlaceFoes(false); }
-		ClearHazards(); Shots.clear(); Cinders.clear(); Wells.clear(); P.Breath = 0; P.Riposte = 0; P.Slip = 0; P.Slowed = 0; P.Ward = P.Fury = P.Gorge = P.Counter = P.Charge = P.Echo = P.PackT = P.Safe = P.Rally = P.RallyT = P.Perfect = 0; P.Wards = P.Pack = 0; P.bRefused = P.bPulling = false; P.Focus = C.bBook ? MaxFocus() : std::max(C.T.FocusStart, P.Focus);
+		ClearHazards(); Shots.clear(); Cinders.clear(); Wells.clear(); P.Breath = 0; P.Riposte = 0; P.Slip = 0; P.Slowed = 0; P.Ward = P.Fury = P.Gorge = P.Counter = P.Charge = P.Echo = P.PackT = P.Safe = P.Rally = P.RallyT = P.Perfect = 0; P.Wards = P.Pack = 0; P.bRefused = P.bPulling = false; Past = FPast(); P.Focus = C.bBook ? MaxFocus() : std::max(C.T.FocusStart, P.Focus);
 		Say(EEvent::Respawn, P.X, P.Y);
 	}
 	bool FSim::NearLantern() const { if (C.Map.bOn) return EmberNear() >= 0; return P.State != EPlayer::Dead && !B.bActive && Len(P.X - (C.T.StartX - 45), P.Y - Room.Y) < 90; }
@@ -450,6 +450,13 @@ namespace Boa
 		{
 			// Once between rests, he does not
 			P.bRefused = true; P.HP = MaxHP() * C.T.UndyingShare; P.Safe = C.T.UndyingSafe; Start(EPlayer::Idle); Say(EEvent::Undying, P.X, P.Y, P.Face, true); return;
+		}
+		if (C.Trait == ETrait::Borrowed && !P.bRefused && Past.Count > 0)
+		{
+			// Once between rests, the last few seconds did not happen
+			P.bRefused = true; const int I = (Past.Next - Past.Count + FPast::Most) % FPast::Most; const double FromX = P.X, FromY = P.Y; double Best = 0; for (int K = 0; K < Past.Count; ++K) Best = std::max(Best, Past.HP[(I + K) % FPast::Most]);
+			P.X = Past.X[I]; P.Y = Past.Y[I]; if (!WalkP(P.X, P.Y)) { P.X = FromX; P.Y = FromY; }	// a gate has shut since then
+			P.HP = std::min(MaxHP(), std::max(Best, MaxHP() * C.T.BorrowedLeast)); P.Rally = P.RallyT = 0; P.Inside = 0; P.Stamina = MaxStamina(); P.Safe = C.T.BorrowedSafe; Past.Count = 0; Start(EPlayer::Idle); Say(EEvent::Rewound, FromX, FromY, P.Face, true); return;
 		}
 		++Falls; Start(EPlayer::Dead); bLock = false; LockOn = -1; if (C.Map.bOn) { Dropped = J.Essence; DropX = P.X; DropY = P.Y; J.Essence = 0; } Say(EEvent::Died, P.X, P.Y);
 	}
@@ -815,6 +822,10 @@ namespace Boa
 		Fade(P.Ward); Fade(P.Fury); Fade(P.Counter); Fade(P.Safe); if (P.Ward <= 0) P.Wards = 0;
 		if (P.PackT > 0) { Fade(P.PackT); if (P.PackT <= 0) P.Pack = 0; }
 		if (P.State != EPlayer::Heavy) P.Charge = 0;
+		if (C.Trait == ETrait::Borrowed && P.State != EPlayer::Dead && P.Inside <= 0 && (Past.Wait -= Step) <= 0)
+		{
+			const int Keep = std::max(1, std::min(FPast::Most, int(C.T.BorrowedBack * 10))); Past.Wait = .1; Past.X[Past.Next] = P.X; Past.Y[Past.Next] = P.Y; Past.HP[Past.Next] = P.HP; Past.Next = (Past.Next + 1) % FPast::Most; Past.Count = std::min(Keep, Past.Count + 1);
+		}
 		if (P.Echo > 0)
 		{
 			// The lower pair of arms follows through

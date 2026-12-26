@@ -42,6 +42,7 @@ bool ABoaPawn::HearEvent(const Boa::FEvent& E, const FVector& Where)
 	case EEvent::Roll: Cue(Tables->HeroRow == TEXT("Unbroken") || Tables->HeroRow == TEXT("King") || Tables->HeroRow == TEXT("Hundredweight") ? "Armor" : "Cloth", 1.f, Where); return Cue("Roll", 1.f, Where);
 	case EEvent::Land: Cue(std::string("Step_") + Boa::GroundAt(Sim, E.X, E.Y), 1.3f, Where); return Cue("Land", 1.f, Where);
 	case EEvent::Drink: return Cue("Drink", 1.f, Where);
+	case EEvent::Rewound: return Cue("Phase", 1.f, Where);
 	case EEvent::Heal: return Cue("Heal", 1.f, Where);
 	case EEvent::Shot: return Cue("Shot", 1.f, Where);
 	case EEvent::ShotGone: return Cue("ShotGone", 1.f, Where);

@@ -85,3 +85,15 @@ OracleHeavy,Glutton,Heavy,Carve,0,0,0,1,3,false,1,1,1,1,1,1
 OracleWind,Glutton,Wind,Gust Gust,0,0,0,1,3,false,1,1,1,1,1,1
 OracleEssence,Glutton,Essentialism,LongCut,0,0,0,1,3,false,1,1,1,1,1,1
 OracleCourse,Glutton,Course,Course,0,0,0,1,3,false,1,1,1,1,1,1
+F15,Rival,a,RivalCut RivalBack,3,0,0,1,3,false,1,1,1,1,1,1
+F16,Rival,b,RivalCut RivalBack RivalJab,1.6,0.4,0,1,3,false,1,1,1,1,1,1
+F17,Rival,c,RivalJab,0.5,2.4,0,1,3,false,1,1,1,1,1,1
+F18,Rival,d,RivalDrop,0.6,2,0,1,3,false,1,1,1,1,1,1
+F19,Elder,a,ElderSweep ElderReturn,2.6,0,0,1,3,false,1,1,1,1,1,1
+F20,Elder,b,ElderToll,2,0,0,1,3,false,1,1,1,1,1,1
+F21,Elder,c,ElderReach,0.4,3,0,1,3,false,1,1,1,1,1,1
+F22,Elder,d,ElderSweep ElderToll,1.2,0,0,1,3,false,1,1,1,1,1,1
+F23,Oru,a,OruSwing OruBack,3,0,0,1,3,false,1,1,1,1,1,1
+F24,Oru,b,OruSwing OruBack OruDown,1.6,0,0,1,3,false,1,1,1,1,1,1
+F25,Oru,c,OruRush,0.4,3,0,1,3,false,1,1,1,1,1,1
+F26,Oru,d,OruDown,1.4,0,0,1,3,false,1,1,1,1,1,1

@@ -51,3 +51,15 @@ Carve,Carve,Circle,1,0.08,0,0,42,0,false,1,0.35,1.1,0.1,88,82,0,0,5,0.3,0,0,0,fa
 Gust,Snatch,Dash,0.5,0.3,46,1,22,760,true,1,0,0.8,0.12,0,0,260,26,8,0.12,0,0,0,false,,false
 LongCut,Carve,Dash,1.05,0.26,52,0.8,42,980,false,1,0,1.2,0.1,0,0,300,26,5,0.24,0,0,0,false,,false
 Course,Course,Cast,0.72,0.1,0,0,0,0,false,1,0,0.85,0.1,0,0,0,0,5,0.2,0,0,0,false,Course,false
+RivalCut,Sweep,Arc,0.46,0.12,78,1.3,15,170,true,1,0.18,0.5,0.08,0,0,0,0,5,0.12,0,90,0,false,,false
+RivalBack,Sweep,Arc,0.3,0.12,78,1.3,15,170,true,-1,0,0.55,0.08,0,0,0,0,5,0.12,0,90,0,false,,false
+RivalJab,Stab,Dash,0.52,0.24,50,0.8,19,620,true,1,0.12,0.7,0.08,0,0,170,30,5,0.12,0,90,0,false,,false
+RivalDrop,Pounce,Leap,0.8,0.1,0,0,24,0,false,1,0,1,0.1,0,44,0,0,5,0.12,0,0,0,false,,false
+ElderSweep,Sweep,Arc,0.8,0.18,106,1.7,24,90,true,1,0.25,0.8,0.14,0,0,0,0,5,0.12,0,90,0,false,,false
+ElderReturn,Sweep,Arc,0.56,0.18,106,1.7,22,90,true,-1,0,1,0.14,0,0,0,0,5,0.12,0,90,0,false,,false
+ElderToll,Down,Circle,1.05,0.12,0,0,30,0,false,1,0.2,1.2,0.1,46,72,0,0,5,0.12,0,0,0,false,,false
+ElderReach,Stab,Dash,0.74,0.28,60,0.8,24,420,true,1,0.15,1,0.1,0,0,180,34,5,0.12,0,90,0,false,,false
+OruSwing,Chop,Arc,0.56,0.14,92,1.35,20,150,true,1,0.2,0.6,0.1,0,0,0,0,5,0.12,0,90,0,false,,false
+OruBack,Chop,Arc,0.36,0.14,92,1.35,19,150,true,-1,0,0.8,0.1,0,0,0,0,5,0.12,0,90,0,false,,false
+OruDown,Down,Circle,0.92,0.1,0,0,29,0,false,1,0.15,1.1,0.1,54,56,0,0,5,0.12,0,0,0,false,,false
+OruRush,Charge,Dash,0.72,0.36,54,0.8,25,600,true,1,0.1,0.9,0.1,0,0,230,36,5,0.12,0,90,0,false,,false

@@ -202,7 +202,7 @@ private:
 	static EvoScene::FGait FoeGait(int32 Kind);
 	void ShowWorld(float DeltaSeconds);
 	void ShowTell(const Boa::FBoss& B, const Boa::FStrike& S, float Wind, const FVector& Where);
-	static const char* FoeModel(int32 Kind) { static const char* const Names[] = { "Digger", "Crawler", "Watch", "Lantern", "Captain" }; return Names[Kind]; }
+	static const char* FoeModel(int32 Kind) { static const char* const Names[] = { "Digger", "Crawler", "Watch", "Lantern", "Captain", "Rival", "Elder", "Oru" }; return Names[Kind]; }
 	bool IsArt() const;
 	bool ArtCuts() const;	// while the blade leaves a trail
 	FArtPose ArtPose() const;

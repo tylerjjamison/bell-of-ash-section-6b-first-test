@@ -79,3 +79,7 @@ HundredweightAhead,Shoulder through,0.52,400,110,0.36,0.4,1.05
 HundredweightLeft,Heave aside,0.52,400,110,0.36,0.4,1.05
 HundredweightRight,Heave aside,0.52,400,110,0.36,0.4,1.05
 HundredweightBack,Plant,0.4,440,80,0.27,0.34,0.75
+SquirrelAhead,Low dart,0.4,520,110,0.28,0.34,0.85
+SquirrelLeft,Out of step,0.38,480,100,0.28,0.32,0.8
+SquirrelRight,Out of step,0.38,480,100,0.28,0.32,0.8
+SquirrelBack,Coil back,0.42,520,80,0.29,0.34,0.85

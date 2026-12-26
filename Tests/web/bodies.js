@@ -1,5 +1,5 @@
 // The Blender bodies in the real page: every joint is a real place, feet stay out of the floor and do not skate, hands hold their weapons. HEROES=0-4 runs some of them
-const e=(f,a)=>p.evaluate(f,a),[H0,H1]=(process.env.HEROES||'0-19').split('-').map(Number);let bad=0;
+const e=(f,a)=>p.evaluate(f,a),[H0,H1]=(process.env.HEROES||'0-20').split('-').map(Number);let bad=0;
 await e(()=>{const D=new Set;window.key=(c,on)=>{if(on==D.has(c))return;on?D.add(c):D.delete(c);dispatchEvent(new KeyboardEvent(on?'keydown':'keyup',{code:c,bubbles:true}))}});
 for(let h=H0;h<=H1;h++){const r=await e(async h=>{localStorage.clear();boa.show('play');boa.home();boa.pick.hero=h;boa.pick.level=1;boa.journey(true);const name=JSON.parse(document.getElementById('data').textContent).Classes[h]['---'],T=boa.T;
  for(let i=0;i<12;i++){if(boa.mode=='story')document.querySelector('#storyText .go').click();boa.frame(.03,false)}for(let i=0;i<3;i++){boa.X.put(-2100,300,0,100);boa.frame(.034,false)}

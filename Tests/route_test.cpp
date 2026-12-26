@@ -90,6 +90,30 @@ int main(int, char** Arg)
 		S.B.bActive = true; S.B.Phase = 3; S.B.HP = 1; S.P.X = S.B.X - 70; S.P.Y = S.B.Y; S.P.Face = 0; for (int I = 0; I < 400 && S.B.bAlive; ++I) { S.P.HP = 100; if (S.P.State == EPlayer::Idle) S.Press(EAct::Light); S.Tick(); } Check(S.J.bWon, "the Jailer falls"); S.Foes.clear(); S.Events.clear(); FRun Q; Check(WalkTo(S, 2470, 500, Q, false) && S.J.bEnd, "and the way to the silver gate is open");
 	}
 	{
+		// Oru: he waits, he asks, he lies, and he can be fought, paid or spared
+		FSim S = World(D); const auto Go = [&](FSim& Q, double X, double Y) { Q.P.X = X; Q.P.Y = Y; Q.P.HP = Q.MaxHP(); for (int I = 0; I < 3; ++I) Q.Tick(); Q.Events.clear(); };
+		const auto Clear = [](FSim& Q) { std::vector<FBoss> Left; for (const FBoss& F : Q.Foes) if (Q.KindOf(F).Manner == EManner::Waits) Left.push_back(F); Q.Foes = Left; Q.LockOn = -1; };
+		const auto Slay = [&](FSim& Q, const char* Name) { double Least = 1e9; int Rose = 0; bool bSwung = false; for (int I = 0; I < 6000 && Q.Met(Name); ++I) { FBoss& F = Q.Foes.back(); Q.P.HP = Q.MaxHP(); Q.P.Stamina = 99; if (Q.P.State == EPlayer::Idle && I > 200) { const double A = std::atan2(F.Y - Q.P.Y, F.X - Q.P.X); Q.P.Face = A; if (std::hypot(F.X - Q.P.X, F.Y - Q.P.Y) > 60) { Q.MoveX = std::cos(A); Q.MoveY = std::sin(A); } else Q.MoveX = Q.MoveY = 0; Q.Press(EAct::Light); } Q.Tick(); for (const FEvent& E : Q.Events) { Rose += E.Kind == EEvent::Undying; bSwung |= E.Kind == EEvent::BossSwing; } Q.Events.clear(); Least = std::min(Least, F.HP); } Q.MoveX = Q.MoveY = 0; Check(!Q.Met(Name), std::string(Name) + " can be beaten"); Check(bSwung, std::string(Name) + " fights back"); return Rose; };
+		Clear(S); Go(S, -1960, 60); Check(S.TaleNow() == ETale::Oru && S.Use() == EUse::Tale, "Oru stands at the arch"); for (int I = 0; I < 300; ++I) S.Tick(); Check(S.P.HP == S.MaxHP(), "and leaves you alone"); S.Answer(EAnswer::Met);
+		Check(!S.Answer(EAnswer::FightElder) && !S.Answer(EAnswer::PayOru) && !S.Answer(EAnswer::SpareOru) && !S.Answer(EAnswer::OpenBox), "nothing can be answered before it is asked");
+		for (int I = 0; I < 3; ++I) { Go(S, S.C.Map.Tales[size_t(I)].X + 30, S.C.Map.Tales[size_t(I)].Y); Check(S.Use() == EUse::Tale && (S.J.Deeds & (D_Paper1 << I)), "a contract is found"); Check(S.TaleNow() == ETale::None, "once"); }
+		Check(S.J.Essence == 180, "each pays a little"); S.Reset(3); Clear(S); Check(!S.Met("Oru"), "he has gone ahead"); Go(S, 1000, 500); Check(S.TaleNow() == ETale::Betrayal, "and is waiting past the bridge");
+		{ FSim Q = S; Check(!Q.Answer(EAnswer::PayOru), "he is not cheap"); Q.J.Essence = 350; Check(Q.Answer(EAnswer::PayOru) && Q.J.Essence == 50 && Q.TaleNow() == ETale::None, "but he can be paid"); }
+		Check(S.Answer(EAnswer::FightOru) && S.TaleNow() == ETale::None, "or fought"); Slay(S, "Oru"); Check(S.J.Deeds & D_OruDone, "it is remembered"); Check(S.Answer(EAnswer::SpareOru) && S.B.HP < S.B.MaxHP, "sparing him costs the Jailer"); S.Reset(3); Check(!S.Met("Oru") && S.B.HP < S.B.MaxHP && S.TaleNow() == ETale::None, "for good");
+		// The other Squirrel, who gets up once
+		for (const char* Who : { "Unbroken", "Squirrel" }) { FSim Q = World(D, Who); Clear(Q); Go(Q, 80, -760); Check(Q.TaleNow() == ETale::Box && Q.Answer(EAnswer::OpenBox) && Q.TaleNow() == ETale::None, "the box opens"); const int Brew = Q.Brew; Check(Slay(Q, "Rival") == 1, "he gets up once"); Check(Q.Brew == Brew + 1 && Q.J.Essence >= 400 && Q.TaleNow() == ETale::None, "and pays for it"); }
+		{ FSim Q = World(D); Clear(Q); Go(Q, 80, -760); Q.Answer(EAnswer::OpenBox); Q.Reset(3); Check(!Q.Met("Rival"), "a fall puts him back"); Go(Q, 80, -760); Check(Q.TaleNow() == ETale::Box, "and he can be tried again"); }
+		// The one who kept count speaks to his own kind and to nobody else
+		{ FSim Q = World(D); Check(!Q.Met("Elder"), "nobody else sees him"); } FSim Q = World(D, "Shrimp"); Clear(Q); Go(Q, -2480, 440); Check(Q.TaleNow() == ETale::Elder, "the old one is in the well"); { FSim N = Q; Check(N.Answer(EAnswer::LeaveElder) && !N.Met("Elder") && (N.J.Deeds & D_ElderDone) && N.J.Essence == 120, "he can be left"); }
+		Q.Foes = { Q.Foes[0].Kind == 6 ? Q.Foes[0] : Q.Foes[1] }; Check(Q.Answer(EAnswer::FightElder), "or answered"); Slay(Q, "Elder"); Check(Q.J.Deeds & D_ElderDone, "and that is remembered");
+	}
+	{
+		// Borrowed Time: once between rests
+		FSim S = World(D, "Squirrel"); const auto Wait = [&](int N) { for (int I = 0; I < N; ++I) S.Tick(); }; Wait(300); const double X = S.P.X, HP = S.P.HP; S.MoveX = 1; Wait(60); S.MoveX = 0; Check(S.P.X > X + 60, "he runs"); FBoss F = S.Foes[0]; F.X = S.P.X + 30; F.Y = S.P.Y; F.bActive = true; F.Wait = 0; S.Foes = { F };
+		S.P.HP = 1; bool bBack = false; for (int I = 0; I < 900 && !bBack; ++I) { S.Events.clear(); S.P.HP = std::min(S.P.HP, 1.); S.Tick(); for (const FEvent& E : S.Events) bBack |= E.Kind == EEvent::Rewound; } Check(bBack && S.P.State != EPlayer::Dead && S.P.HP >= S.MaxHP() * S.C.T.BorrowedLeast - .01, "death is taken back"); (void)HP;
+		for (int I = 0; I < 1500 && S.P.State != EPlayer::Dead; ++I) { S.P.HP = std::min(S.P.HP, 1.); S.Foes[0].bActive = true; S.Tick(); } Check(S.P.State == EPlayer::Dead, "once");
+	}
+	{
 		// Seven stats, each worth raising, and three paths that need not be the same one
 		FSim S = World(D, "Unbroken"); S.J.Essence = 99999; S.Owed(); S.Owed(); Check(S.Points == 1, "one power waits at the first ember, and only one"); const double Art = S.ArtPower(), Might = S.Might(), Flask = S.FlaskHeal(), Parry = S.ParryWindow();
 		for (int I = 0; I < 7; ++I) for (int K = 0; K < 4; ++K) Check(S.LevelUp(I), "a stat goes up"); Check(!S.LevelUp(7), "there is no eighth"); Check(S.J.Level() == 29, "every point counts as a level");

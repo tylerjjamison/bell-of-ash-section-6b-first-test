@@ -532,10 +532,36 @@
 		return M;
 	}
 
+	// Squirrel: a burned hood, a hull for a coat, and one hour missing from the clock on his tail
+	static FModel BuildSquirrel()
+	{
+		FModel M = Body(108, 5300, .88f);
+		{
+			FPart* B = Under(M).Parts;
+			Shell(B[S_Dark], Put(0, 0, 68), 14, { { 0, 12, 14, 0 }, { 14, 11.4f, 13.4f, 0 }, { 30, 13, 17, 0 }, { 44, 14, 20, 0 }, { 53, 9, 13, 0 }, { 58, 7, 8, 0 } }); Shell(B[S_Steel], Put(1.4f, 0, 92), 12, { { 0, 13, 15, 0 }, { 12, 15, 18, 0 }, { 24, 13, 18, 0 } }, -80, 80); Shell(B[S_Leather], Put(0, 0, 76), 14, { { 0, 13.4f, 15.4f, 0 }, { 5, 13, 15, 0 } }); B[S_Shard].Gem({ 16.4f, 0, 106 }, { 1.4f, 3.2f, 3.2f }, {});
+			for (float Side : { -1.f, 1.f }) Shell(B[S_Steel], Put(0, Side * 21, 110, 0, 0, Side * 16), 10, { { 0, 9, 9, 0 }, { 6, 9.6f, 9.6f, 0 }, { 12, 6, 6, 0 } });
+			// The tail, thick as a coat, up his back and over
+			const FV3 T[] = { { -12, 0, 80 }, { -28, 0, 78 }, { -42, 0, 94 }, { -48, 0, 118 }, { -47, 0, 144 }, { -50, 0, 168 }, { -62, 0, 176 } };
+			for (int I = 0; I < 6; ++I) { const FV3 D = T[I + 1] - T[I]; const float L = std::sqrt(Dot(D, D)), P = std::atan2(D.X, D.Z) * 57.29578f, R = 9 + 8 * std::sin(float(I + 1) * .5f); B[I % 2 ? S_FurDark : S_Fur].Prism({ T[I], { -P, 0, 0 }, 1 }, 9, R, R * 1.1f, R * 1.02f, R * 1.1f, L + 5); for (int K = 0; K < 8; ++K) { const float A = float(K) * .785f + float(I); B[S_FurDark].Prism({ T[I] + FV3{ std::sin(A) * R * .5f, std::cos(A) * R, 6 }, { -P, 0, -std::cos(A) * 34 }, 1 }, 4, 3.4f, 2.4f, .3f, .3f, 19); } }
+			for (int I = 0; I < 11; ++I) { const float A = (float(I) + .5f) * .5236f; B[I % 3 ? S_Steel : S_Shard].Box(Put(-52 + std::cos(A) * 25, std::sin(A) * 25, 164, 0, A * 57.29578f), { 5, 2, 3 }); }
+		}
+		{
+			FPart* Q = Node(M, ENode::Head, 0, { 1, 0, 128 }).Parts;
+			Shell(Q[S_Fur], Put(0, 0, -2), 12, { { 0, 6, 6.4f, 0 }, { 7, 9.4f, 9, 1 }, { 15, 9, 8.8f, 0 }, { 22, 4, 4, -1 } }); Shell(Q[S_Hide], Put(9, 0, 2), 8, { { 0, 4, 4, 0 }, { 4, 5, 4.4f, 0 }, { 8, 3, 3, 0 } }); Q[S_Dark].Gem({ 14.2f, 0, 8 }, { 1.2f, 1.6f, 1.2f }, {}); Shell(Q[S_Dark], Put(-2, 0, -4), 12, { { 0, 11, 11.4f, 0 }, { 12, 12, 11.6f, 0 }, { 22, 9, 8.6f, 0 }, { 27, 2, 2, -2 } }, 48, 312);
+			for (float Side : { -1.f, 1.f }) { Q[S_Shard].Gem({ 9.4f, Side * 4.6f, 12 }, { .8f, 1.6f, .7f }, {}); Q[S_FurDark].Prism(Put(-1, Side * 6.6f, 18, 0, 0, Side * -12), 4, 2.2f, 3.8f, .3f, .3f, 21, 45); }
+		}
+		Legs(M, S_Dark, S_Steel, S_Fur, 1.05f, 10, 1.06f, true); Hang(M, S_Dark, S_Leather, 110, 15, 20, 9, 110, 250, 15, 58, 720, -10);
+		FreeArm(M, { 1, -21, 116 }, 0, 27, 26, S_Dark, S_Steel, S_Hide, 1.05f); FPart* Q = M.Nodes[size_t(WeaponArm(M, { 4, 22, 116 }, 40, S_Dark, S_Steel, S_Hide, 1.05f))].Parts;
+		// The Nutcracker: walnut, with a jaw at the top shut on something that has not happened yet
+		Q[S_Bark].Prism(Along(-34), 7, 2.4f, 2.4f, 3, 3, 122); for (float X : { -30.f, 16.f, 74.f }) Shell(Q[S_Steel], Along(X), 8, { { 0, 3.6f, 3.6f, 0 }, { 4, 3.6f, 3.6f, 0 } }); Q[S_Shard].Gem({ 104, 0, 0 }, { 11, 7, 7 }, {});
+		for (float Side : { -1.f, 1.f }) { Rope(Q[S_Steel], { { 86, Side * 3, 0 }, { 94, Side * 11, 0 }, { 106, Side * 13, 0 }, { 118, Side * 5, 0 } }, 2.8f); for (int I = 0; I < 3; ++I) Q[S_Bone].Gem({ 96 + float(I) * 6, Side * 9.4f, 0 }, { 1.4f, 3, 1.4f }, {}); }
+		return M;
+	}
+
 	FModel BuildCast(const std::string& Class)
 	{
 		static const struct { const char* Name; FModel (*Make)(); } All[] = { { "Squalaef", BuildSqualaef }, { "Ranger", BuildRanger }, { "Deprived", BuildDeprived }, { "Keeper", BuildKeeper }, { "Villain", BuildVillain }, { "Ape", BuildApe }, { "Oracle", BuildOracle }, { "Sovereign", BuildSovereign }, { "King", BuildKing },
-			{ "Fourswarm", BuildFourswarm }, { "Manishe", BuildManishe }, { "Asheladd", BuildAsheladd }, { "Cantor", BuildCantor }, { "Hundredweight", BuildHundredweight } };
+			{ "Fourswarm", BuildFourswarm }, { "Manishe", BuildManishe }, { "Asheladd", BuildAsheladd }, { "Cantor", BuildCantor }, { "Hundredweight", BuildHundredweight }, { "Squirrel", BuildSquirrel } };
 		for (const auto& One : All) if (Class == One.Name) return One.Make();
 		// Two of the wardens are playable once beaten. They keep the bodies they fought you in, at a fighter's size
 		if (Class == "Lamplighter") { FModel M = BuildVesna(); SplitKnees(M); return M; }

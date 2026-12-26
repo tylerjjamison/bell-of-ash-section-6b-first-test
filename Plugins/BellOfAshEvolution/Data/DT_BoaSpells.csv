@@ -36,3 +36,6 @@ Shatter,Shatter,Burst,Heat,0,11,0.2,0.5,96,0,0,0,1,70,26,0,0,0,0,Crystal,Breaks 
 Rest_,A Rest,Ward,Heat,22,0,0.14,0.36,0,0,0,7,1,10,26,0,0,0,0,Crystal,"A silence, exactly one blow long."
 DropAnchor,Drop Anchor,Burst,Cold,30,0,0.42,0.76,124,0,0,0,1,44,44,0,1.4,0,0,Quake,The hall remembers the quake.
 Haul,Haul,Hook,Cold,24,0,0.26,0.66,320,0.7,760,0.46,1,26,26,0,0,0,0,Rope,"If the bell will not come to him, he goes to the bell."
+AcornVolley,Acorn Volley,Bolt,Wind,26,0,0.16,0.42,560,0.9,560,0,5,15,5,0,0,0,3.5,Bullet,Five burning acorns that know where the warden will be.
+SkippedMinute,Skipped Minute,Dash,Wind,24,0,0.08,0.4,0,18,880,0.22,1,36,10,0,0,0,0,Smoke,He leaves this minute out. The warden does not get to.
+StolenSecond,Stolen Second,Burst,Stillness,34,0,0.24,0.54,120,0,0,0,1,30,20,0,5,0,0,Dark,"Takes a second from everything near him. It slows, and he does not give it back."

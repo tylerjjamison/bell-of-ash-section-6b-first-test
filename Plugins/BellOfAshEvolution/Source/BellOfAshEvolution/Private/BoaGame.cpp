@@ -713,6 +713,14 @@ void ABoaPawn::HandleEvents()
 		case EEvent::Sign: Moment = TEXT("Sign"); ShowSpell(Sim.Sign(), Where, Way); break;
 		case EEvent::Ward: Moment = TEXT("Ward"); Sound(EEvoSound::Clang, 1.f, 1.25f); Flash = 0.25f; Shake = FMath::Max(Shake, 6.f); Pulse(Where, 120.f, Magic, 7.f, 0.35f); Fx->Burst(Where + FVector(0, 0, 115), Way, 24, 560.f, 1.f, 5.f, 0.5f, Magic, 9.f); break;
 		case EEvent::Undying: Moment = TEXT("Undying"); Say(TEXT("Undying")); Sound(EEvoSound::Bell, 1.f, 0.5f); Flash = 0.8f; Shake = FMath::Max(Shake, 14.f); Pulse(Where, 380.f, BoaLook::Gold, 7.f, 0.8f); Eruption(Where, 190.f, 22, 110.f, BoaLook::Gold, 4.f, true); ShedAsh(Where, FVector(0, 0, 1), 60, 160.f); break;
+		case EEvent::Rewound:
+		{
+			// The place he died, the place he had been, and a thread of cold light between them
+			const FVector Then = BoaLook::At(Sim.P.X, Sim.P.Y); Moment = TEXT("Rewound"); Say(TEXT("Rewound")); Sound(EEvoSound::Bell, 1.f, 1.9f); Sound(EEvoSound::Bell, 0.8f, 0.4f); Flash = 1.f; Shake = FMath::Max(Shake, 9.f); HeroWas = HeroAt = Then; bCameraPlaced = false;
+			Pulse(Where, 60.f, BoaLook::Pale, 6.f, 0.5f); Pulse(Then, 300.f, Tables->AuraColor, 7.f, 0.9f); ShedAsh(Where, FVector(0, 0, 1), 60, 120.f);
+			for (int32 I = 0; I < 46; ++I) { FRise Bit; Bit.At = FMath::Lerp(Where, Then, I / 45.f) + FMath::VRand() * 16.0 + FVector(0, 0, 90); Bit.Velocity = (Then - Where) * 0.5 + FVector(0, 0, 14); Bit.Age = 0.f; Bit.Life = 0.5f + I * 0.018f; Bit.Size = 2.2f; Bit.Color = Tables->AuraColor; Bit.Glow = 5.f; Rises.Add(Bit); }
+			break;
+		}
 		case EEvent::Echo: Moment = TEXT("Echo"); LowerArms = -1.f; Sound(EEvoSound::Whack, 0.45f, 1.5f); Contact(Sim.C.Body, 0.35f, false); Fx->Burst(Where + FVector(0, 0, 105), Way, 9, 520.f, 0.5f, 4.f, 0.4f, BoaLook::Bright, 8.f); break;
 		case EEvent::Charge: Moment = TEXT("Charge"); Sound(EEvoSound::Bell, E.bBig ? 0.9f : 0.45f, E.bBig ? 1.2f : 0.7f); if (E.bBig) { Flash = 0.25f; Pulse(Where, 200.f, BoaLook::Bright, 7.f, 0.4f); } break;
 		case EEvent::Gorged: Moment = TEXT("Gorged"); Say(TEXT("Gorged")); Sound(EEvoSound::Wet, 0.8f, 0.5f); Pulse(Where, 90.f, BoaLook::Ember, 6.f); break;

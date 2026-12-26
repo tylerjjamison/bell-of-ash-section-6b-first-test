@@ -67,3 +67,35 @@ Drinks,He drinks your tide
 YourLight,your light attack
 YourHeavy,your heavy attack
 AteShort,ate
+Rewound,Not this time
+TaleOru,"A lion leans on the arch. The chains on his wrists were broken from the inside.|""Another one the bell pulled out of the ash. Good. I can use you.""|""Oru, of the Hired Pride. I signed three contracts in this keep, and I want them back before the Jailer reads them.""|""One in the west graves. One in the square, below the bell. One past the iron gate. Find them, and I will hold the last door for you."""
+TaleOruManishe,"""Manishe. They told me you had bought yourself free."" He looks at your chains. ""They lied to both of us, then."""
+TaleOruShrimp,"""Shrorwm. I know what your kind does to a world."" His hand stays on the chain. ""I will work with you. I will not turn my back."""
+TaleOruAgain,"""The west graves. The square. The iron gate. I will be here."""
+TalePaper1,"A contract, bitten at the corner instead of signed.|""The Pride will empty the village before the bell is hung."""
+TalePaper2,"A contract, bitten at the corner instead of signed.|""The Pride will hold the doors shut while the keep burns. Paid in full."""
+TalePaper3,"""The Pride will bring the one the bell calls back to the Jailer. Alive.""|The name on it is yours.|The bite is still wet."
+TaleBetrayal,"Oru is where he said he would be. He is facing the wrong way.|""You read the third one. I can see it on you.""|""The bite is all they need from us. Mine has my cubs on the other side of that door."""
+TalePaid,"He counts it twice.|""That is more than they paid."" He steps out of the doorway. ""Go. If he asks, you were never here."""
+TaleOruDown,"Oru is on his knees. The chain has gone quiet.|""Finish it, or do not. The Pride has been left for dead by better."""
+TaleSpared,"""The Jailer keeps his left side turned away. I opened it once. It never closed.""|He walks back across the bridge. He does not look round."
+TaleEnded,"The chain falls out of his hand. Something was folded inside it: a fourth contract, never bitten.|""Let this one go."""
+TaleBox,"A box, badly buried, with a clock face for a lid. One hour is missing.|Something inside it is laughing."
+TaleBoxOwn,You know this box. You buried it.
+TaleRival,"He climbs out in a burned hood, wiping his mouth.|""Not the one I was waiting for. You must have some tomorrows on you all the same."""
+TaleRivalOwn,"""There you are. I have been you for years."" He laughs with his tail.|""You were not using it."""
+TaleRivalDown,He comes apart into hours. None of them are yours.|One is still ticking. You keep it in the flask.
+TaleRivalDownOwn,"He comes apart into hours. All of them are yours.|In the last one it is morning somewhere, and there is no bell. You keep it in the flask."
+TaleRose,"""I have already lived this one."""
+TaleElder,"You did not hear footsteps. You did not hear anything.|The voice is inside your head, and it is much older than you.|""Little tide. You still pray out loud in here. All of us can hear it."""
+Elder75,"""Eleven worlds. I kept count. Did you?"""
+Elder50,"""The bell does not call the dead with sound. It calls them the way we speak."""
+Elder25,"""Ask who taught it."""
+TaleElderDown,"""Good. Now only one of us remembers all eleven.""|You listen to the bell with your own ears. It is not ringing. It has never rung.|It is speaking, the way you speak. Somebody taught it how."
+TaleElderLeft,"""Then go. It already knows your voice."""
+SceneWake1,Everything here has already burned.
+SceneWake2,"Something rang, and the ash stood up."
+SceneBell1,The dead hear it first.
+SceneBell2,"Behind you, iron opens."
+SceneBridge,Nobody who crossed this bridge has crossed it back.
+SceneFall,The gate was never locked from the outside.

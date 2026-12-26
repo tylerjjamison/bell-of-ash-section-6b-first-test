@@ -2,13 +2,13 @@
 // Part of BoaGame.cpp. Tools/Reveal and Tools/Web run it too.
 
 // How many of each kind can be seen at once, in the order of DT_BoaFoes. The nearest ones get a body
-static constexpr int32 CrowdOf[] = { 3, 4, 3, 2, 1 };
+static constexpr int32 CrowdOf[] = { 3, 4, 3, 2, 1, 1, 1, 1 };
 
 // How each of them walks: a tired man, something on all fours, a soldier in step, a careful one, a heavy one
 EvoScene::FGait ABoaPawn::FoeGait(int32 Kind)
 {
 	//                 Stride Knee Bob Sway Twist Lean Arm Elbow Cadence
-	static const float Rows[][9] = { { 17, 30, 3, 8, 5, -9, 12, 18, 0.8f }, { 36, 84, 6, 5, 12, -16, 30, 40, 1.25f }, { 21, 40, 2, 3, 3, -4, 8, 50, 1.f }, { 15, 34, 3, 5, 4, -3, 6, 40, 1.05f }, { 23, 38, 5, 7, 8, -6, 16, 26, 0.7f } };
+	static const float Rows[][9] = { { 17, 30, 3, 8, 5, -9, 12, 18, 0.8f }, { 36, 84, 6, 5, 12, -16, 30, 40, 1.25f }, { 21, 40, 2, 3, 3, -4, 8, 50, 1.f }, { 15, 34, 3, 5, 4, -3, 6, 40, 1.05f }, { 23, 38, 5, 7, 8, -6, 16, 26, 0.7f }, { 36, 84, 4, 4, 10, -22, 24, 50, 1.1f }, { 18, 34, 2, 6, 6, -4, 10, 30, 0.75f }, { 32, 62, 5, 6, 8, -16, 26, 40, 0.85f } };
 	const float* R = Rows[Kind]; EvoScene::FGait G; G.Stride = R[0]; G.Knee = R[1]; G.Bob = R[2]; G.Sway = R[3]; G.Twist = R[4]; G.Lean = R[5]; G.Arm = R[6]; G.Elbow = R[7]; G.Cadence = R[8]; return G;
 }
 

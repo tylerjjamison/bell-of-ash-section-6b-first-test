@@ -416,3 +416,9 @@ StillnessParry,0.008,Seconds of parry window for each point of Stillness above 1
 StillnessParryMost,0.08,
 StillnessPosture,0.05,Blows break a stance this much faster for each point
 FaithArt,0.75,A point of Faith strengthens spells this much of what a point of Intelligence does
+BorrowedBack,3,Squirrel: how many seconds death is rewound. Once per rest
+BorrowedLeast,0.4,Squirrel: he has at least this share of his health afterwards
+BorrowedSafe,1.4,Squirrel: seconds nothing can touch him afterwards
+OruTold,0.85,The Jailer: share of his health he starts with if Oru told you about his left side
+OruPrice,300,Essence Oru takes to walk away
+TalePaid,60,"Essence for each contract found, and more for hearing the old one out"
