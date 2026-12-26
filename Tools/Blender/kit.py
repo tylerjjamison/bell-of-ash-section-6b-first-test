@@ -136,15 +136,15 @@ def common():
 	material('Steel', h('85868B'), h('45464D'), .4, 1, scale=9, bump=.45, dust=.12, speck=h('6B4433'), speckat=(.56, .64)); material('Edge', h('B4B4B6'), h('6A6A70'), .3, 1, scale=9, bump=.3, dust=.08)
 	material('SteelDark', h('55565E'), h('26272E'), .42, 1, scale=9, bump=.3, dust=.1, speck=h('4A3830'))
 	material('Rust', h('80756A'), h('4A3A32'), .55, 1, scale=9, bump=.5, dust=.1, speck=h('83452A'), speckat=(.5, .6))
-	material('Bronze', h('A88850'), h('5E4724'), .38, 1, scale=9, bump=.35, dust=.1, speck=h('55482E'))
-	material('Gold', h('D9A548'), h('8A5C1E'), .32, 1, bump=.25, dust=.06)
+	material('Bronze', h('85703F'), h('46371F'), .44, 1, scale=9, bump=.35, dust=.1, speck=h('55482E'))
+	material('Gold', h('B48F4C'), h('6A4A20'), .38, 1, bump=.25, dust=.06)
 	material('Mail', h('75777E'), h('303238'), .45, 1, bump=.1, dust=0, pattern='mail')
 	material('Leather', h('66452F'), h('33211A'), .6, bump=.5, dust=.12); material('LeatherDark', h('3A2B25'), h('1C1513'), .6, bump=.5, dust=.1); material('LeatherGrey', h('4A443F'), h('24201F'), .65, bump=.5, dust=.12)
 	material('Linen', h('A79C88'), h('665C4E'), .95, scale=9, bump=.5, dust=.1, pattern='weave'); material('Rag', h('6E6050'), h('3A3129'), .95, scale=9, bump=.6, dust=.15, pattern='weave')
 	material('Red', h('64191B'), h('330B0E'), .9, scale=9, bump=.45, dust=.08, pattern='weave'); material('Wine', h('4C1822'), h('250B12'), .9, scale=9, bump=.45, dust=.08, pattern='weave')
 	material('Black', h('25232A'), h('100F14'), .85, scale=9, bump=.4, dust=.08); material('Void', h('060507'), h('020203'), .95, bump=0, dust=0)
 	material('Skin', h('B98A6E'), h('8C5A46'), .52, scale=11, bump=.12, dust=.05, speck=h('A06650')); material('SkinPale', h('CBB9AC'), h('9B8583'), .5, scale=11, bump=.1, dust=.03); material('Bone', h('D9CBA9'), h('927C58'), .6, scale=16, bump=.35, dust=.05)
-	material('HairDark', h('2C211C'), h('120D0B'), .55, bump=.2, dust=.04); material('White', h('B9B0A4'), h('8F857A'), .3, bump=.03, dust=0); material('Wood', h('5A4231'), h('2C201A'), .7, bump=.7, dust=.1); material('Rope', h('B09A70'), h('6A583C'), .9, bump=.5, dust=.05)
+	material('HairDark', h('2C211C'), h('120D0B'), .55, bump=.2, dust=.04); material('White', h('B9B0A4'), h('8F857A'), .3, bump=.03, dust=0); material('Wood', h('5A4231'), h('2C201A'), .7, bump=.7, dust=.1); material('Rope', h('8C7650'), h('4E3F2A'), .9, bump=.5, dust=.05)
 def lit(name, col, power=2.2): material(name, hexc(col), tuple(c * .8 for c in hexc(col)), .4, bump=0, dust=0, glow=power)
 
 # ---------- A body to dress ----------
@@ -227,6 +227,7 @@ def pouch(u, z, size=(4.5, 8, 8), mat='Leather', out=4.6, bone='body'):
 
 # ---------- Armour ----------
 def suit(mat='LeatherDark', top=None): wear('under', 0, 360, H.hip - 14, top or H.neck + 4, mat, 0, None, 0, 48, 22)
+def neckskin(mat): wear('neck', 0, 360, H.sho - 1, H.neck + 5, mat, .35, None, 0, 40, 8, 'chest')
 def breast(mat='Steel', trim=None, out=1.6, low=None, top=None, back=True, ridge=1.6, belly=0, sub=0):
 	low = low or H.hip + 9; top = top or H.sho + 1
 	def z1(u): q = abs(math.remainder(u, 360)); return top - 9 * smooth((38 - q) / 38) - 13 * smooth((q - 48) / 30)
@@ -353,7 +354,7 @@ def head(mat='Skin', kind='man', at=None, size=1, eye='White', iris='Void', lid=
 			if kind == 'mask': continue
 			ball('eye', c, r, glow or eye, 'head', 14)
 			if not glow: ball('iris', c + V(r * .62, -S * .12, 0), r * .52, iris, 'head', 10)
-			L = lid or mat; ball('lid', c, r * 1.16, L, 'head', 14, Matrix.Rotation(radians(9 * S * stern), 3, 'X') @ Matrix.Rotation(radians(26 + 6 * stern), 3, 'Y'), .12); ball('lidlow', c, r * 1.12, L, 'head', 14, Matrix.Rotation(pi, 3, 'X') @ Matrix.Rotation(radians(20), 3, 'Y'), .38)
+			L = lid or mat; ball('lid', c, r * 1.16, L, 'head', 14, Matrix.Rotation(radians(9 * S * stern), 3, 'X') @ Matrix.Rotation(radians(17 + 2 * stern), 3, 'Y'), .34); ball('lidlow', c, r * 1.12, L, 'head', 14, Matrix.Rotation(pi, 3, 'X') @ Matrix.Rotation(radians(15), 3, 'Y'), .5)
 			if brow and kind == 'man': tube('brow', [T(9.3, S * 1.2, 11.9 - .5 * stern), T(9.3, S * 3.2, 12.7), T(7.8, S * 5.5, 12.2)], lambda t: (.55 * (1 - .6 * t), .5), brow, 'head', 7, 8)
 			if kind == 'man' or kind == 'ape': ball('ear', T(-.6, S * 7.6, 8.6), (1.7 * size, .8 * size, 2.7 * size), mat, 'head', 12)
 		elif kind == 'skull':
@@ -378,10 +379,14 @@ def beard(mat='HairDark', long=9, n=130, r=1.05, full=True):
 	def P(k, q): a = lerp(-1, 1, k); row = q.random(); y = a * 6.5; x = 8.9 - (abs(a) ** 2.2) * 6.6 - row * 1.4; z = 2.4 + abs(a) ** 1.7 * 6.4 - row * 3.6; L = long * (1 - .55 * abs(a)) * (.7 + .5 * q.random()); return T(x, y, z), T(x + 1.1, y * 1.03, z - L * .35), T(x + .9, y * .85, z - L * .72), T(x - .2, y * .6, z - L)
 	locks(P, n, mat, r, seed=3)
 	for S in (1, -1): locks(lambda k, q: (T(9.8, S * .5, 4.9), T(9.9, S * (1.6 + k), 4.5 - k * .4), T(8.8, S * (3 + k), 3.1 - k), T(7.6, S * (3.7 + k * .5), .8 - k * 2)), 6, mat, .62, seed=5)
-def hair(mat='HairDark', n=70, long=10, r=1.0, back=-4, front=8, up=0, seed=2):
-	T = H.face
-	def P(k, q): a = q.uniform(-1, 1); t = q.random(); th = radians(lerp(20, 118, t)); y = sin(a * 1.45); x0, z0 = cos(th) * 9.6, sin(th) * 9.6; root = T(lerp(front, back, t) * cos(a * 1.2) - .8, y * 7.4, 15 + 8.4 * cos(a * 1.35) * (1 - .25 * t * t)); d = V(-1, a * .7, -.25 + up).normalized(); L = long * q.uniform(.6, 1.1); return root - d * .5, root + d * L * .35 + V(0, 0, .9 + up), root + d * L * .7 + V(0, 0, up), root + d * L + V(0, 0, -L * .35 + up * 2)
-	locks(P, n, mat, r, seed=seed); 
+def hair(mat='HairDark', n=150, long=10, r=1.2, up=0, seed=2, line=26, sides=0):	# combed back from the hairline. up makes it stand
+	T = H.face; m, rad = (-.8, 0, 12.6), (9.5, 7.9, 11.4)
+	def put(p, k): q = [(p[i] - m[i]) / rad[i] for i in range(3)]; l = max(.01, math.sqrt(sum(x * x for x in q))); return p if l > k else [m[i] + (p[i] - m[i]) * k / l for i in range(3)]
+	def P(k, q):
+		a = q.uniform(-pi, pi); e0 = lerp(line + 6 * cos(a * 5), sides, smooth((abs(a) - .55) / .5)) if abs(a) < 1.8 else -8; e = radians(e0 + (92 - e0) * q.random() ** 1.5); p = [m[0] + cos(a) * cos(e) * rad[0], m[1] + sin(a) * cos(e) * rad[1], m[2] + sin(e) * rad[2]]; L = long * q.uniform(.65, 1.1); f = up * max(0, sin(e)); out = [put(p, .97)]
+		for s in (1, 2, 3): p = put([p[0] - L * .3, p[1] * 1.02, p[2] + L * (.34 * f - .05 * s)], 1.03 + .05 * s * (1 + 2 * f)); out.append(p)
+		return [T(*x) for x in out]
+	locks(P, n, mat, r, seed=seed, spread=.35)
 def hood(mat, trim=None, out=1.6, deep=4, point=3):
 	T = H.face; rows = []
 	for j in range(19):
@@ -449,7 +454,7 @@ def sword(s, g, target, w=3.6, mat='Steel', guard='Steel', grip='Leather', cross
 # ---------- Weapons ----------
 def weapon_at(s, grip, dirn, back=0):
 	"""starts a weapon: its X runs from the hand toward the point"""
-	n = 'weapon' if s == 'R' else 'weapon2'; d = Vector(dirn).normalized(); bone_(n, 'hand.' + s, grip, grip + d * 30); return look(grip, d, V(0, 0, 1) if abs(d.z) < .8 else V(1, 0, 0)), n
+	n = 'weapon' if s == 'R' else 'weapon2'; d = Vector(dirn).normalized(); bone_(n, 'hand.' + s, grip, grip + d * 30); f = d.cross(V(1, 0, 0)); return look(grip, d, V(0, 1, 0) if abs(d.z) > .97 else V(0, 0, 1) if abs(d.x) > .75 else f if f.z > 0 else -f), n	# the flat of a blade faces the front
 def blade(M, B, x0, x1, w, mat='Steel', thick=1.1, curve=0, tip=.12, fuller=True, edge=None, wfn=None):
 	rows = []; n = 26
 	for i in range(n + 1): t = i / n; x = lerp(x0, x1, t); ww = w * (wfn(t) if wfn else 1 - .25 * t) * min(1, (1 - t) / tip) ** .7 + .06; c = curve * t * t; rows.append([M @ V(x, y * thick * (min(1, (1 - t) / tip) ** .5), c + z * ww) for y, z in ((0, 1), (.7, .45), (.45 if fuller else 1, 0), (.7, -.45), (0, -1), (-.7, -.45), (-.45 if fuller else -1, 0), (-.7, .45))])
@@ -482,12 +487,12 @@ def run(k):
 def idle(k):
 	ph = 2 * pi * k; bob = -.8 + .7 * sin(ph); lift(bob)
 	for s, x in (('L', 5), ('R', -6)): q = side(s) * H.splay; turn('thigh.' + s, 'X', q); step(s, x, H.ankle, 0, 0, bob - (H.hip - H.ankle) * (1 / cos(radians(q)) - 1)); turn('foot.' + s, 'X', -q)
-	turn('chest', 'Y', 1.2 * sin(ph)); turn('head', 'Y', 1.4 * sin(ph - .7)); turn('head', 'Z', 3 * sin(ph))
+	turn('body', 'Y', H.hunch * .4); turn('chest', 'Y', H.hunch + 1.2 * sin(ph)); turn('head', 'Y', -H.hunch * 1.2 + 1.4 * sin(ph - .7)); turn('head', 'Z', 3 * sin(ph))
 	for s, o in (('L', 1), ('R', -1)): turn('upperarm.' + s, 'Y', 1.6 * sin(ph - .4)); turn('upperarm.' + s, 'X', o * 1.0 * sin(ph)); turn('forearm.' + s, 'Y', -1.6 * sin(ph - .8))
 	for i in range(6): sway(i, 1.4 * sin(ph * 2 + SWAY[i]))
 	H.extra and H.extra('Idle', ph)
-H.lean, H.free, H.extra, H.carry, H.fan, H.splay = 13, {}, None, {}, {}, 5
-def build(name, out, bake=True, size=2048, tris=70000):
+H.lean, H.free, H.extra, H.carry, H.fan, H.splay, H.hunch = 13, {}, None, {}, {}, 5, 0
+def build(name, out, bake=True, size=2048, tris=85000):
 	bpy.ops.object.select_all(action='DESELECT')
 	for o in PARTS: o.select_set(True)
 	bpy.context.view_layer.objects.active = PARTS[0]; bpy.ops.object.join(); B = bpy.context.view_layer.objects.active; B.name = B.data.name = name; n = sum(len(p.vertices) - 2 for p in B.data.polygons)
