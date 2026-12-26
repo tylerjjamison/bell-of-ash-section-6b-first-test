@@ -74,7 +74,7 @@ namespace EvoScene
 		void Ribbon(FV3 A0, FV3 A1, FV3 B0, FV3 B1);				// one piece of a sword trail, both sides
 	};
 
-	enum class ENode { Fixed, Head, Leg, Strip, Arm, Shard, Banner, BigBell, Link, Bone, Grip, Halo };	// Grip is a weapon that turns in the hand, Halo a wheel that slowly turns
+	enum class ENode { Fixed, Head, Leg, Strip, Arm, Shard, Banner, BigBell, Link, Bone, Grip, Halo, Shin, Foot, Tail };	// Shin and Foot hang from a Leg with bKnees, and Tail is one plate of a tail. Grip is a weapon that turns in the hand, Halo a wheel that slowly turns
 	// Joints of a fighter who plays filmed movements (EvoMotion.h), then the pieces of their rope and the dart on its end
 	enum EBone { B_Pelvis, B_Chest, B_Head, B_UpperArmL, B_ForearmL, B_UpperArmR, B_ForearmR, B_ThighL, B_ShinL, B_ThighR, B_ShinR, B_Rope, NumRope = 28, B_Dart = B_Rope + NumRope, NumBones };
 	struct FNode
@@ -83,6 +83,7 @@ namespace EvoScene
 		int Parent = -1, Index = 0;
 		FV3 Pivot; FTurn Rest;
 		FPart Parts[NumSlots];
+		bool bKnees = false;	// a body and thighs that run on real knees
 		bool bCrisp = false;	// jewelry and rope: too fine to be pressed by hand, so Sculpt leaves it alone
 	};
 	struct FModel { std::vector<FNode> Nodes; float BladeLength = 0, Grain = 0; bool bJointed = false; FV3 Glass{ 13.6f, 0, 54 }; };	// Grain picks where the cracks run. Glass is where a carried lamp shines, on the piece that hangs
