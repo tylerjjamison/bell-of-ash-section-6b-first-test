@@ -78,6 +78,7 @@ def Deprived():	# what is left. Bandages, ribs, half a breastplate and a broken 
 	ring('shackle', lerp(H.E['R'], H.W['R'], .93), 3.8, (.8, 1.7), 'Rust', 'forearm.R', H.W['R'] - H.E['R'], 20, 8); g = H.W['R'] + (H.W['R'] - H.E['R']).normalized() * 7.7 + V(0, 1.5, 0); sword('R', g, (34, -60, 22), 3.2, 'Rust', 'Rust', 'Wrap', 9, wfn=lambda t: 1 - .15 * t + .05 * sin(t * 40), handle=9, pommel=2); H.free['R'] = .5
 
 from cast2 import *
+from cast3 import *
 
 if __name__ == '__main__':
 	globals()[A[1]](); build(A[1], A[0], 'nobake' not in A)
