@@ -13,7 +13,8 @@
 	X(Vestment) X(VestmentDark) X(GraveFire) X(Glass) X(GlassDeep) \
 	X(Tide) X(TideDark) X(TideScale) X(Poncho) X(PonchoDark) X(Suit) X(Rags) X(RagsDark) X(Pallid) X(Keep) X(KeepDark) X(Bronze) X(Noir) X(NoirDark) X(Neon) X(Chrome) \
 	X(HairDark) X(Fur) X(FurDark) X(Hide) X(Feast) X(Cream) X(Still) X(StillDark) X(Mask) X(Royal) X(RoyalDark) X(Silver) X(Clay) X(Field) X(FieldDark) X(Straw) \
-	X(Mane) X(ManeDark) X(Pelt) X(EngineHot) X(Rust) X(Night) X(Lining) X(Moon) X(Crystal) X(CrystalLit) X(Choir) X(Sea) X(SeaDark) X(Beard)
+	X(Mane) X(ManeDark) X(Pelt) X(EngineHot) X(Rust) X(Night) X(Lining) X(Moon) X(Crystal) X(CrystalLit) X(Choir) X(Sea) X(SeaDark) X(Beard) \
+	X(Roast) X(Crisp) X(Linen)
 
 #define EVO_LOOK(X) \
 	X(SunIntensity) X(SunPitch) X(SunYaw) X(SkyIntensity) X(FogDensity) X(FogFalloff) X(VolumetricFog) X(FogThickness) \
@@ -78,7 +79,7 @@ namespace EvoScene
 		void Ribbon(FV3 A0, FV3 A1, FV3 B0, FV3 B1);				// one piece of a sword trail, both sides
 	};
 
-	enum class ENode { Fixed, Head, Leg, Strip, Arm, Shard, Banner, BigBell, Link, Bone, Grip, Halo, Shin, Sleeve, Off, Elbow, Tail, Fly, Gate };	// Grip is a weapon that turns in the hand, Halo a wheel that slowly turns, Fly a sword nobody holds
+	enum class ENode { Fixed, Head, Leg, Strip, Arm, Shard, Banner, BigBell, Link, Bone, Grip, Halo, Shin, Sleeve, Off, Elbow, Tail, Fly, Gate, Belly };	// Grip is a weapon that turns in the hand, Halo a wheel that slowly turns, Fly a sword nobody holds, Belly a stomach that swells
 	// Sleeve is the bent arm behind the weapon: 0 above the elbow, 1 below. Off is every other arm: 0 left, 1 and 2 a lower pair. Elbow hangs from it
 	static constexpr float KneeDrop = 36, HipHeight = 72;
 	// Joints of a fighter who plays filmed movements (EvoMotion.h), then the pieces of their rope and the dart on its end
@@ -98,7 +99,7 @@ namespace EvoScene
 	struct FPose { float SwingYaw = 0, SwingPitch = 0, Lean = 0, Spin = 0, Run = 0, Phase = 0, Time = 0, Trail = 0, Reach = 0, Grip = 0, GripRoll = 0; bool bBare = false; FPlace Bones[NumBones];
 		bool bDodge = false; FPlace Body; FTurn Legs[2], Neck;	// a dodge moves the whole body, set by DodgePose in EvoMotion.h
 		float Feet[2] = {};	// how high each foot is, so a step can be heard when it comes down
-		float Knees[2] = {}, Pull = 0, Elbows[3] = { 25, 25, 25 }, Tall = 1, Sway = 0, Fly = 0; FTurn Offs[3]; };	// Pull is how far the weapon hand is drawn in, so the elbow bends
+		float Knees[2] = {}, Pull = 0, Elbows[3] = { 25, 25, 25 }, Tall = 1, Full = 0, Sway = 0, Fly = 0; FTurn Offs[3]; };	// Pull is how far the weapon hand is drawn in, so the elbow bends
 	FPlace PoseNode(const FNode& N, const FPose& P);
 
 	void Sculpt(FModel& Model, const FLook& Look, float Detail);	// Detail is the longest edge left, in cm
@@ -114,6 +115,7 @@ namespace EvoScene
 	FModel BuildOssric();
 	FModel BuildVesna();
 	FModel BuildCorvane();
+	FModel BuildGlutton();
 	void AddScythe(FPart& Pole, FPart& Trim, FPart& Blade, const FPlace& Place);	// Corvane's, lying along X, held a third of the way up
 	FModel BuildBoss(const std::string& Boss);	// by its row in DT_BoaBosses
 	FModel BuildBellRoom(float Radius, FV3 Lantern, const std::vector<FV3>& Braziers);	// what the first boss room adds to the arena

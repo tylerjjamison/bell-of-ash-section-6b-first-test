@@ -1,5 +1,5 @@
 #pragma once
-// Bell of Ash 17.3, ported from the browser build: twenty fighters against Ossric, the Bellwarden, Vesna, the Lamplighter, or Corvane, the Ossuary Saint,
+// Bell of Ash 17.3, ported from the browser build: twenty fighters against Ossric, the Bellwarden, Vesna, the Lamplighter, Corvane, the Ossuary Saint, or the Glutted Oracle,
 // with all eight powers and their evolutions. Dodging is kinder than in 17.3: see RingOnce to SlipFocus in DT_BoaTuning.
 // Plain C++ with no Unreal types, so Tests/boa_parity can run it beside the original JavaScript.
 // Units are the browser build's: pixels (1 is 2 cm), seconds and radians. Every number comes from a DT_Boa table.
@@ -60,7 +60,15 @@
 	X(GorgeShare) X(GorgeMost) X(BlinkDamage) X(BlinkRadius) X(BlinkLife) X(BonesDamage) X(BonesCount) X(BonesScythe) \
 	X(CounterTime) X(CounterMore) X(CounterFirst) X(UndyingShare) X(UndyingSafe) X(ChargeTime) X(ChargeMore) X(ChargePosture) \
 	X(GlassGiven) X(GlassTaken) X(BloodShare) X(EchoAfter) X(EchoShare) X(PackEach) X(PackMost) X(PackTime) \
-	X(RallyShare) X(RallyTime) X(RallyEach) X(PerfectAt) X(PerfectTime) X(PerfectSlow)
+	X(RallyShare) X(RallyTime) X(RallyEach) X(PerfectAt) X(PerfectTime) X(PerfectSlow) \
+	X(OracleClose) X(OracleInhaleAt) X(OracleInhaleTime) X(OraclePull) X(OraclePullStop) X(OracleHungry1) \
+	X(OracleHungry2) X(OracleBelly) X(OracleBellyArc) X(OracleSpitPosture) X(OracleFullFor) X(OracleResist) \
+	X(OracleChokeAfter) X(OracleFizz) X(OracleFizzAt) X(OracleFizzTime) X(OracleFizzCost) X(OracleShiftAt) \
+	X(OracleShiftTime) X(OracleFireCount) X(OracleFireFirst) X(OracleFireGap) X(OracleFireSpread) X(OracleFireRadius) \
+	X(OracleFireLife) X(OracleFireWarn) X(OracleSunCount) X(OracleSunSpread) X(OracleSunSpeed) X(OracleSunLife) \
+	X(OracleSunDamage) X(OracleRageDamage) X(OracleRageGap) X(OracleDrink) X(OracleTideDamage) X(OracleTideSpeed) \
+	X(OracleTideReach) X(OracleRime1) X(OracleRime2) X(OracleRime3) X(OracleRimeGap) X(OracleHold) \
+	X(OracleHoldSlow)
 
 namespace Boa
 {
@@ -105,7 +113,7 @@ namespace Boa
 	enum class ETrait { None, Gorge, Blink, Bones, Counter, Undying, Charge, Glass, Blood, Echo, Pack };
 	bool FindTrait(const std::string& Name, ETrait& Out);	// empty is None
 	enum class EShape { Arc, Circle, Leap, Dash, Cast };
-	enum class ESpell { None, Bones, Scythe };	// what a Cast sets off
+	enum class ESpell { None, Bones, Scythe, Course };	// what a Cast sets off
 	struct FStrike
 	{
 		std::string Name, Pose;
@@ -120,11 +128,14 @@ namespace Boa
 		ESpell Casts = ESpell::None;
 		bool bDrains = false;	// a hit heals the boss a little
 	};
-	enum class EFoe { Ossric, Vesna, Corvane, Jailer };
+	enum class EFoe { Ossric, Vesna, Corvane, Jailer, Oracle };
 	// How an ordinary enemy behaves. Walks comes straight at you, Lies plays dead, Shield must be got around, Lantern keeps back and wakes the rest
 	enum class EManner { Walks, Lies, Shield, Lantern };
 	bool FindManner(const std::string& Name, EManner& Out);
-	enum class EBoss { Idle, String, Rest, Reel, Broken, Shift, Toll, Dead, Bait, Hop, Throw, Blink, Relight, Await, Requiem, Choir, Bury, Flood };
+	// What the Oracle can eat: a power by its number, or one of these
+	constexpr int NoFood = -1, LightFood = Powers, HeavyFood = Powers + 1, Foods = Powers + 2;
+	const char* FoodName(int Food);
+	enum class EBoss { Idle, String, Rest, Reel, Broken, Shift, Toll, Dead, Bait, Hop, Throw, Blink, Relight, Await, Requiem, Choir, Bury, Flood, Inhale, Fizz, Serve };
 	struct FCombo { std::string Memory; std::vector<int> Strikes; double Near = 0, Far = 0, Behind = 0; int MinPhase = 1, MaxPhase = 3; bool bPunishHeal = false;
 		double Rush = 1, Drinks = 1, Close = 1, MidRange = 1, Distant = 1, Blocks = 1;	// how much more the boss likes it against each habit
 		EBoss Does = EBoss::String; };	// anything else has no strikes, such as Toll
@@ -186,13 +197,14 @@ namespace Boa
 		Plant, Bone, Hurl, Catch, Requiem, Choir, GraveOut, Sink, Emerge, Drained,
 		Flood, CrawlIn, CrawlOut, Heart, Wall, BossWall, FlaskFound,
 		Sign, Ward, Undying, Echo, Charge, Found, Gorged, Perfect, Rally, Essence,
-		NoArt, ArtBeat, Stance, Braced, Deflected, Shielded, FoeWake, FoeDown, Alarm, Bell, Lit, Level, End };
+		NoArt, ArtBeat, Stance, Braced, Deflected, Shielded, FoeWake, FoeDown, Alarm, Bell, Lit, Level, End,
+		Inhale, Ate, Serve, Course, SpitUp, Misfire, Choke };
 	struct FEvent { EEvent Kind; double X = 0, Y = 0, Angle = 0; bool bBig = false; };
 
 	struct FPlayer
 	{
 		double X = 0, Y = 0, Face = 0, VX = 0, VY = 0, KX = 0, KY = 0, HP = 0, HPShown = 0, Stamina = 0, StaminaWait = 0, Focus = 0;
-		double T = 0, RollDir = 0, GuardPush = 0, Recoil = 0, Riposte = 0, Breath = 0, Slip = 0, Spent = 0, Share = 1;
+		double T = 0, RollDir = 0, GuardPush = 0, Recoil = 0, Riposte = 0, Breath = 0, Slip = 0, Spent = 0, Share = 1, Slowed = 0;
 		int Flasks = 0, Chain = 0, Dodged = 0;
 		EWay Way = EWay::Ahead;
 		EPlayer State = EPlayer::Idle;
@@ -219,7 +231,12 @@ namespace Boa
 		double Radius = 0, HomeX = 0, HomeY = 0, HomeFace = 0, Braced = 0, Called = 0;
 		int BracedTo = -1, Spawn = 0;
 		bool bUnder = false;					// Corvane: beneath the floor, where nothing can touch him
+		int Eaten = NoFood, Serving = NoFood, Smelled = NoFood;	// the Oracle: what he holds, what he is serving, and the last thing you used
+		int Belly = 0, Served = 0, Moves = 0;	// blows to his belly, stolen moves in a row, moves since his last meal
+		unsigned Menu = 0;						// everything you have used on him, a bit for each food
+		double FullUntil = 0;
 	};
+	struct FBolt { double X, Y, VX, VY, Life; };	// your sunshot, thrown back at you
 	struct FWave { double X, Y, R, Damage, Speed, Wait, Most; bool bHit; };
 	struct FShot { double X, Y, VX, VY, Life; bool bHit; bool bSun = false; double Damage = 0; int Sign = -1; double Turn = 0; };
 	struct FCinder { double X, Y, R, Life, T, Damage; int Sign = -1; bool bHit = false; };	// Sign -2 is what a trait leaves
@@ -263,6 +280,7 @@ namespace Boa
 		std::vector<FBone> Bones;
 		std::vector<FGrave> Graves;
 		FScythe Scythe;
+		std::vector<FBolt> Bolts;
 		const char* Cause = "";			// what is hurting you when it is not one of the boss's strikes, for the playtesters
 		FHabits Habits;
 		std::vector<FEvent> Events;
@@ -396,7 +414,13 @@ namespace Boa
 		void UpdateGrave(double Dt);		// his bones, grave lights and thrown scythe
 		void BoneLine(double Way, int Group);
 		void BoneRing(double Far, int Count, double Delay);
-		void ClearHazards() { Waves.clear(); Bombs.clear(); Fires.clear(); Bones.clear(); Graves.clear(); Scythe = FScythe(); }
+		void UpdateOracle(double Dt, double D, double A);
+		void UpdateBolts(double Dt);
+		void Smell(int Food) { B.Smelled = Food; B.Menu |= 1u << Food; }
+		void ServeUp(int Food);				// he hands an attack back to you
+		void Dish(int Food);				// your spell, as he remembers it
+		double Digest(double Damage, bool bArt, double& Posture);	// what a blow does to a full stomach
+		void ClearHazards() { Bolts.clear(); Waves.clear(); Bombs.clear(); Fires.clear(); Bones.clear(); Graves.clear(); Scythe = FScythe(); }
 		bool Target() const { return B.bAlive && (B.bActive || B.Kind >= 0) && !B.bUnder; }
 		int Groups = 0;
 		void Choose(double D, double A);	// what the boss does next

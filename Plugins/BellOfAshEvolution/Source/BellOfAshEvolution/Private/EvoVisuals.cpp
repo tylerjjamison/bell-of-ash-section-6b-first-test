@@ -120,7 +120,7 @@ void AEvoModelActor::ApplyPose(const EvoScene::FPose& Pose)
 	{
 		const EvoScene::FPlace Place = EvoScene::PoseNode(Model.Nodes[I], Pose);
 		Pieces[I]->SetRelativeLocationAndRotation(ToWorld(Place.At), ToRotator(Place.Turn));
-		if (Model.Nodes[I].Parent < 0 || Model.Nodes[I].Kind == EvoScene::ENode::Grip) { Pieces[I]->SetRelativeScale3D(FVector(Place.Scale)); }
+		if (Model.Nodes[I].Parent < 0 || Model.Nodes[I].Kind == EvoScene::ENode::Grip || Model.Nodes[I].Kind == EvoScene::ENode::Belly) { Pieces[I]->SetRelativeScale3D(FVector(Place.Scale)); }
 	}
 }
 
@@ -157,7 +157,7 @@ void AEvoFighterVisual::Animate(const FVector& Location, float YawDegrees, float
 
 	EvoScene::FPose Pose;
 	Pose.SwingYaw = SwingYaw; Pose.SwingPitch = SwingPitch; Pose.Lean = Lean; Pose.Spin = Spin; Pose.Reach = Reach;
-	Pose.Grip = Grip; Pose.GripRoll = GripRoll; Pose.bBare = bBare;
+	Pose.Grip = Grip; Pose.GripRoll = GripRoll; Pose.bBare = bBare; Pose.Full = Full;
 	Pose.Run = FMath::Clamp(Speed / 450.f, 0.f, 1.f);
 	Pose.Phase = Phase; Pose.Time = Clock;
 	Pose.Trail = Gust + CloakTrail * FMath::Clamp(Speed / 700.f, 0.f, 1.f);

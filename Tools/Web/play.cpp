@@ -11,7 +11,7 @@ namespace std { struct BoaTable : istringstream { explicit BoaTable(const string
 #define OUT(Name) extern "C" __attribute__((export_name(#Name)))
 
 static const std::vector<std::string>& Heroes() { static const std::vector<std::string> All = RowNames("/DT_BoaClasses.csv"); return All; }
-static const char* const Foes[] = { "Ossric", "Vesna", "Corvane", "Jailer" };
+static const char* const Foes[] = { "Ossric", "Vesna", "Corvane", "Jailer", "Glutton" };
 static const float RoomWide = 840;
 
 struct FGame
@@ -274,7 +274,7 @@ OUT(frame) const char* Frame(float Dt, float Aspect, int bPlaying)
 	Add("\"rally\":%.4f,\"charge\":%.3f,", (S.P.HP + S.P.Rally) / S.MaxHP(), S.Charged());
 	Add("\"found\":%d,\"brew\":%d,", S.FlasksFound, S.Brew);
 	Add("\"wins\":%d,\"deaths\":%d,\"time\":%.2f,\"won\":[%.2f,%d,%d,%d],\"ma\":%.3f,\"ba\":%.3f,", G->Wins, G->Deaths, S.B.FightTime, G->WonTime, G->WonHits, G->WonParries, G->WonFlasks, Pw.MessageAge, Pw.BannerAge);
-	Text += "\"form\":" + Quote(*Tab.FormName(S)) + ",\"art\":" + Quote(*Tab.ArtName(S, S.Held().Art)) + ",\"title\":" + Quote(*Tab.Boss.Title) + ",\"msg\":" + Quote(*Pw.MessageText) + ",\"ban\":" + Quote(*Pw.BannerText) + ",\"sub\":" + Quote(*Pw.BannerSub);
+	Text += "\"form\":" + Quote(*Tab.FormName(S)) + ",\"art\":" + Quote(*Tab.ArtName(S, S.Held().Art)) + ",\"title\":" + Quote(*Tab.Boss.Title) + ",\"ate\":" + Quote(S.B.Eaten == Boa::NoFood ? "" : *Pw.FoodTitle(S.B.Eaten)) + ",\"msg\":" + Quote(*Pw.MessageText) + ",\"ban\":" + Quote(*Pw.BannerText) + ",\"sub\":" + Quote(*Pw.BannerSub);
 	Add(",\"bc\":[%.3f,%.3f,%.3f]", Pw.BannerColor.R, Pw.BannerColor.G, Pw.BannerColor.B);
 	Text += ",\"book\":["; { bool bFirstPage = true; const auto H = S.Held(); for (const auto& Page : S.Book()) { const bool bSign = Page.Art == Boa::EArt::Sign; Add("%s[%d,%d,%d,%.0f,%d]", bFirstPage ? "" : ",", Page.Art == Boa::EArt::Fused ? 8 : int(S.Lead(Page)), S.CanCast(Page), Page.Art == H.Art && (H.Art != Boa::EArt::Free || Page.Which == H.Which) && (!bSign || Page.Sign == H.Sign), S.Cost(Page), bSign ? int(S.C.Signs[size_t(Page.Sign)].Kind) : -1); bFirstPage = false; } }
 	Add("],\"falls\":%d,\"mercy\":%.2f,\"by\":\"%s\",\"fused\":", S.Falls, S.Mercy(), G->By.c_str()); Text += Quote(S.Stage() ? *Tab.ArtName(S, Boa::EArt::Fused) : "");

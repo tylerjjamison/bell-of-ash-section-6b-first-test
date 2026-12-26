@@ -363,3 +363,46 @@ FoeHealth,1,Every ordinary enemy
 FoeDamage,1,
 FoeTokens,2,How many of them may strike at once
 FoeLeash,620,They give up beyond this
+OracleClose,34,"Gap he likes to keep to you, beyond both bodies"
+OracleInhaleAt,1.4,Seconds until he eats the last attack you used
+OracleInhaleTime,1.9,
+OraclePull,105,Speed his breath drags you at
+OraclePullStop,90,
+OracleHungry1,4,Moves between meals in phase 1
+OracleHungry2,3,
+OracleBelly,3,Blows to the belly that make him give an attack back
+OracleBellyArc,1.2,"How far round his belly reaches, in radians to each side"
+OracleSpitPosture,20,Posture he loses when he gives it back
+OracleFullFor,7,Seconds before he can eat again
+OracleResist,0.5,What he has eaten hurts him this much less
+OracleChokeAfter,4,Stolen moves in a row in phase 3 before he chokes
+OracleFizz,0.12,Chance in phase 3 that a stolen move misfires
+OracleFizzAt,0.6,
+OracleFizzTime,0.8,
+OracleFizzCost,0.01,Share of his health
+OracleShiftAt,0.8,
+OracleShiftTime,1.8,
+OracleFireCount,5,Patches in each of three lines
+OracleFireFirst,70,
+OracleFireGap,58,
+OracleFireSpread,0.55,
+OracleFireRadius,40,
+OracleFireLife,2.8,
+OracleFireWarn,0.4,Seconds before a patch burns
+OracleSunCount,5,
+OracleSunSpread,0.24,
+OracleSunSpeed,430,
+OracleSunLife,1.6,
+OracleSunDamage,14,
+OracleRageDamage,18,Of each of two rings
+OracleRageGap,0.5,
+OracleDrink,0.05,Share of his health he drinks from your tide
+OracleTideDamage,12,
+OracleTideSpeed,220,
+OracleTideReach,300,
+OracleRime1,84,Three rings of ice
+OracleRime2,170,
+OracleRime3,256,
+OracleRimeGap,0.36,
+OracleHold,2.4,Seconds he holds your breath for you
+OracleHoldSlow,0.45,

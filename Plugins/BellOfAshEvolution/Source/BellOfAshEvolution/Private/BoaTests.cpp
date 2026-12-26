@@ -53,7 +53,7 @@ bool FBoaSliceTest::RunTest(const FString& Parameters)
 	for (const FString& Problem : Lamp->Problems) { AddError(Problem); }
 	if (!TestTrue(TEXT("Vesna loads"), bVesna)) { return false; }
 	TestTrue(TEXT("Vesna has her own numbers"), Lamp->Fight.Foe == Boa::EFoe::Vesna && Lamp->Fight.T.BossRadius == 17.0 && Lamp->Fight.Gift == Boa::EPrinciple::Fire);
-	TestTrue(TEXT("Every boss is a table row"), Lamp->RowNames(TEXT("BoaBosses")).Num() == 3);
+	TestTrue(TEXT("Every boss is a table row"), Lamp->RowNames(TEXT("BoaBosses")).Num() == 4);
 	Boa::FSim Dusk;
 	Dusk.C = Lamp->Fight;
 	Dusk.Reset(3);
@@ -87,6 +87,26 @@ bool FBoaSliceTest::RunTest(const FString& Parameters)
 		Grave.Events.clear();
 	}
 	TestTrue(TEXT("The Veteran finishes the fight with Corvane"), bBuried);
+
+	// The Oracle loads, wakes and can be fought to an end
+	UBoaTables* Table = NewObject<UBoaTables>();
+	const bool bOracle = Table->LoadFight(TEXT("Unbroken"), TEXT("Normal"), TEXT("Fresh"), TEXT("Glutton"));
+	for (const FString& Problem : Table->Problems) { AddError(Problem); }
+	if (!TestTrue(TEXT("The Oracle loads"), bOracle)) { return false; }
+	TestTrue(TEXT("The Oracle has his own numbers"), Table->Fight.Foe == Boa::EFoe::Oracle && Table->Fight.T.BossRadius == 34.0 && Table->Fight.Gift == Boa::EPrinciple::Heat);
+	Boa::FSim Feast;
+	Feast.C = Table->Fight;
+	Feast.Reset(3);
+	Boa::FTester Fourth;
+	Fourth.Begin(Table->Persona(TEXT("Veteran")), 5);
+	bool bFed = false;
+	for (int32 I = 0; I < 60 * 600 && !bFed; ++I)
+	{
+		Fourth.Play(Feast); Feast.Tick(); Fourth.Watch(Feast);
+		for (const Boa::FEvent& E : Feast.Events) { bFed |= E.Kind == Boa::EEvent::Won || E.Kind == Boa::EEvent::Died; }
+		Feast.Events.clear();
+	}
+	TestTrue(TEXT("The Veteran finishes the fight with the Oracle"), bFed);
 
 	// The pirate: lighter, quicker, and his magic moves him
 	const bool bPirate = Tables->LoadFight(TEXT("Zenks"), TEXT("Normal"));

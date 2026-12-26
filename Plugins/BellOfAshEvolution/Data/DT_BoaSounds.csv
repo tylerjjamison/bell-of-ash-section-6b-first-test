@@ -116,7 +116,9 @@ Stinger_Ossric,Cues/Ossric_Bronze_Threshold,0.8,1,1,5,0,false,,"The warden wakes
 Roar_Ossric,Enemies/Boss_Ossric_Roar,0.8,1,1,1,3600,false,,
 Stinger_Vesna,Cues/Vesna_Lantern_Threshold,0.8,1,1,5,0,false,,"The warden wakes, once"
 Roar_Vesna,Enemies/Boss_Vesna_Roar,0.8,1,1,1,3600,false,,
+Stinger_Glutton,Cues/Oracle_Drowned_Threshold,0.8,1,1,5,0,false,,"The warden wakes, once"
 Stinger_Corvane,Cues/Corvane_Ossuary_Threshold,0.8,1,1,5,0,false,,"The warden wakes, once"
+Roar_Glutton,Enemies/Boss_Oracle_Roar,0.8,1,1,1,3600,false,,
 Roar_Corvane,Enemies/Boss_Corvane_Roar,0.8,1,1,1,3600,false,,
 Stinger_Jailer,Cues/Boss_Threshold_Flash,0.8,1,1,5,0,false,,"The warden wakes, once"
 Roar_Jailer,Enemies/Enemy_Bulwark_Growl,0.8,0.6,0.62,1,3600,false,,
@@ -146,6 +148,7 @@ Music_Ossric,Music/03_Ossric_The_Bellwarden_LOOP,0.36,1,1,0,0,true,,
 Music_Ossric3,Music/04_Ossric_Bellbreaker_Violin_LOOP,0.38,1,1,0,0,true,,
 Music_Vesna,Music/Vesna_The_Lamplighter_LOOP,0.38,1,1,0,0,true,,
 Music_Corvane,Music/Corvane_The_Ossuary_Saint_LOOP,0.38,1,1,0,0,true,,
+Music_Glutton,Music/The_Glutted_Oracle_LOOP,0.38,1,1,0,0,true,,
 Music_Jailer,Music/04_Ossric_Bellbreaker_Violin_LOOP,0.38,1,1,0,0,true,,
 Music_Revelation,Music/Final_Revelation_Our_Own_Theme,0.5,1,1,0,0,false,Music/05_The_Last_Toll,
 Air_Keep,Ambience/AMB_Bell_Keep_LOOP,0.7,1,1,0,0,true,,

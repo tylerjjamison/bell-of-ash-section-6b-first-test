@@ -231,6 +231,11 @@ private:
 	void ShowBell();
 	void Contact(Boa::ESurface What, float Volume, bool bBig);
 	void Chip(const FVector& At, const FVector& Way, bool bBig);
+	void ShowFeast();
+	void Tell(const TCHAR* TextRow, int32 Food);
+	FLinearColor FoodColor(int32 Food) const;
+	friend class ABoaHUD;	// the HUD shows what he has eaten
+	FString FoodTitle(int32 Food) const;
 	void ShowMagic(float DeltaSeconds);
 	void ShowGround(float DeltaSeconds);
 	void UpdateCamera(float DeltaSeconds);

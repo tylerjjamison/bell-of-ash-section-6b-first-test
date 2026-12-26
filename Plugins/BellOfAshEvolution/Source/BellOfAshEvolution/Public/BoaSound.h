@@ -50,7 +50,7 @@ namespace Boa
 		}
 		switch (Sim.C.Floor) { case ESurface::Wet: return "Water"; case ESurface::Bronze: return "Metal"; case ESurface::Bone: case ESurface::Cloth: return "Ash"; default: return "Stone"; }
 	}
-	inline const char* FoeName(EFoe Foe) { switch (Foe) { case EFoe::Vesna: return "Vesna"; case EFoe::Corvane: return "Corvane"; case EFoe::Jailer: return "Jailer"; default: return "Ossric"; } }
+	inline const char* FoeName(EFoe Foe) { switch (Foe) { case EFoe::Vesna: return "Vesna"; case EFoe::Corvane: return "Corvane"; case EFoe::Jailer: return "Jailer"; case EFoe::Oracle: return "Glutton"; default: return "Ossric"; } }
 
 	// The music for now, or nothing while you lie dead
 	inline std::string SongFor(const FSim& Sim, const FSoundBank& Bank)
@@ -67,6 +67,6 @@ namespace Boa
 		if (Sim.C.Map.bOn && Sim.P.X < 1700)
 			for (const FArea& A : Sim.C.Map.Areas) if (Sim.P.X > A.X0 && Sim.P.X < A.X1 && Sim.P.Y > A.Y0 && Sim.P.Y < A.Y1)
 				return A.Name == "Graves" || A.Name == "WestGraves" ? "Air_Ossuary" : A.Name == "Bridge" || A.Name == "Landing" ? "Air_Rookery" : "Air_Keep";
-		return Sim.C.Foe == EFoe::Vesna ? "Air_Cloister" : Sim.C.Foe == EFoe::Corvane ? "Air_Ossuary" : "Air_Keep";
+		return Sim.C.Foe == EFoe::Vesna || Sim.C.Foe == EFoe::Oracle ? "Air_Cloister" : Sim.C.Foe == EFoe::Corvane ? "Air_Ossuary" : "Air_Keep";
 	}
 }
